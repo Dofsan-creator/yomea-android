@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<style name="ThemeOverlay.Kotatsu.Yomea">
+		<item name="colorPrimary">@color/yomea_primary</item>
+		<item name="colorOnPrimary">@color/yomea_onPrimary</item>
+		<item name="colorPrimaryContainer">@color/yomea_primaryContainer</item>
+		<item name="colorOnPrimaryContainer">@color/yomea_onPrimaryContainer</item>
+		<item name="colorSecondary">@color/yomea_secondary</item>
+		<item name="colorOnSecondary">@color/yomea_onSecondary</item>
+		<item name="colorSecondaryContainer">@color/yomea_secondaryContainer</item>
+		<item name="colorOnSecondaryContainer">@color/yomea_onSecondaryContainer</item>
+		<item name="colorTertiary">@color/yomea_tertiary</item>
+		<item name="colorOnTertiary">@color/yomea_onTertiary</item>
+		<item name="colorTertiaryContainer">@color/yomea_tertiaryContainer</item>
+		<item name="colorOnTertiaryContainer">@color/yomea_onTertiaryContainer</item>
+		<item name="colorError">@color/totoro_error</item>
+		<item name="colorOnError">@color/totoro_onError</item>
+		<item name="colorErrorContainer">@color/totoro_errorContainer</item>
+		<item name="colorOnErrorContainer">@color/totoro_onErrorContainer</item>
+		<item name="android:colorBackground">@color/yomea_background</item>
+		<item name="colorOnBackground">@color/totoro_onBackground</item>
+		<item name="colorSurface">@color/yomea_surface</item>
+		<item name="colorOnSurface">@color/yomea_onSurface</item>
+		<item name="colorSurfaceVariant">@color/yomea_surfaceVariant</item>
+		<item name="colorOnSurfaceVariant">@color/yomea_onSurfaceVariant</item>
+		<item name="colorOutline">@color/yomea_outline</item>
+		<item name="colorOutlineVariant">@color/totoro_outlineVariant</item>
+		<item name="colorSurfaceInverse">@color/yomea_inverseSurface</item>
+		<item name="colorOnSurfaceInverse">@color/yomea_inverseOnSurface</item>
+		<item name="colorPrimaryInverse">@color/yomea_inversePrimary</item>
+		<item name="colorPrimaryFixed">@color/totoro_primaryFixed</item>
+		<item name="colorOnPrimaryFixed">@color/totoro_onPrimaryFixed</item>
+		<item name="colorPrimaryFixedDim">@color/totoro_primaryFixedDim</item>
+		<item name="colorOnPrimaryFixedVariant">@color/totoro_onPrimaryFixedVariant</item>
+		<item name="colorSecondaryFixed">@color/totoro_secondaryFixed</item>
+		<item name="colorOnSecondaryFixed">@color/totoro_onSecondaryFixed</item>
+		<item name="colorSecondaryFixedDim">@color/totoro_secondaryFixedDim</item>
+		<item name="colorOnSecondaryFixedVariant">@color/totoro_onSecondaryFixedVariant</item>
+		<item name="colorTertiaryFixed">@color/totoro_tertiaryFixed</item>
+		<item name="colorOnTertiaryFixed">@color/totoro_onTertiaryFixed</item>
+		<item name="colorTertiaryFixedDim">@color/totoro_tertiaryFixedDim</item>
+		<item name="colorOnTertiaryFixedVariant">@color/totoro_onTertiaryFixedVariant</item>
+		<item name="colorSurfaceDim">@color/yomea_surfaceDim</item>
+		<item name="colorSurfaceBright">@color/yomea_surfaceBright</item>
+		<item name="colorSurfaceContainerLowest">@color/yomea_surfaceContainerLowest</item>
+		<item name="colorSurfaceContainerLow">@color/yomea_surfaceContainerLow</item>
+		<item name="colorSurfaceContainer">@color/yomea_surfaceContainer</item>
+		<item name="colorSurfaceContainerHigh">@color/yomea_surfaceContainerHigh</item>
+		<item name="colorSurfaceContainerHighest">@color/yomea_surfaceContainerHighest</item>
+	</style>
+</resources>

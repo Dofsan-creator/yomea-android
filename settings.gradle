@@ -1,0 +1,43 @@
+pluginManagement {
+	repositories {
+		google {
+			content {
+				includeGroupByRegex("com\\.android.*")
+				includeGroupByRegex("com\\.google.*")
+				includeGroupByRegex("androidx.*")
+			}
+		}
+		mavenCentral()
+		gradlePluginPortal()
+		maven {
+			url 'https://jitpack.io'
+			content {
+				includeGroupByRegex("com\\.github.*")
+			}
+		}
+	}
+}
+dependencyResolutionManagement {
+	repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+	repositories {
+		google()
+		mavenCentral()
+		maven {
+			url 'https://jitpack.io'
+		}
+	}
+}
+
+include ':app'
+rootProject.name = "Yomea"
+// Yomea: use the supplied editable parser project rather than a remote artifact.
+def parserProject = file('../kotatsu-parsers-redo-master').isDirectory() ?
+        file('../kotatsu-parsers-redo-master') : file('../yomea-parsers')
+if (!new File(parserProject, 'settings.gradle.kts').isFile()) {
+    throw new GradleException("Clone yomea-parsers beside yomea-android before building Yomea.")
+}
+includeBuild(parserProject) {
+        dependencySubstitution {
+            substitute module('com.github.clquwu:kotatsu-parsers-redo') using project(':')
+        }
+}

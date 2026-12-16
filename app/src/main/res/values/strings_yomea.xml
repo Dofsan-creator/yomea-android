@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yomea_theme_name">Yomea • Amethyst</string>
+    <string name="yomea_wordmark">yomea.</string>
+    <string name="yomea_home_title">Your reading space</string>
+    <string name="yomea_home_subtitle">Pick up where you left off.</string>
+    <string name="yomea_resume_title">Continue reading</string>
+    <string name="yomea_restore_hint">Import a Kotatsu Redo or Yomea ZIP backup. Select the data you want to restore.</string>
+</resources>
