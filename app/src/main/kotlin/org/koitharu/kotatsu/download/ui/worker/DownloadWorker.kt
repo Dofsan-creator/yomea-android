@@ -191,8 +191,7 @@ class DownloadWorker @AssistedInject constructor(
 	) {
 		var manga = subject
 		val pausingReceiver = PausingReceiver(id, PausingHandle.current())
-		mangaLock.withLock(manga) {
-			val chaptersToSkip = getDoneChapters(manga).toMutableSet()
+		mangaLock.withLock(manga.id) {
 			val destination = localMangaRepository.getOutputDir(manga, task.destination)
 			checkNotNull(destination) { applicationContext.getString(R.string.cannot_find_available_storage) }
 			ContextCompat.registerReceiver(
@@ -216,6 +215,18 @@ class DownloadWorker @AssistedInject constructor(
 					manga = mangaDetails,
 					format = task.format ?: settings.preferredDownloadFormat,
 				)
+				val chapters = getChapters(mangaDetails, task)
+				// Inspect the selected destination. A second copy in another directory
+				// is not proof that this particular archive contains the chapter.
+				val archive = output.rootFile
+				val saved = if (archive.isFile || File(archive, LocalMangaOutput.ENTRY_NAME_INDEX).isFile) {
+					LocalMangaParser(output.rootFile).getManga(withDetails = true)
+				} else null
+				val chaptersToSkip = saved?.manga?.chapters?.ids().orEmpty().toMutableSet()
+				if (saved != null && chapters.all { it.value.id in chaptersToSkip }) {
+					publishState(currentState.copy(localManga = saved, downloadedChapters = chapters.size, totalChapters = chapters.size))
+					return@withLock
+				}
 				val coverUrl = mangaDetails.largeCoverUrl.ifNullOrEmpty { mangaDetails.coverUrl }
 				if (!coverUrl.isNullOrEmpty()) {
 					runCatchingCancellable {
@@ -231,7 +242,6 @@ class DownloadWorker @AssistedInject constructor(
 						}
 					}.onFailure(Throwable::printStackTraceDebug)
 				}
-				val chapters = getChapters(mangaDetails, task)
 				val pageStore = DownloadPageStore(destination, mangaDetails.id)
 				val pendingCheckpoints = ArrayList<File>()
 				// Novels and books are stored as one HTML document per chapter instead of pages of images
@@ -655,9 +665,6 @@ class DownloadWorker @AssistedInject constructor(
 		setProgress(state.toWorkData())
 	}
 
-	private suspend fun getDoneChapters(manga: Manga) = runCatchingCancellable {
-		localMangaRepository.getDetails(manga).chapters?.ids()
-	}.getOrNull().orEmpty()
 
 	private fun getChapters(
 		manga: Manga,

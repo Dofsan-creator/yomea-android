@@ -16,6 +16,42 @@ import org.koitharu.kotatsu.core.util.MultiMutex
 class MultiMutexTest {
 
 	@Test
+	fun cancelledWaiterAndFailedHolderReleaseTheirReferences() = runTest {
+		val mutex = MultiMutex<Long>()
+		mutex.lock(42)
+		val waiting = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+			mutex.withLock(42) { error("entered while locked") }
+		}
+		waiting.cancelAndJoin()
+		assertEquals(1, mutex.size)
+		mutex.unlock(42)
+		assertEquals(0, mutex.size)
+		runCatching { mutex.withLock(42) { error("expected") } }
+		assertEquals(0, mutex.size)
+	}
+
+	@Test
+	fun handoffDoesNotSplitTheQueue() = runTest {
+		val mutex = MultiMutex<Long>()
+		val order = mutableListOf<Int>()
+		mutex.lock(7)
+		val jobs = (1..40).map { i ->
+			launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+				mutex.withLock(7) {
+					order.add(i)
+					yield()
+					assertEquals(i, order.last())
+				}
+			}
+		}
+		mutex.unlock(7)
+		jobs.forEach { it.join() }
+		assertEquals((1..40).toList(), order)
+		repeat(5000) { mutex.withLock(it.toLong()) {} }
+		assertEquals(0, mutex.size)
+	}
+
+	@Test
 	fun singleLock() = runTest {
 		val mutex = MultiMutex<Int>()
 		mutex.lock(1)

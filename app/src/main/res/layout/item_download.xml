@@ -4,11 +4,17 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	style="?materialCardViewFilledStyle"
+	app:cardCornerRadius="23dp"
+	app:cardElevation="0dp"
+	app:strokeColor="@color/yomea_rim"
+	app:strokeWidth="1dp"
+	app:cardBackgroundColor="@color/yomea_glass_top"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content">
 
 	<androidx.constraintlayout.widget.ConstraintLayout
 		android:id="@+id/constraintLayout"
+		android:background="@drawable/yomea_glass"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:paddingBottom="12dp">
@@ -73,7 +79,10 @@
 			app:layout_constraintEnd_toEndOf="parent"
 			app:layout_constraintStart_toStartOf="parent"
 			app:layout_constraintTop_toBottomOf="@id/barrier_top"
-			app:trackColor="?android:colorBackground"
+			app:trackColor="@color/yomea_primaryContainer"
+			app:indicatorColor="@color/yomea_primary"
+			app:trackThickness="5dp"
+			app:trackCornerRadius="3dp"
 			tools:progress="25" />
 
 		<org.koitharu.kotatsu.core.ui.widgets.NestedRecyclerView

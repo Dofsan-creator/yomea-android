@@ -6,4 +6,7 @@
     <string name="yomea_home_subtitle">Pick up where you left off.</string>
     <string name="yomea_resume_title">Continue reading</string>
     <string name="yomea_restore_hint">Import a Kotatsu Redo or Yomea ZIP backup. Select the data you want to restore.</string>
+    <string name="yomea_reading">NOW READING</string>
+    <string name="yomea_position">Page %1$d   ·   %2$d%%</string>
+    <string name="yomea_resume_short">Resume</string>
 </resources>

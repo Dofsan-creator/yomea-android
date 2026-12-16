@@ -15,7 +15,12 @@
 		android:gravity="center_vertical|start"
 		android:padding="@dimen/grid_spacing"
 		android:singleLine="true"
-		android:textAppearance="?textAppearanceTitleSmall"
+		android:textAppearance="?textAppearanceTitleMedium"
+		android:letterSpacing="-0.025"
+		android:textStyle="bold"
+		android:drawableStart="@drawable/yomea_star"
+		android:drawablePadding="7dp"
+		android:drawableTint="@color/yomea_primary"
 		tools:text="@tools:sample/lorem[2]" />
 
 	<com.google.android.material.button.MaterialButton

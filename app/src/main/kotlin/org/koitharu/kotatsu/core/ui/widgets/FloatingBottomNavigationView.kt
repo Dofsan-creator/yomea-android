@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import com.google.android.material.R as materialR
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavBar
@@ -179,7 +180,14 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 			out += FloatingNavBarItem(
 				id = item.id,
 				titleRes = item.title,
-				icon = item.icon,
+				icon = when (item) {
+					NavItem.HISTORY -> R.drawable.yomea_nav_history
+					NavItem.EXPLORE -> R.drawable.yomea_nav_explore
+					NavItem.FAVORITES -> R.drawable.yomea_nav_favorites
+					NavItem.LOCAL -> R.drawable.yomea_nav_local
+					NavItem.FEED -> R.drawable.yomea_nav_feed
+					else -> item.icon
+				},
 				badgeCount = badgeCounts[item.id] ?: 0,
 			)
 			if (out.size >= MAX_RENDERED_ITEMS) break
@@ -198,21 +206,12 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 		}
 	}
 
-	/**
-	 * Colours are read from the theme rather than from the inherited tint lists.
-	 *
-	 * Those lists resolve through Material macros that assume the stock surface roles, and the
-	 * Expressive overlay remaps several of them (colorSurface to colorSurfaceContainerLow, and so on).
-	 *
-	 * Unselected icons use colorOnSurface rather than the colorOnSurfaceVariant the macro would give:
-	 * against this bar's container that variant is dim enough that the inactive icons read as
-	 * disabled next to the selected one.
-	 */
+	// Ink under the glass keeps contrast stable even over very bright cover art.
 	private fun readNavColors() = FloatingNavBarColors(
-		container = context.getThemeColor(materialR.attr.colorSurfaceContainer),
-		selectedContainer = context.getThemeColor(materialR.attr.colorSecondaryContainer),
-		selectedContent = context.getThemeColor(materialR.attr.colorOnSecondaryContainer),
-		unselectedContent = context.getThemeColor(materialR.attr.colorOnSurface),
+		container = 0xF3211C39.toInt(),
+		selectedContainer = 0xFF7443EA.toInt(),
+		selectedContent = 0xFFFFFFFF.toInt(),
+		unselectedContent = 0xFFE6E0FC.toInt(),
 	)
 
 	companion object {

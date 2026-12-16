@@ -154,7 +154,7 @@ class ChipsView @JvmOverloads constructor(
 			setChipDrawable(drawable)
 			isChipIconVisible = false
 			setOnCloseIconClickListener(chipOnCloseListener)
-			setEnsureMinTouchTargetSize(false)
+			setEnsureMinTouchTargetSize(true)
 			setOnClickListener(chipOnClickListener)
 			setOnLongClickListener(chipOnLongClickListener)
 			isElegantTextHeight = false

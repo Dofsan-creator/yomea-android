@@ -199,7 +199,17 @@
 
 	<style name="Widget.Kotatsu.Chip" parent="Widget.Material3.Chip.Suggestion" />
 
-	<style name="Widget.Kotatsu.Chip.Filter" parent="Widget.Material3.Chip.Filter" />
+	<style name="Widget.Kotatsu.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+		<item name="chipCornerRadius">18dp</item>
+		<item name="chipBackgroundColor">@color/yomea_filter</item>
+		<item name="chipStrokeWidth">0dp</item>
+		<item name="chipStartPadding">12dp</item>
+		<item name="chipEndPadding">12dp</item>
+		<item name="chipMinHeight">34dp</item>
+	</style>
+	<style name="YomeaSearchShape" parent="">
+		<item name="cornerSize">18dp</item>
+	</style>
 
 	<style name="Widget.Kotatsu.Chip.Assist" parent="Widget.Material3.Chip.Assist" />
 
@@ -847,6 +857,13 @@
 	</style>
 
 	<!-- Drawable -->
+
+	<style name="YomeaProgress" parent="ProgressDrawable">
+		<item name="android:fillColor">#292040</item>
+		<item name="android:strokeColor">#92F7DF</item>
+		<item name="android:textColor">#FFFFFF</item>
+		<item name="strokeWidth">2dp</item>
+	</style>
 
 	<style name="ProgressDrawable">
 		<item name="android:fillAlpha">1</item>

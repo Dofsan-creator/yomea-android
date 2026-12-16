@@ -5,6 +5,7 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
+	android:background="@drawable/yomea_sky"
 	tools:context=".main.ui.MainActivity">
 
 	<androidx.fragment.app.FragmentContainerView
@@ -35,73 +36,89 @@
 			android:fitsSystemWindows="true"
 			app:layout_scrollFlags="scroll|enterAlways|snap" />
 
-        <LinearLayout
-            android:id="@+id/yomea_home_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            app:layout_scrollFlags="scroll|enterAlways|snap">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/yomea_wordmark" android:textColor="?attr/colorPrimary"
-                android:gravity="center_vertical" android:drawablePadding="10dp"
-                android:drawableStart="@drawable/yomea_header_icon"
-                android:textSize="26sp" android:fontFamily="sans-serif-medium" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/yomea_home_title"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/yomea_home_subtitle" android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" app:cardCornerRadius="22dp" app:cardElevation="0dp"
-                app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeWidth="0dp">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="16dp">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:gravity="center_vertical" android:orientation="horizontal">
-                    <org.koitharu.kotatsu.image.ui.CoverImageView
-                        android:id="@+id/yomea_current_cover" android:layout_width="64dp"
-                        android:layout_height="92dp" android:layout_marginEnd="16dp"
-                        android:scaleType="centerCrop" android:importantForAccessibility="no"
-                        android:visibility="gone" />
-                    <LinearLayout android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:orientation="vertical">
-                    <TextView android:id="@+id/yomea_current_book"
-                        android:maxLines="2" android:ellipsize="end"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/yomea_resume_title" android:textColor="?attr/colorOnPrimaryContainer"
-                        android:textAppearance="?attr/textAppearanceTitleMedium" />
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/yomea_read_progress" android:visibility="gone"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp" android:max="100"
-                        app:trackThickness="6dp" app:trackCornerRadius="3dp" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/yomea_resume" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp" android:text="@string/_continue" app:icon="@drawable/ic_read" />
-                    </LinearLayout>
-                    </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <com.google.android.material.button.MaterialButton android:id="@+id/yomea_downloads"
-                            style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="wrap_content" android:text="@string/downloads" android:maxLines="2" />
-                        <com.google.android.material.button.MaterialButton android:id="@+id/yomea_settings"
-                            style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="wrap_content" android:text="@string/settings" android:maxLines="2" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+		<LinearLayout
+			android:id="@+id/yomea_home_header"
+			android:layout_width="match_parent" android:layout_height="wrap_content"
+			android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp"
+			android:paddingTop="6dp" android:paddingBottom="4dp"
+			app:layout_scrollFlags="scroll|enterAlways|snap">
+			<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+				android:gravity="center_vertical" android:layout_marginBottom="14dp">
+				<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+					android:text="@string/yomea_wordmark" android:textColor="@color/yomea_onSurface"
+					android:drawableStart="@drawable/yomea_header_icon" android:drawablePadding="9dp"
+					android:gravity="center_vertical" android:textSize="29sp" android:letterSpacing="-0.06"
+					android:textStyle="bold" android:fontFamily="sans-serif" />
+				<LinearLayout android:layout_width="wrap_content" android:layout_height="48dp"
+					android:gravity="center_vertical" android:background="@drawable/yomea_glass">
+					<androidx.appcompat.widget.AppCompatImageButton
+						android:id="@+id/yomea_downloads" android:layout_width="48dp" android:layout_height="48dp"
+						android:background="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
+						android:contentDescription="@string/downloads" app:srcCompat="@drawable/ic_download"
+						app:tint="@color/yomea_onSurface" />
+					<View android:layout_width="1dp" android:layout_height="16dp" android:background="@color/yomea_outline" android:alpha="0.3" />
+					<androidx.appcompat.widget.AppCompatImageButton
+						android:id="@+id/yomea_settings" android:layout_width="48dp" android:layout_height="48dp"
+						android:background="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
+						android:contentDescription="@string/settings" app:srcCompat="@drawable/ic_settings"
+						app:tint="@color/yomea_onSurface" />
+				</LinearLayout>
+			</LinearLayout>
+			<com.google.android.material.card.MaterialCardView
+				android:id="@+id/yomea_card" android:layout_width="match_parent" android:layout_height="wrap_content"
+				android:visibility="gone" app:cardCornerRadius="28dp" app:cardElevation="0dp"
+				app:cardBackgroundColor="#302055" app:strokeColor="#45FFFFFF" app:strokeWidth="1dp">
+				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+					android:background="@drawable/yomea_aurora" android:gravity="center_vertical"
+					android:paddingStart="20dp" android:paddingEnd="21dp" android:paddingTop="18dp" android:paddingBottom="16dp">
+					<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+						android:orientation="vertical" android:layout_marginEnd="14dp">
+						<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+							android:text="@string/yomea_reading" android:textSize="10sp" android:textColor="#DCD5FF"
+							android:letterSpacing="0.16" android:fontFamily="sans-serif-medium" android:gravity="center_vertical"
+							android:drawableStart="@drawable/yomea_star" android:drawablePadding="7dp" />
+						<TextView android:id="@+id/yomea_current_book" android:maxLines="2" android:ellipsize="end"
+							android:layout_width="match_parent" android:layout_height="wrap_content"
+							android:layout_marginTop="7dp" android:textSize="21sp" android:letterSpacing="-0.03"
+							android:includeFontPadding="false" android:textStyle="bold" android:textColor="#FFFFFF" />
+						<TextView android:id="@+id/yomea_position" android:layout_width="match_parent"
+							android:layout_height="wrap_content" android:layout_marginTop="5dp"
+							android:textColor="#E8E2FF" android:textSize="12sp" />
+						<com.google.android.material.progressindicator.LinearProgressIndicator
+							android:id="@+id/yomea_read_progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+							android:layout_marginTop="8dp" android:max="100" app:trackThickness="3dp" app:trackCornerRadius="2dp"
+							app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp"
+							app:indicatorColor="#99FCE5" app:trackColor="#44FFFFFF" />
+						<com.google.android.material.button.MaterialButton
+							android:id="@+id/yomea_resume" android:layout_width="wrap_content" android:layout_height="wrap_content"
+							android:minHeight="48dp" android:minWidth="0dp" android:layout_marginTop="10dp"
+							android:paddingStart="15dp" android:paddingEnd="17dp" android:textSize="13sp"
+							android:text="@string/yomea_resume_short" android:textColor="#271A4D"
+							app:backgroundTint="#F4F2FF" app:cornerRadius="24dp"
+							app:icon="@drawable/ic_play" app:iconTint="#49309F" app:iconSize="18dp" app:iconPadding="5dp" />
+					</LinearLayout>
+					<com.google.android.material.card.MaterialCardView
+						android:id="@+id/yomea_book_frame" android:layout_width="96dp" android:layout_height="138dp"
+						android:rotation="6" app:cardCornerRadius="12dp" app:cardBackgroundColor="#604DB1"
+						app:cardElevation="6dp" app:strokeColor="#ACFFFFFF" app:strokeWidth="1dp">
+						<org.koitharu.kotatsu.image.ui.CoverImageView
+							android:id="@+id/yomea_current_cover" android:layout_width="match_parent"
+							android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+					</com.google.android.material.card.MaterialCardView>
+				</LinearLayout>
+			</com.google.android.material.card.MaterialCardView>
+		</LinearLayout>
 
 		<com.google.android.material.search.SearchBar
 			android:id="@+id/search_bar"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:hint="@string/search_manga"
+			app:backgroundTint="@color/yomea_glass_top"
+			app:strokeColor="@color/yomea_rim"
+			app:strokeWidth="1dp"
+			app:shapeAppearanceOverlay="@style/YomeaSearchShape"
+			app:elevation="0dp"
 			app:forceDefaultNavigationOnClickListener="true"
 			app:layout_scrollFlags="scroll|enterAlways|snap" />
 

@@ -5,6 +5,7 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
+	android:background="@drawable/yomea_sky"
 	tools:context=".settings.sources.catalog.SourcesCatalogActivity">
 
 	<com.google.android.material.appbar.AppBarLayout
@@ -12,6 +13,7 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:fitsSystemWindows="true"
+		android:background="@android:color/transparent"
 		app:liftOnScroll="false"
 		app:liftOnScrollColor="@null">
 

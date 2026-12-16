@@ -18,13 +18,14 @@
 		<item name="colorErrorContainer">@color/totoro_errorContainer</item>
 		<item name="colorOnErrorContainer">@color/totoro_onErrorContainer</item>
 		<item name="android:colorBackground">@color/yomea_background</item>
-		<item name="colorOnBackground">@color/totoro_onBackground</item>
+		<item name="colorOnBackground">@color/yomea_onSurface</item>
+		<item name="readingProgressStyle">@style/YomeaProgress</item>
 		<item name="colorSurface">@color/yomea_surface</item>
 		<item name="colorOnSurface">@color/yomea_onSurface</item>
 		<item name="colorSurfaceVariant">@color/yomea_surfaceVariant</item>
 		<item name="colorOnSurfaceVariant">@color/yomea_onSurfaceVariant</item>
 		<item name="colorOutline">@color/yomea_outline</item>
-		<item name="colorOutlineVariant">@color/totoro_outlineVariant</item>
+		<item name="colorOutlineVariant">@color/yomea_surfaceVariant</item>
 		<item name="colorSurfaceInverse">@color/yomea_inverseSurface</item>
 		<item name="colorOnSurfaceInverse">@color/yomea_inverseOnSurface</item>
 		<item name="colorPrimaryInverse">@color/yomea_inversePrimary</item>

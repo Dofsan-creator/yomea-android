@@ -1,7 +1,9 @@
 package org.koitharu.kotatsu.main.ui.nav
 
 import android.content.res.ColorStateList
-import android.graphics.PorterDuff
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
@@ -90,7 +92,7 @@ fun FloatingNavBar(
 	val labelStyle = MaterialTheme.typography.labelMedium
 	val textMeasurer = rememberTextMeasurer()
 	val density = LocalDensity.current
-	val selectedLabelExtra = with(density) {
+	val selectedLabelExtra = if (!showLabels) 0.dp else with(density) {
 		textMeasurer.measure(text = selectedTitle, style = labelStyle).size.width.toDp()
 	} + 8.dp
 
@@ -165,11 +167,19 @@ private fun FloatingNavItemsSurface(
 	onItemSelected: (Int) -> Unit,
 	onItemReselected: (Int) -> Unit,
 ) {
+	val shape = RoundedCornerShape(32.dp)
+	val glass = remember(colors.container) {
+		Brush.linearGradient(listOf(Color(0xF441365C), Color(colors.container), Color(0xF3302852)))
+	}
+	val rim = remember {
+		Brush.verticalGradient(listOf(Color(0xBCFFFFFF), Color(0x33968CD5), Color(0x887F6CBE)))
+	}
 	Surface(
-		modifier = Modifier.wrapContentWidth(),
-		shape = RoundedCornerShape(50),
-		color = Color(colors.container),
-		contentColor = MaterialTheme.colorScheme.onSurface,
+		modifier = Modifier.wrapContentWidth().shadow(7.dp, shape)
+			.background(glass, shape).border(1.dp, rim, shape),
+		shape = shape,
+		color = Color.Transparent,
+		contentColor = Color.White,
 	) {
 		Row(
 			modifier = Modifier
@@ -219,8 +229,8 @@ private fun FloatingContinueButton(
 	colors: FloatingNavBarColors,
 	onClick: () -> Unit,
 ) {
-	val container = Color(colors.selectedContainer)
-	val content = Color(colors.selectedContent)
+	val container = Color(0xFFB3F7EA)
+	val content = Color(colors.container).copy(alpha = 1f)
 	val label = stringResource(R.string._continue)
 	Surface(
 		onClick = onClick,
@@ -250,8 +260,10 @@ private fun FloatingNavItem(
 	colors: FloatingNavBarColors,
 	onClick: () -> Unit,
 ) {
-	val container = if (selected) Color(colors.selectedContainer) else Color.Transparent
-	val content = if (selected) Color(colors.selectedContent) else Color(colors.unselectedContent)
+	val content = Color(if (selected) colors.selectedContent else colors.unselectedContent)
+	val lens = remember(colors.selectedContainer) {
+		Brush.linearGradient(listOf(Color(0xFFAB92FF), Color(colors.selectedContainer), Color(0xFF532CB7)))
+	}
 	val title = stringResource(item.titleRes)
 	val interactionSource = remember { MutableInteractionSource() }
 
@@ -259,7 +271,8 @@ private fun FloatingNavItem(
 		modifier = Modifier
 			.height(48.dp)
 			.widthIn(min = 48.dp)
-			.background(color = container, shape = CircleShape)
+			.then(if (selected) Modifier.background(lens, CircleShape)
+				.border(1.dp, Color(0x66FFFFFF), CircleShape) else Modifier)
 			.clickable(
 				interactionSource = interactionSource,
 				indication = null,
@@ -363,9 +376,9 @@ private fun NavIcon(
 				imageView.setImageState(if (selected) StateChecked else StateUnchecked, false)
 			}
 			val tintColor = tint.toArgb()
-			imageView.imageTintList = ColorStateList.valueOf(tintColor)
-			imageView.drawable?.mutate()?.setTint(tintColor)
-			imageView.setColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
+			if (resourceChanged || imageView.imageTintList?.defaultColor != tintColor) {
+				imageView.imageTintList = ColorStateList.valueOf(tintColor)
+			}
 		},
 	)
 }

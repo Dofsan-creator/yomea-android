@@ -6,4 +6,7 @@
     <string name="yomea_home_subtitle">Reprenez votre lecture là où vous en étiez.</string>
     <string name="yomea_resume_title">Continuer la lecture</string>
     <string name="yomea_restore_hint">Importez une sauvegarde ZIP de Kotatsu Redo ou de Yomea. Choisissez les données à restaurer.</string>
+    <string name="yomea_reading">EN LECTURE</string>
+    <string name="yomea_position">Page %1$d   ·   %2$d %%</string>
+    <string name="yomea_resume_short">Reprendre</string>
 </resources>

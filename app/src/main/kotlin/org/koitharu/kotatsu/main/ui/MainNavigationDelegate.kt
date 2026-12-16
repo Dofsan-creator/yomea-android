@@ -19,7 +19,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
-import com.google.android.material.transition.MaterialFadeThrough
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.callbackFlow
@@ -66,7 +66,15 @@ class MainNavigationDelegate(
 	}
 
 	val primaryFragment: Fragment?
-		get() = fragmentManager.findFragmentByTag(TAG_PRIMARY)
+		get() = fragmentManager.primaryNavigationFragment ?: fragmentManager.findFragmentByTag(TAG_PRIMARY)
+
+	private val keepTabs = navBar.context.getSystemService(android.app.ActivityManager::class.java)
+		?.let { !it.isLowRamDevice && it.memoryClass >= 192 } == true
+	private var switching = false
+	private var queued: Class<out Fragment>? = null
+
+	private fun isFrequentTab(fragment: Fragment) = fragment is HistoryListFragment ||
+		fragment is FavouritesContainerFragment || fragment is DiscoverFragment
 
 	init {
 		navBar.setOnItemSelectedListener(this)
@@ -202,6 +210,7 @@ class MainNavigationDelegate(
 			R.id.nav_stats -> StatsFragment::class.java
 			else -> return false
 		}
+		if (fragmentManager.isStateSaved || fragmentManager.isDestroyed) return false
 		if (!setPrimaryFragment(newFragment)) {
 			// probably already selected
 			onNavigationItemReselected()
@@ -224,19 +233,42 @@ class MainNavigationDelegate(
 	}
 
 	private fun setPrimaryFragment(fragmentClass: Class<out Fragment>): Boolean {
-		if (fragmentManager.isStateSaved || fragmentClass.isInstance(primaryFragment)) {
-			return false
+		if (switching) {
+			queued = fragmentClass
+			return true
 		}
-		val fragment = instantiateFragment(fragmentClass)
-		val args = buildBundle(1) {
-			putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true)
+		val current = primaryFragment
+		if (fragmentClass.isInstance(current)) return false
+		val tag = "$TAG_PRIMARY/${fragmentClass.name}"
+		val target = fragmentManager.findFragmentByTag(tag)?.takeIf { it.isAdded }
+			?: instantiateFragment(fragmentClass).apply {
+				arguments = buildBundle(1) { putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true) }
+			}
+		val tx = fragmentManager.beginTransaction().setReorderingAllowed(true)
+		for (tab in fragmentManager.fragments) {
+			if (tab.id != R.id.container || tab === target || getItemId(tab) == 0) continue
+			if (keepTabs && isFrequentTab(tab) && isFrequentTab(target)) {
+				if (!tab.isHidden) tx.hide(tab).setMaxLifecycle(tab, Lifecycle.State.STARTED)
+			} else {
+				tx.remove(tab)
+			}
 		}
-		fragment.enterTransition = MaterialFadeThrough()
-		fragmentManager.beginTransaction()
-			.setReorderingAllowed(true)
-			.replace(R.id.container, fragmentClass, args, TAG_PRIMARY)
-			.runOnCommit { onFragmentChanged(fragment, fromUser = true) }
-			.commit()
+		if (target.isAdded) {
+			tx.show(target).setMaxLifecycle(target, Lifecycle.State.RESUMED)
+		} else {
+			tx.add(R.id.container, target, tag)
+		}
+		switching = true
+		tx.setPrimaryNavigationFragment(target).runOnCommit {
+			switching = false
+			val next = queued
+			queued = null
+			if (next != null && !next.isInstance(target) && !fragmentManager.isStateSaved && !fragmentManager.isDestroyed) {
+				setPrimaryFragment(next)
+			} else {
+				onFragmentChanged(target, fromUser = true)
+			}
+		}.commit()
 		return true
 	}
 

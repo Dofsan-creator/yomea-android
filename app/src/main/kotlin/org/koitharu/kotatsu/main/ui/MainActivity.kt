@@ -231,10 +231,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		findViewById<android.widget.TextView>(R.id.yomea_current_book)?.let { title ->
 			val bar = requireNotNull(findViewById<android.widget.ProgressBar>(R.id.yomea_read_progress))
 			val cover = requireNotNull(findViewById<org.koitharu.kotatsu.image.ui.CoverImageView>(R.id.yomea_current_cover))
+			val card = requireNotNull(findViewById<View>(R.id.yomea_card))
+			val frame = requireNotNull(findViewById<View>(R.id.yomea_book_frame))
+			val position = requireNotNull(findViewById<android.widget.TextView>(R.id.yomea_position))
 			viewModel.resumePreview.observe(this) { item ->
+				card.isVisible = item != null
+				adjustFabVisibility()
 				title.text = item?.manga?.title ?: getString(R.string.yomea_resume_title)
 				val url = item?.manga?.coverUrl
-				cover.isVisible = !url.isNullOrBlank()
+				frame.isVisible = !url.isNullOrBlank()
 				if (cover.tag != url) {
 					cover.tag = url
 					cover.setImageAsync(url, item?.manga)
@@ -242,6 +247,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				val fraction = item?.history?.percent?.takeIf { it.isFinite() && it >= 0f }
 				bar.isVisible = fraction != null
 				bar.progress = ((fraction ?: 0f).coerceAtMost(1f) * 100).toInt()
+				position.isVisible = fraction != null
+				position.text = getString(R.string.yomea_position, (item?.history?.page ?: 0) + 1, bar.progress)
 			}
 		}
 		viewModel.feedCounter.observe(this, ::onFeedCounterChanged)
@@ -254,6 +261,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}.launchIn(lifecycleScope)
 		searchSuggestionViewModel.isIncognitoModeEnabled.observe(this, this::onIncognitoModeChanged)
 		viewBinding.bottomNav?.addOnLayoutChangeListener(this)
+		val resumeCard = findViewById<View>(R.id.yomea_card)
+		if (resumeCard != null) {
+			var wasHidden = false
+			viewBinding.appbar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, offset ->
+				val hidden = resumeCard.height > 0 && -offset >= resumeCard.height
+				if (wasHidden != hidden) {
+					wasHidden = hidden
+					adjustFabVisibility()
+				}
+			})
+		}
 		viewBinding.searchView.addTransitionListener(this)
 		viewBinding.searchView.addTransitionListener(exitCallback)
 		initSearch()
@@ -515,7 +533,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		// extended FAB stays hidden while that face is in use.
 		val floatingNav = viewBinding.bottomNav as? FloatingBottomNavigationView
 		val isComposeNav = floatingNav != null && settings.isFloatingNavBar
-		floatingNav?.setContinueVisible(shouldShowResume && isComposeNav)
+		val card = findViewById<View>(R.id.yomea_card)
+		floatingNav?.setContinueVisible(shouldShowResume && isComposeNav &&
+			(card == null || !card.isVisible || (card.height > 0 && -viewBinding.appbar.top >= card.height)))
 		val fab = viewBinding.fab ?: return
 		if (shouldShowResume && !isComposeNav) {
 			if (!fab.isVisible) {

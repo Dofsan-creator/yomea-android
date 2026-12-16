@@ -140,6 +140,8 @@
 		android:id="@+id/textView_title"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
+		android:letterSpacing="-0.015"
+		android:fontFamily="sans-serif-medium"
 		style="?attr/mangaGridTitleStyle"
 		tools:text="@tools:sample/lorem" />
 

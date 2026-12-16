@@ -28,4 +28,9 @@
     <color name="yomea_inverseOnSurface">#242333</color>
     <color name="yomea_background">#0D0F14</color>
     <color name="yomea_outline">#9596AA</color>
+    <color name="yomea_sky">#241A42</color>
+    <color name="yomea_glass_top">#F437314D</color>
+    <color name="yomea_glass_bottom">#F01B1B33</color>
+    <color name="yomea_rim">#557F78BA</color>
+    <color name="yomea_chip">#29263F</color>
 </resources>

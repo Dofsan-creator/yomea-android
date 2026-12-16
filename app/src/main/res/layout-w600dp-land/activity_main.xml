@@ -6,10 +6,13 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="horizontal"
+	android:background="@drawable/yomea_sky"
 	tools:context=".main.ui.MainActivity">
 
 	<com.google.android.material.navigationrail.NavigationRailView
 		android:id="@+id/navRail"
+		android:background="@color/yomea_glass_top"
+		app:itemIconTint="@color/yomea_rail"
 		android:layout_width="wrap_content"
 		android:layout_height="match_parent"
 		android:clipToPadding="false"

@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 6 framework backgrounds cannot inflate gradients inside vector paths. -->
+    <gradient android:angle="0" android:startColor="#211843" android:centerColor="#3D287A" android:endColor="#9371EC" />
+</shape>
