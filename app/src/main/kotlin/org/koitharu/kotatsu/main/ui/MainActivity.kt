@@ -72,6 +72,9 @@ import org.koitharu.kotatsu.databinding.ActivityMainBinding
 import org.koitharu.kotatsu.details.service.MangaPrefetchService
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
+import org.koitharu.kotatsu.discover.ui.DiscoverFragment
+import org.koitharu.kotatsu.local.ui.LocalListFragment
+import org.koitharu.kotatsu.tracker.ui.feed.FeedFragment
 import org.koitharu.kotatsu.local.ui.LocalIndexUpdateService
 import org.koitharu.kotatsu.local.ui.LocalStorageCleanupWorker
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
@@ -140,6 +143,34 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 	/** Mirrors the filter of the screen currently shown, so the menu can be prepared synchronously. */
 	private var activeScreenFilter: String = ""
+	private val backupDestination = registerForActivityResult(
+		androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip"),
+	) { uri ->
+		if (uri != null && !org.koitharu.kotatsu.backups.ui.backup.BackupService.start(this, uri)) {
+			android.widget.Toast.makeText(this, R.string.operation_not_supported, android.widget.Toast.LENGTH_LONG).show()
+		}
+	}
+
+	internal fun saveBackup() {
+		try {
+			backupDestination.launch(org.koitharu.kotatsu.backups.domain.BackupUtils.generateFileName(this))
+		} catch (_: android.content.ActivityNotFoundException) {
+			android.widget.Toast.makeText(this, R.string.amethyst_pick_error, android.widget.Toast.LENGTH_LONG).show()
+		}
+	}
+
+	private val backupPicker = registerForActivityResult(
+		androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+	) { uri -> if (uri != null) router.showBackupRestoreDialog(uri) }
+
+	internal fun chooseBackup() {
+		try {
+			backupPicker.launch(arrayOf("*/*"))
+		} catch (_: android.content.ActivityNotFoundException) {
+			android.widget.Toast.makeText(this, R.string.amethyst_pick_error, android.widget.Toast.LENGTH_LONG).show()
+		}
+	}
+
 	private val voiceInputLauncher = registerForActivityResult(VoiceInputContract()) { result ->
 		if (result != null) {
 			viewBinding.searchView.setText(result)
@@ -166,15 +197,15 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			setOnClickListener { viewModel.openLastReader() }
 		}
 		findViewById<View>(R.id.yomea_downloads)?.setOnClickListener { router.openDownloads() }
-		findViewById<View>(R.id.yomea_settings)?.setOnClickListener { router.openSettings() }
+		findViewById<View>(R.id.yomea_settings)?.setOnClickListener { AmethystSheet.open(this, true) }
+		findViewById<View>(R.id.amethyst_see_all)?.setOnClickListener { router.openHistory() }
+		findViewById<View>(R.id.amethyst_empty)?.setOnClickListener { chooseBackup() }
 		// What the floating bar covers reaches the lists as part of the bottom inset. See updateContainerBottomMargin
 		ViewCompat.setOnApplyWindowInsetsListener(viewBinding.container) { _, insets -> insets.withFloatingNavCover() }
 
 		viewBinding.fab?.setOnClickListener(this)
 		viewBinding.navRail?.headerView?.findViewById<View>(R.id.railFab)?.setOnClickListener(this)
-		(viewBinding.bottomNav as? FloatingBottomNavigationView)?.setOnContinueClickListener {
-			viewModel.openLastReader()
-		}
+		(viewBinding.bottomNav as? FloatingBottomNavigationView)?.onIndex = { AmethystSheet.open(this, false) }
 		fadingAppbarMediator =
 			FadingAppbarMediator(viewBinding.appbar, viewBinding.layoutSearch ?: viewBinding.searchBar)
 
@@ -236,6 +267,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val position = requireNotNull(findViewById<android.widget.TextView>(R.id.yomea_position))
 			viewModel.resumePreview.observe(this) { item ->
 				card.isVisible = item != null
+				findViewById<View>(R.id.amethyst_journal)?.isVisible = item != null
+				findViewById<View>(R.id.amethyst_empty)?.isVisible = item == null
 				adjustFabVisibility()
 				title.text = item?.manga?.title ?: getString(R.string.yomea_resume_title)
 				val url = item?.manga?.coverUrl
@@ -265,7 +298,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (resumeCard != null) {
 			var wasHidden = false
 			viewBinding.appbar.addOnOffsetChangedListener(AppBarLayout.OnOffsetChangedListener { _, offset ->
-				val hidden = resumeCard.height > 0 && -offset >= resumeCard.height
+				val hidden = resumeCard.height > 0 && -offset >= resumeCard.bottom + (resumeCard.parent as View).top
 				if (wasHidden != hidden) {
 					wasHidden = hidden
 					adjustFabVisibility()
@@ -339,8 +372,29 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		navigationDelegate.syncSelectedItem()
 	}
 
+	private fun bindEditorialHeader(fragment: Fragment?, searching: Boolean) {
+		val header = findViewById<View>(R.id.yomea_home_header) ?: return
+		val labels = when (fragment) {
+			is HistoryListFragment -> Triple(R.string.amethyst_eyebrow, R.string.amethyst_intro, R.string.amethyst_caption_home)
+			is DiscoverFragment -> Triple(R.string.amethyst_tag_explore, R.string.amethyst_title_explore, R.string.amethyst_caption_explore)
+			is FavouritesContainerFragment -> Triple(R.string.amethyst_tag_collection, R.string.amethyst_title_collection, R.string.amethyst_caption_collection)
+			is FeedFragment -> Triple(R.string.amethyst_tag_feed, R.string.amethyst_title_feed, R.string.amethyst_caption_feed)
+			is LocalListFragment -> Triple(R.string.amethyst_tag_local, R.string.amethyst_title_local, R.string.amethyst_caption_local)
+			else -> null
+		}
+		header.isVisible = !searching && labels != null
+		if (labels == null || searching) return
+		header.findViewById<View>(R.id.amethyst_scene).isVisible = fragment is HistoryListFragment
+		header.findViewById<android.widget.TextView>(R.id.amethyst_tag).setText(labels.first)
+		header.findViewById<android.widget.TextView>(R.id.amethyst_title).apply {
+			setText(labels.second)
+			ViewCompat.setAccessibilityHeading(this, true)
+		}
+		header.findViewById<android.widget.TextView>(R.id.amethyst_caption).setText(labels.third)
+	}
+
 	override fun onFragmentChanged(fragment: Fragment, fromUser: Boolean) {
-		findViewById<View>(R.id.yomea_home_header)?.isVisible = fragment is HistoryListFragment && !viewBinding.searchView.isShowing
+		bindEditorialHeader(fragment, viewBinding.searchView.isShowing)
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
 		// The search bar is shared by every section, so tell it which one it now belongs to: on History
@@ -391,7 +445,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				nav.updateLayoutParams<MarginLayoutParams> {
 					marginStart = 0
 					marginEnd = 0
-					bottomMargin = barsInsets.bottom + resources.getDimensionPixelOffset(R.dimen.margin_small)
+					// Some gesture-navigation devices report zero bars while accessibility
+					// still clips the last 36dp. The dock also has 8dp of outer padding.
+					val safeBottom = insets.getInsetsIgnoringVisibility(
+						typeMask or WindowInsetsCompat.Type.mandatorySystemGestures(),
+					).bottom
+					bottomMargin = maxOf((28 * resources.displayMetrics.density).toInt(),
+						safeBottom + resources.getDimensionPixelOffset(R.dimen.margin_small))
 				}
 				nav.elevation = 0f
 			} else {
@@ -529,15 +589,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			!actionModeDelegate.isActionModeStarted &&
 			!isSearchOpened &&
 			topFragment is HistoryListFragment
-		// The floating bar carries its own round continue button beside the pill, so the layout's
-		// extended FAB stays hidden while that face is in use.
-		val floatingNav = viewBinding.bottomNav as? FloatingBottomNavigationView
-		val isComposeNav = floatingNav != null && settings.isFloatingNavBar
 		val card = findViewById<View>(R.id.yomea_card)
-		floatingNav?.setContinueVisible(shouldShowResume && isComposeNav &&
-			(card == null || !card.isVisible || (card.height > 0 && -viewBinding.appbar.top >= card.height)))
 		val fab = viewBinding.fab ?: return
-		if (shouldShowResume && !isComposeNav) {
+		val collapsed = card == null || !card.isVisible || (card.height > 0 && -viewBinding.appbar.top >= card.bottom + (card.parent as View).top)
+		if (shouldShowResume && (!settings.isFloatingNavBar || collapsed)) {
 			if (!fab.isVisible) {
 				fab.show()
 			}
@@ -549,7 +604,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun adjustSearchUI(isOpened: Boolean) {
-		findViewById<View>(R.id.yomea_home_header)?.isVisible = !isOpened && navigationDelegate.primaryFragment is HistoryListFragment
+		bindEditorialHeader(navigationDelegate.primaryFragment, isOpened)
 		val appBarScrollFlags = if (isOpened) {
 			SCROLL_FLAG_NO_SCROLL
 		} else {

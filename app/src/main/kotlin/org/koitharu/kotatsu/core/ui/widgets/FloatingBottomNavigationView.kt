@@ -23,11 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.google.android.material.R as materialR
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.prefs.NavItem
 import org.koitharu.kotatsu.core.util.ext.getThemeColor
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavBar
-import org.koitharu.kotatsu.main.ui.nav.FloatingNavBarColors
-import org.koitharu.kotatsu.main.ui.nav.FloatingNavBarItem
 import org.koitharu.kotatsu.main.ui.nav.FloatingNavTheme
 
 /**
@@ -48,15 +45,9 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 	attrs: AttributeSet? = null,
 ) : SlidingBottomNavigationView(context, attrs) {
 
-	private val composeItemsState = MutableStateFlow<List<FloatingNavBarItem>>(emptyList())
 	private val selectedIdState = MutableStateFlow(0)
-	private val labeledState = MutableStateFlow(true)
-	private val navColorsState = MutableStateFlow(readNavColors())
-	private val continueVisibleState = MutableStateFlow(false)
-	private var continueClickListener: (() -> Unit)? = null
-	private val sourceItems = mutableListOf<NavItem>()
-	private val hiddenIds = mutableSetOf<Int>()
-	private val badgeCounts = mutableMapOf<Int, Int>()
+	private val updates = MutableStateFlow(0)
+	var onIndex: (() -> Unit)? = null
 	private val legacyBackground: Drawable = ColorDrawable(context.getThemeColor(materialR.attr.colorSurfaceContainer))
 	private val legacyElevation = elevation
 	private var useLegacyNavigation = false
@@ -66,31 +57,21 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
 		setContent {
 			FloatingNavTheme {
-				val items by composeItemsState.collectAsState()
 				val selectedId by selectedIdState.collectAsState()
-				val labeled by labeledState.collectAsState()
-				val navColors by navColorsState.collectAsState()
-				val showContinue by continueVisibleState.collectAsState()
+				val count by updates.collectAsState()
 				Box(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = 12.dp, vertical = 8.dp),
 					contentAlignment = Alignment.Center,
 				) {
-					FloatingNavBar(
-						items = items,
-						selectedId = selectedId,
-						showLabels = labeled,
-						colors = navColors,
-						onItemSelected = { id -> this@FloatingBottomNavigationView.selectedItemId = id },
-						onItemReselected = { id ->
-							val menuItem = menu.findItem(id) ?: return@FloatingNavBar
-							reselectedListener?.invoke(menuItem)
-						},
-						modifier = Modifier.fillMaxWidth(),
-						showContinue = showContinue,
-						onContinueClick = { continueClickListener?.invoke() },
-					)
+					FloatingNavBar(selectedId, count) { id ->
+						when (id) {
+							R.id.amethyst_index -> onIndex?.invoke()
+							selectedId -> menu.findItem(id)?.let { reselectedListener?.invoke(it) }
+							else -> this@FloatingBottomNavigationView.selectedItemId = id
+						}
+					}
 				}
 			}
 		}
@@ -132,31 +113,11 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 		reselectedListener = listener?.let { l -> { item -> l.onNavigationItemReselected(item) } }
 	}
 
-	/** Items configured in settings. At most [MAX_RENDERED_ITEMS] are drawn. */
-	fun setComposeItems(items: List<NavItem>) {
-		sourceItems.clear()
-		sourceItems.addAll(items)
-		rebuildComposeItems()
-	}
-
-	fun setComposeLabeled(value: Boolean) {
-		labeledState.value = value
-	}
-
-	/** The round "continue reading" button beside the bar. Ignored while in legacy mode. */
-	fun setContinueVisible(value: Boolean) {
-		continueVisibleState.value = value
-	}
-
-	fun setOnContinueClickListener(listener: (() -> Unit)?) {
-		continueClickListener = listener
-	}
-
 	/** Falls back to Material's own bar, for when the floating setting is off. */
 	fun setUseLegacyNavigation(value: Boolean) {
+		selectedIdState.value = selectedItemId
 		if (useLegacyNavigation == value) return
 		useLegacyNavigation = value
-		navColorsState.value = readNavColors()
 		composeView.visibility = if (value) View.GONE else View.VISIBLE
 		syncChildVisibility()
 		background = if (value) legacyBackground else null
@@ -164,36 +125,7 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 	}
 
 	fun setComposeBadge(@IdRes itemId: Int, count: Int) {
-		if (count == 0) badgeCounts.remove(itemId) else badgeCounts[itemId] = count
-		rebuildComposeItems()
-	}
-
-	fun setComposeItemVisibility(@IdRes itemId: Int, isVisible: Boolean) {
-		if (isVisible) hiddenIds.remove(itemId) else hiddenIds.add(itemId)
-		rebuildComposeItems()
-	}
-
-	private fun rebuildComposeItems() {
-		val out = ArrayList<FloatingNavBarItem>(sourceItems.size.coerceAtMost(MAX_RENDERED_ITEMS))
-		for (item in sourceItems) {
-			if (item.id in hiddenIds) continue
-			out += FloatingNavBarItem(
-				id = item.id,
-				titleRes = item.title,
-				icon = when (item) {
-					NavItem.HISTORY -> R.drawable.yomea_nav_history
-					NavItem.EXPLORE -> R.drawable.yomea_nav_explore
-					NavItem.FAVORITES -> R.drawable.yomea_nav_favorites
-					NavItem.LOCAL -> R.drawable.yomea_nav_local
-					NavItem.FEED -> R.drawable.yomea_nav_feed
-					else -> item.icon
-				},
-				badgeCount = badgeCounts[item.id] ?: 0,
-			)
-			if (out.size >= MAX_RENDERED_ITEMS) break
-		}
-		composeItemsState.value = out
-		selectedIdState.value = selectedItemId
+		if (itemId == R.id.nav_feed) updates.value = count
 	}
 
 	private fun syncChildVisibility() {
@@ -205,14 +137,6 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
 			}
 		}
 	}
-
-	// Ink under the glass keeps contrast stable even over very bright cover art.
-	private fun readNavColors() = FloatingNavBarColors(
-		container = 0xF3211C39.toInt(),
-		selectedContainer = 0xFF7443EA.toInt(),
-		selectedContent = 0xFFFFFFFF.toInt(),
-		unselectedContent = 0xFFE6E0FC.toInt(),
-	)
 
 	companion object {
 

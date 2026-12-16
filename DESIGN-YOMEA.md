@@ -1,9 +1,30 @@
-# Direction visuelle de Yomea
+# Yomea · interface V3
 
-Préférence durable exprimée le 16 décembre 2026. Concevoir une identité personnelle à Yomea, distincte des écrans de Kotatsu. Le moteur, les sauvegardes et les identifiants gardent leur compatibilité.
+Décision du 16 décembre 2026. La marque affichée est uniquement Yomea. Le nom du dossier de référence ne doit apparaître dans aucun texte visible. Cette direction remplace les maquettes antérieures. Le dossier de travail Yomea-Amethyst-V3 contient le prototype, le système graphique, les consignes, les tests HTML et les seize captures de référence. Les données de démonstration restent hors de l’application.
 
-Le signe de Yomea est un livre dont les pages dessinent un Y, accompagné d’une étoile à quatre branches. Reprendre les courbes du papier dans les surfaces lumineuses. Associer l’améthyste et l’encre profonde à des reflets de menthe et de perle. Les couvertures réelles et le titre de la série doivent rester au premier plan.
+## Principes
 
-Utiliser le verre liquide par touches sur la navigation, les raccourcis et les commandes du lecteur. Préférer des reflets dessinés, des bords clairs et de légers dégradés aux flous permanents coûteux. Conserver une base opaque pour les textes sur les fonds chargés. Les commandes du lecteur s’effacent en mode immersif et la page garde ses couleurs d’origine.
+- Bibliothèque éditoriale, encre profonde et lavande, palette jour et nuit du système graphique. Titres d’œuvres en sérif et interface en sans-sérif. Conserver la couverture véritable, protéger la lisibilité du texte et utiliser des données locales réelles.
+- Capsule de 282 × 58 dp, cinq cellules égales. Accueil, Explorer, Index violet au centre, Nouveautés avec compteur réel, Collection. Cibles de 48 dp minimum. Index réservé à Historique, Extensions, Statistiques, Réglages, Importer et Sauvegarder. Téléchargements et profil dans l’en-tête.
+- Effet de verre limité aux commandes. Prévoir un rendu opaque si le flou d’arrière-plan est indisponible. Le lecteur reste sans capsule. Aucun filtre sur la page. Préserver les modes, gestes, signets et réglages de lecture.
+- Préserver les identifiants, les extensions, la reprise et les archives. Distinguer la consultation des nouveautés de la progression dans les chapitres.
 
-Prévoir des cibles de 48 dp, des libellés accessibles, le texte agrandi, les langues longues, les écrans étroits et les thèmes clair et sombre. Ne jamais remplir l’accueil de statistiques ou de titres inventés. Vérifier le rendu et les changements d’onglet sur un appareil modeste avant chaque livraison.
+## Matrice des parcours natifs
+
+| Référence | Point d’entrée Android | Travail visé |
+|---|---|---|
+| home | MainActivity et HistoryListFragment | Scène de reprise et rayons personnalisés |
+| discover | DiscoverFragment | Recherche et filtres multisources |
+| library | FavouritesContainerFragment et LocalListFragment | Collections et fichiers locaux |
+| detail | Fiche de l’œuvre | Couverture, synopsis et liste de chapitres |
+| reader | ReaderActivity et TextReaderActivity | Pupitre immersif et progression précise |
+| downloads | DownloadsActivity | Atelier hors ligne et file réelle |
+| updates | FeedFragment | Fil daté, consultation, lecture et téléchargement |
+| history | HistoryActivity | Journal chronologique |
+| profile | AmethystSheet en mode profil | Espace local et accès secondaires |
+| sources | AppRouter.openManageSources | Gestion des extensions, état et langues |
+| stats | StatsActivity | Bilan local |
+| settings | SettingsActivity | Préférences organisées par usage |
+| import | OpenDocument et RestoreDialogFragment | Import ZIP avec sélection des éléments et export local via BackupService |
+
+Pour la validation, comparer les captures Android locales avant et après. Vérifier 320, 390 et 768 dp, clair et sombre, grandes polices, TalkBack, animations réduites, hors ligne, erreurs, états vides et retour système. Les captures du téléphone restent privées. Voir ETAT-YOMEA.md pour les preuves obtenues.

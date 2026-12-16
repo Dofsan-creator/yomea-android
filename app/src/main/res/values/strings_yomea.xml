@@ -1,12 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="yomea_theme_name">Yomea • Amethyst</string>
+    <string name="yomea_theme_name">Yomea</string>
     <string name="yomea_wordmark">yomea.</string>
     <string name="yomea_home_title">Your reading space</string>
     <string name="yomea_home_subtitle">Pick up where you left off.</string>
     <string name="yomea_resume_title">Continue reading</string>
-    <string name="yomea_restore_hint">Import a Kotatsu Redo or Yomea ZIP backup. Select the data you want to restore.</string>
+    <string name="yomea_restore_hint">Choose a ZIP backup, then select the data to restore.</string>
     <string name="yomea_reading">NOW READING</string>
     <string name="yomea_position">Page %1$d   ·   %2$d%%</string>
     <string name="yomea_resume_short">Resume</string>
+    <string name="amethyst_home">Home</string>
+    <string name="amethyst_index">Index</string>
+    <string name="amethyst_updates">New chapters</string>
+    <string name="amethyst_collection">Collection</string>
+    <string name="amethyst_profile">My space</string>
+    <string name="amethyst_extensions">Extensions</string>
+    <string name="amethyst_import">Import</string>
+    <string name="amethyst_save">Back up</string>
+    <string name="amethyst_intro">Your next escape.</string>
+    <string name="amethyst_local_profile">Local profile · No account required</string>
+    <string name="amethyst_eyebrow">YOUR SPACE</string>
+    <string name="amethyst_browse">Explore</string>
+    <string name="amethyst_pick_error">No file picker available</string>
+    <string name="amethyst_tag_explore">EXPLORE</string>
+    <string name="amethyst_title_explore">Discover</string>
+    <string name="amethyst_caption_explore">Find a world of your own.</string>
+    <string name="amethyst_tag_collection">LIBRARY</string>
+    <string name="amethyst_title_collection">Your worlds</string>
+    <string name="amethyst_caption_collection">Return to the stories you follow.</string>
+    <string name="amethyst_tag_feed">FEED  ·  YOUR COLLECTION</string>
+    <string name="amethyst_title_feed">New chapters</string>
+    <string name="amethyst_caption_feed">Follow releases from your favourite series.</string>
+    <string name="amethyst_tag_local">OFFLINE LIBRARY</string>
+    <string name="amethyst_title_local">On this device</string>
+    <string name="amethyst_caption_local">Keep your stories close.</string>
+    <string name="amethyst_caption_home">One story at a time.</string>
+    <string name="amethyst_shelf">Reading journal</string>
+    <string name="amethyst_all">See all</string>
 </resources>

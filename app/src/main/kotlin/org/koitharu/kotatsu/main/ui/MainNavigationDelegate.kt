@@ -68,6 +68,10 @@ class MainNavigationDelegate(
 	val primaryFragment: Fragment?
 		get() = fragmentManager.primaryNavigationFragment ?: fragmentManager.findFragmentByTag(TAG_PRIMARY)
 
+	private val amethystItems = listOf(NavItem.HISTORY, NavItem.EXPLORE, NavItem.FEED, NavItem.FAVORITES, NavItem.LOCAL)
+	private val amethyst get() = navBar is FloatingBottomNavigationView && settings.isFloatingNavBar
+	private var floatingMenu = amethyst
+
 	private val keepTabs = navBar.context.getSystemService(android.app.ActivityManager::class.java)
 		?.let { !it.isLowRamDevice && it.memoryClass >= 192 } == true
 	private var switching = false
@@ -121,7 +125,7 @@ class MainNavigationDelegate(
 
 	fun onCreate(lifecycleOwner: LifecycleOwner, savedInstanceState: Bundle?) {
 		if (navBar.menu.isEmpty()) {
-			createMenu(settings.mainNavItems, navBar.menu)
+			createMenu(if (amethyst) amethystItems else settings.mainNavItems, navBar.menu)
 		}
 		observeSettings(lifecycleOwner)
 		val fragment = primaryFragment
@@ -245,6 +249,7 @@ class MainNavigationDelegate(
 				arguments = buildBundle(1) { putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true) }
 			}
 		val tx = fragmentManager.beginTransaction().setReorderingAllowed(true)
+		if (amethyst && current != null) tx.setCustomAnimations(R.animator.amethyst_arrive, 0)
 		for (tab in fragmentManager.fragments) {
 			if (tab.id != R.id.container || tab === target || getItemId(tab) == 0) continue
 			if (keepTabs && isFrequentTab(tab) && isFrequentTab(target)) {
@@ -304,22 +309,27 @@ class MainNavigationDelegate(
 			AppSettings.KEY_NAV_LABELS,
 			AppSettings.KEY_FLOATING_NAV,
 		).onEach {
+				if (floatingMenu != amethyst) {
+					floatingMenu = amethyst
+					val active = primaryFragment?.let { getItemId(it) }
+					navBar.menu.clear()
+					createMenu(if (amethyst) amethystItems else settings.mainNavItems, navBar.menu)
+					val id = active?.takeIf { navBar.menu.findItem(it) != null } ?: firstItem()?.itemId
+					if (id != null) {
+						navBar.selectedItemId = id
+						if (id != active) onNavigationItemSelected(id)
+					}
+				}
 				setItemVisibility(R.id.nav_suggestions, settings.isSuggestionsEnabled)
-				setItemVisibility(R.id.nav_feed, settings.isTrackerEnabled)
+				setItemVisibility(R.id.nav_feed, amethyst || settings.isTrackerEnabled)
 				val isFloating = settings.isFloatingNavBar
 				val isLabeled = settings.isNavLabelsVisible
 				if (navBar is FloatingBottomNavigationView) {
-					// The Compose face renders its own items, so it needs the menu contents pushed to
-					// it separately - the MenuItems themselves only drive the legacy fallback.
 					navBar.setUseLegacyNavigation(!isFloating)
-					navBar.setComposeItems(settings.mainNavItems)
-					navBar.setComposeLabeled(isLabeled)
-					navBar.setComposeItemVisibility(R.id.nav_suggestions, settings.isSuggestionsEnabled)
-					navBar.setComposeItemVisibility(R.id.nav_feed, settings.isTrackerEnabled)
 				}
 				// The floating pill is a bottom-bar concept; the rail on large screens ignores it.
 				setNavbarIsLabeled(
-					value = if (isFloating && navBar !is FloatingBottomNavigationView) false else isLabeled,
+					value = if (isFloating) false else isLabeled,
 				)
 			}.launchIn(lifecycleOwner.lifecycleScope)
 	}

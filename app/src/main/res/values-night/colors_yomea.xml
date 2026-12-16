@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="yomea_primary">#B29CFF</color>
+    <color name="yomea_primary">#AB91FF</color>
     <color name="yomea_primaryContainer">#302453</color>
     <color name="yomea_onPrimary">#1C103F</color>
     <color name="yomea_onPrimaryContainer">#F0E9FF</color>
@@ -13,24 +13,25 @@
     <color name="yomea_tertiaryContainer">#164C45</color>
     <color name="yomea_onTertiary">#003731</color>
     <color name="yomea_onTertiaryContainer">#B4F4E6</color>
-    <color name="yomea_surface">#0D0F14</color>
+    <color name="yomea_surface">#0B0A10</color>
     <color name="yomea_surfaceDim">#0D0F14</color>
     <color name="yomea_surfaceBright">#363746</color>
     <color name="yomea_surfaceContainerLowest">#090B11</color>
     <color name="yomea_surfaceContainerLow">#141721</color>
-    <color name="yomea_surfaceContainer">#191C28</color>
-    <color name="yomea_surfaceContainerHigh">#222635</color>
+    <color name="yomea_surfaceContainer">#171421</color>
+    <color name="yomea_surfaceContainerHigh">#211A2E</color>
     <color name="yomea_surfaceContainerHighest">#2B3040</color>
     <color name="yomea_surfaceVariant">#393D50</color>
-    <color name="yomea_onSurface">#F5F7FF</color>
-    <color name="yomea_onSurfaceVariant">#C6C6D6</color>
+    <color name="yomea_onSurface">#F5F1FF</color>
+    <color name="yomea_onSurfaceVariant">#B4AAC5</color>
     <color name="yomea_inverseSurface">#E7E5EF</color>
     <color name="yomea_inverseOnSurface">#242333</color>
-    <color name="yomea_background">#0D0F14</color>
+    <color name="yomea_background">#0B0A10</color>
     <color name="yomea_outline">#9596AA</color>
-    <color name="yomea_sky">#241A42</color>
-    <color name="yomea_glass_top">#F437314D</color>
-    <color name="yomea_glass_bottom">#F01B1B33</color>
-    <color name="yomea_rim">#557F78BA</color>
-    <color name="yomea_chip">#29263F</color>
+    <color name="yomea_sky">#0B0A10</color>
+    <color name="yomea_glass_top">#171421</color>
+    <color name="yomea_glass_bottom">#211A2E</color>
+    <color name="yomea_rim">#342B42</color>
+    <color name="yomea_chip">#211A2E</color>
+    <color name="amethyst_action">#7950E8</color>
 </resources>

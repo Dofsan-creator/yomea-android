@@ -1,12 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="yomea_theme_name">Yomea • Améthyste</string>
+    <string name="yomea_theme_name">Yomea</string>
     <string name="yomea_wordmark">yomea.</string>
     <string name="yomea_home_title">Votre espace lecture</string>
     <string name="yomea_home_subtitle">Reprenez votre lecture là où vous en étiez.</string>
     <string name="yomea_resume_title">Continuer la lecture</string>
-    <string name="yomea_restore_hint">Importez une sauvegarde ZIP de Kotatsu Redo ou de Yomea. Choisissez les données à restaurer.</string>
+    <string name="yomea_restore_hint">Choisissez une sauvegarde ZIP, puis les données à restaurer.</string>
     <string name="yomea_reading">EN LECTURE</string>
     <string name="yomea_position">Page %1$d   ·   %2$d %%</string>
     <string name="yomea_resume_short">Reprendre</string>
+    <string name="amethyst_home">Accueil</string>
+    <string name="amethyst_index">Index</string>
+    <string name="amethyst_updates">Nouveautés</string>
+    <string name="amethyst_collection">Collection</string>
+    <string name="amethyst_profile">Mon espace</string>
+    <string name="amethyst_extensions">Extensions</string>
+    <string name="amethyst_import">Importer</string>
+    <string name="amethyst_save">Sauvegarder</string>
+    <string name="amethyst_intro">L’évasion commence ici.</string>
+    <string name="amethyst_local_profile">Profil local · Sans compte</string>
+    <string name="amethyst_eyebrow">VOTRE ESPACE</string>
+    <string name="amethyst_browse">Explorer</string>
+    <string name="amethyst_pick_error">Sélecteur de fichiers indisponible</string>
+    <string name="amethyst_tag_explore">EXPLORATION</string>
+    <string name="amethyst_title_explore">À la découverte</string>
+    <string name="amethyst_caption_explore">Des univers qui vous ressemblent.</string>
+    <string name="amethyst_tag_collection">BIBLIOTHÈQUE</string>
+    <string name="amethyst_title_collection">Vos univers</string>
+    <string name="amethyst_caption_collection">Retrouvez les histoires qui vous accompagnent.</string>
+    <string name="amethyst_tag_feed">LE FIL  ·  VOTRE COLLECTION</string>
+    <string name="amethyst_title_feed">Nouveaux chapitres</string>
+    <string name="amethyst_caption_feed">Suivez les publications de vos séries préférées.</string>
+    <string name="amethyst_tag_local">ATELIER HORS LIGNE</string>
+    <string name="amethyst_title_local">Sur cet appareil</string>
+    <string name="amethyst_caption_local">Vos histoires à portée de main.</string>
+    <string name="amethyst_caption_home">Une histoire à la fois.</string>
+    <string name="amethyst_shelf">Journal de lecture</string>
+    <string name="amethyst_all">Tout voir</string>
 </resources>
