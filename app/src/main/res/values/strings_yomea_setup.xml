@@ -20,4 +20,10 @@
 <string name="setup_finish">Enter Yomea</string>
 <string name="setup_applying">Saving…</string>
 <string name="setup_apply_error">Could not save your preferences. Try again.</string>
+    <string name="setup_theme_title">Make it yours</string>
+    <string name="setup_theme_copy">Choose how Yomea looks, with the same Amethyst identity in every mode.</string>
+    <string name="setup_theme_light">Light</string>
+    <string name="setup_theme_dark">Dark</string>
+    <string name="setup_theme_system">Follow system</string>
+    <string name="setup_theme_hint">You can change this later in Appearance.</string>
 </resources>

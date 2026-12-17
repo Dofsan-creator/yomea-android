@@ -11,6 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.appcompat.app.AppCompatDelegate
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -45,6 +47,9 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 	private var applying = false
 
 	@Inject
+	lateinit var appSettings: AppSettings
+
+	@Inject
 	lateinit var syncController: SyncController
 
 	@Inject
@@ -59,7 +64,7 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 		super.onCreate(savedInstanceState)
 		setStyle(STYLE_NO_TITLE, R.style.Theme_Yomea_Setup)
 		isCancelable = false
-		step = savedInstanceState?.getInt("setup_step")?.coerceIn(0, 3) ?: 0
+		step = savedInstanceState?.getInt("setup_step")?.coerceIn(0, 4) ?: 0
 	}
 
 	override fun onStart() {
@@ -80,7 +85,25 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 		binding.chipDirectories.setOnClickListener(this)
 		binding.chipTrackerImport.setOnClickListener(this)
 		binding.setupBack.setOnClickListener {
-			if (!applying && step in 1..2) { step--; renderStep() }
+			if (!applying && step in 1..3) { step--; renderStep() }
+		}
+		binding.setupThemeGroup.check(when (appSettings.theme) {
+			AppCompatDelegate.MODE_NIGHT_NO -> R.id.setup_theme_light
+			AppCompatDelegate.MODE_NIGHT_YES -> R.id.setup_theme_dark
+			else -> R.id.setup_theme_system
+		})
+		binding.setupThemeGroup.setOnCheckedChangeListener { _, id ->
+			val mode = when (id) {
+				R.id.setup_theme_light -> AppCompatDelegate.MODE_NIGHT_NO
+				R.id.setup_theme_dark -> AppCompatDelegate.MODE_NIGHT_YES
+				R.id.setup_theme_system -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+				else -> return@setOnCheckedChangeListener
+			}
+			if (appSettings.theme != mode) {
+				appSettings.theme = mode
+				// AppCompat recreates the host if needed; setup_step and the ViewModel survive.
+				AppCompatDelegate.setDefaultNightMode(mode)
+			}
 		}
 		binding.setupNext.setOnClickListener { next() }
 		viewModel.locales.observe(viewLifecycleOwner) { onLocalesChanged(it); renderButtons() }
@@ -102,14 +125,14 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 	private fun next() {
 		if (applying) return
 		when (step) {
-			0, 1 -> { step++; renderStep() }
-			2 -> {
+			0, 1, 2 -> { step++; renderStep() }
+			3 -> {
 				applying = true
 				renderButtons()
 				viewLifecycleOwner.lifecycleScope.launch {
 					try {
 						viewModel.applySelection()
-						step = 3
+						step = 4
 						renderStep()
 					} catch (e: CancellationException) {
 						throw e
@@ -121,16 +144,16 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 					}
 				}
 			}
-			3 -> dismiss()
+			4 -> dismiss()
 		}
 	}
 
 	private fun renderStep() {
 		val binding = viewBinding ?: return
-		listOf(binding.setupIntro, binding.setupLanguages, binding.setupFormats, binding.setupImport).forEachIndexed { i, page ->
+		listOf(binding.setupIntro, binding.setupTheme, binding.setupLanguages, binding.setupFormats, binding.setupImport).forEachIndexed { i, page ->
 			page.isVisible = i == step
 		}
-		binding.setupStep.text = getString(R.string.setup_step, step + 1, 4)
+		binding.setupStep.text = getString(R.string.setup_step, step + 1, 5)
 		binding.setupProgress.progress = step + 1
 		binding.scrollView.scrollTo(0, 0)
 		renderButtons()
@@ -138,17 +161,17 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 
 	private fun renderButtons() {
 		val binding = viewBinding ?: return
-		binding.setupBack.isVisible = step in 1..2
+		binding.setupBack.isVisible = step in 1..3
 		binding.setupBack.isEnabled = !applying
 		binding.setupNext.setText(when {
 			applying -> R.string.setup_applying
 			step == 0 -> R.string.setup_start
-			step == 3 -> R.string.setup_finish
+			step == 4 -> R.string.setup_finish
 			else -> R.string.setup_next
 		})
 		binding.setupNext.isEnabled = !applying && when (step) {
-			1 -> !viewModel.locales.value.isLoading && viewModel.locales.value.selectedItems.isNotEmpty()
-			2 -> !viewModel.types.value.isLoading && viewModel.types.value.selectedItems.isNotEmpty()
+			2 -> !viewModel.locales.value.isLoading && viewModel.locales.value.selectedItems.isNotEmpty()
+			3 -> !viewModel.types.value.isLoading && viewModel.types.value.selectedItems.isNotEmpty()
 			else -> true
 		}
 	}

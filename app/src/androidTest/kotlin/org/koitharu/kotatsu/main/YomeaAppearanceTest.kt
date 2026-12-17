@@ -90,7 +90,7 @@ class YomeaAppearanceTest {
 			check(total.lineCount >= 1 && total.bottom <= collection.measuredHeight)
 			check(collection.findViewById<View>(R.id.pager).height > 0)
 			val setup = inflater.inflate(R.layout.sheet_welcome, null)
-			val pages = listOf(R.id.setup_intro, R.id.setup_languages, R.id.setup_formats, R.id.setup_import)
+			val pages = listOf(R.id.setup_intro, R.id.setup_theme, R.id.setup_languages, R.id.setup_formats, R.id.setup_import)
 			for (id in pages) {
 				pages.forEach { page -> setup.findViewById<View>(page).visibility = if (page == id) View.VISIBLE else View.GONE }
 				setup.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
@@ -100,6 +100,14 @@ class YomeaAppearanceTest {
 				check(next.isClickable && next.height >= 48 * density - 1 && next.width >= 48 * density - 1)
 				check(setup.findViewById<View>(R.id.scrollView).height > 0)
 				check(setup.findViewById<View>(id).height > 0)
+				if (id == R.id.setup_theme) {
+					val group = setup.findViewById<android.widget.RadioGroup>(R.id.setup_theme_group)
+					for (themeId in listOf(R.id.setup_theme_light, R.id.setup_theme_dark, R.id.setup_theme_system)) {
+						group.check(themeId)
+						val option = group.findViewById<android.widget.RadioButton>(themeId)
+						check(option.isChecked && option.height >= 48 * density - 1)
+					}
+				}
 			}
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
