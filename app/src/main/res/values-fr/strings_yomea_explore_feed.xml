@@ -14,7 +14,7 @@
     <string name="yomea_feed_mark_seen">Marquer vu</string>
     <string name="yomea_feed_mark_unseen">Non vu</string>
     <string name="yomea_feed_read">Lire / chapitres</string>
-    <string name="yomea_feed_download">Téléchargement</string>
+    <string name="yomea_feed_download">Téléch. nouveautés</string>
     <string name="yomea_discover_filter">GENRES ET FORMATS</string>
     <string name="yomea_discover_sources">Sources</string>
     <string name="yomea_discover_language_title">Langue principale de lecture</string>
@@ -45,4 +45,15 @@
     <string name="yomea_source_unpin">Désépingler la source</string>
     <string name="yomea_catalog_title">Catalogue des sources</string>
     <string name="yomea_catalog_count">%1$d sources correspondantes</string>
+    <string name="yomea_feed_date_title">Date de détection des nouveautés</string>
+    <string name="yomea_feed_date_value">Date : %1$s</string>
+    <string name="yomea_feed_date_all">Toutes les dates</string>
+    <string name="yomea_feed_date_today">Aujourd’hui</string>
+    <string name="yomea_feed_date_yesterday">Hier</string>
+    <string name="yomea_feed_date_week">7 derniers jours</string>
+    <string name="yomea_feed_date_month">30 derniers jours</string>
+    <string name="yomea_feed_date_empty">Aucune nouveauté détectée pendant cette période.</string>
+    <string name="yomea_feed_source_date">%1$s · Détecté le %2$s</string>
+    <string name="yomea_feed_download_confirm">Télécharger uniquement les %1$d nouveaux chapitres annoncés pour %2$s ? Aucun autre chapitre ne sera sélectionné.</string>
+    <string name="yomea_feed_download_unavailable">Impossible d’identifier tous les chapitres annoncés sans ambiguïté, ou téléchargement indisponible pour cette source. Aucun téléchargement ajouté.</string>
 </resources>

@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.download.ui.worker.DownloadTask
+import org.koitharu.kotatsu.download.ui.worker.DownloadWorker
+import org.koitharu.kotatsu.download.ui.worker.permitsDownload
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
@@ -52,12 +56,17 @@ class FeedViewModel @Inject constructor(
 	private val scheduler: TrackWorker.Scheduler,
 	private val mangaListMapper: MangaListMapper,
 	private val quickFilter: UpdatesListQuickFilter,
+	private val mangaRepositoryFactory: MangaRepository.Factory,
+	private val downloadScheduler: DownloadWorker.Scheduler,
 ) : BaseViewModel(), QuickFilterListener by quickFilter {
 
 	private val limit = MutableStateFlow(PAGE_SIZE)
 	private val isReady = AtomicBoolean(false)
 	private val retryGeneration = MutableStateFlow(0)
 	val unreadOnly = MutableStateFlow(false)
+	val dateFilter = MutableStateFlow(FeedDateFilter.ALL)
+	private val downloadPending = AtomicBoolean(false)
+	val onDownloadResult = MutableEventFlow<Int>()
 	val unreadCount = repository.observeUnreadUpdatesCount().catch { emit(-1) }
 		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), -1)
 	val lastSuccessfulCheck = repository.observeLastSuccessfulCheck().catch { emit(null) }
@@ -67,6 +76,43 @@ class FeedViewModel @Inject constructor(
 		if (unreadOnly.value == value) return
 		limit.value = PAGE_SIZE
 		unreadOnly.value = value
+	}
+
+	fun setDateFilter(value: FeedDateFilter) {
+		if (dateFilter.value == value) return
+		limit.value = PAGE_SIZE
+		isReady.set(false)
+		dateFilter.value = value
+	}
+
+	fun downloadNewChapters(item: FeedItem, allowMetered: Boolean) {
+		if (!downloadPending.compareAndSet(false, true)) return
+		launchLoadingJob(Dispatchers.Default) {
+			try {
+				if (!permitsDownload(item.manga.source.name) || item.chapterNames.isEmpty()) {
+					onDownloadResult.call(R.string.yomea_feed_download_unavailable)
+					return@launchLoadingJob
+				}
+				val manga = mangaRepositoryFactory.create(item.manga.source).getDetails(item.manga)
+				val ids = resolveFeedChapterIds(item.chapterNames, manga.chapters.orEmpty().map { it.name to it.id })
+				if (manga.id != item.manga.id || manga.source.name != item.manga.source.name || ids == null || ids.isEmpty()) {
+					onDownloadResult.call(R.string.yomea_feed_download_unavailable)
+					return@launchLoadingJob
+				}
+				downloadScheduler.schedule(listOf(manga to DownloadTask(
+					mangaId = manga.id,
+					isPaused = false,
+					isSilent = false,
+					chaptersIds = ids.toLongArray(),
+					destination = null,
+					format = settings.preferredDownloadFormat,
+					allowMeteredNetwork = allowMetered,
+				)))
+				onDownloadResult.call(R.string.download_started)
+			} finally {
+				downloadPending.set(false)
+			}
+		}
 	}
 
 	fun markAllSeen() = launchLoadingJob(Dispatchers.Default) { repository.markAllLogsRead() }
@@ -88,8 +134,11 @@ class FeedViewModel @Inject constructor(
 	val content = retryGeneration.flatMapLatest { combine(
 		observeHeader(),
 		quickFilter.appliedOptions,
-		combine(limit, quickFilter.appliedOptions.combineWithSettings(), unreadOnly, ::Triple)
-			.flatMapLatest { repository.observeTrackingLog(it.first, it.second, it.third) },
+		combine(limit, quickFilter.appliedOptions.combineWithSettings(), unreadOnly, dateFilter) { count, filters, unread, date ->
+			val zone = ZoneId.systemDefault()
+			val bounds = date.bounds(LocalDate.now(zone), zone)
+			repository.observeTrackingLog(count, filters, unread, bounds?.first, bounds?.second)
+		}.flatMapLatest { it },
 	) { header, filters, list ->
 		val result = ArrayList<ListModel>((list.size * 1.4).toInt().coerceAtLeast(3))
 		quickFilter.filterItem(filters)?.let(result::add)
@@ -100,7 +149,7 @@ class FeedViewModel @Inject constructor(
 			result += EmptyState(
 				icon = R.drawable.ic_empty_feed,
 				textPrimary = R.string.text_empty_holder_primary,
-				textSecondary = if (unreadOnly.value) R.string.yomea_feed_no_unread else R.string.text_feed_holder,
+				textSecondary = if (dateFilter.value != FeedDateFilter.ALL) R.string.yomea_feed_date_empty else if (unreadOnly.value) R.string.yomea_feed_no_unread else R.string.text_feed_holder,
 				actionStringRes = 0,
 			)
 		} else {
@@ -180,7 +229,7 @@ class FeedViewModel @Inject constructor(
 		}
 	}
 
-	private fun observeHeader() = isHeaderEnabled.flatMapLatest { hasHeader ->
+	private fun observeHeader() = combine(isHeaderEnabled, dateFilter) { enabled, date -> enabled && date == FeedDateFilter.ALL }.flatMapLatest { hasHeader ->
 		if (hasHeader) {
 			quickFilter.appliedOptions.combineWithSettings().flatMapLatest {
 				repository.observeUpdatedManga(10, it)

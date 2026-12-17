@@ -13,6 +13,7 @@ import android.text.format.DateUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.core.nav.ReaderIntent
+import org.koitharu.kotatsu.download.ui.worker.permitsDownload
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.reader.ui.ReaderState
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
@@ -81,7 +82,7 @@ class FeedFragment :
 		val sizeResolver = StaticItemSizeResolver(resources.getDimensionPixelSize(R.dimen.smaller_grid_width))
 		val feedAdapter = FeedAdapter(this, sizeResolver, onSeen = { viewModel.toggleSeen(it) },
 			onRead = ::openNewChapter,
-			onDownload = { item, anchor -> router.showDownloadDialog(item.toMangaWithOverride(), anchor) },
+			onDownload = ::confirmNewChapterDownload,
 		) { item, _ ->
 			viewModel.onItemClick(item)
 			router.openDetails(item.toMangaWithOverride())
@@ -103,6 +104,21 @@ class FeedFragment :
 		binding.feedOptions.setOnClickListener { (activity as? MainActivity)?.showCollectionOptions(it) }
 		binding.feedFilter.addOnButtonCheckedListener { _, id, checked -> if (checked) viewModel.setUnreadOnly(id == R.id.feed_unread) }
 		viewModel.unreadOnly.observe(viewLifecycleOwner) { binding.feedFilter.check(if (it) R.id.feed_unread else R.id.feed_all) }
+		val dateLabels = intArrayOf(R.string.yomea_feed_date_all, R.string.yomea_feed_date_today, R.string.yomea_feed_date_yesterday, R.string.yomea_feed_date_week, R.string.yomea_feed_date_month)
+		viewModel.dateFilter.observe(viewLifecycleOwner) { filter ->
+			binding.feedDateFilter.text = getString(R.string.yomea_feed_date_value, getString(dateLabels[filter.ordinal]))
+		}
+		binding.feedDateFilter.setOnClickListener {
+			MaterialAlertDialogBuilder(requireContext())
+				.setTitle(R.string.yomea_feed_date_title)
+				.setSingleChoiceItems(dateLabels.map { getString(it) }.toTypedArray(), viewModel.dateFilter.value.ordinal) { dialog, which ->
+					viewModel.setDateFilter(FeedDateFilter.entries[which])
+					dialog.dismiss()
+				}.setNegativeButton(android.R.string.cancel, null).show()
+		}
+		viewModel.onDownloadResult.observeEvent(viewLifecycleOwner) { message ->
+			Snackbar.make(binding.recyclerView, message, Snackbar.LENGTH_LONG).show()
+		}
 		binding.feedMarkAll.setOnClickListener {
 			MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_feed_mark_all)
 				.setMessage(R.string.yomea_feed_mark_all_confirm).setNegativeButton(android.R.string.cancel, null)
@@ -167,6 +183,20 @@ class FeedFragment :
 
 	override fun onListHeaderClick(item: ListHeader, view: View) {
 		router.openMangaUpdates()
+	}
+
+	private fun confirmNewChapterDownload(item: FeedItem, anchor: View) {
+		if (!permitsDownload(item.manga.source.name) || item.chapterNames.isEmpty()) {
+			Snackbar.make(anchor, R.string.yomea_feed_download_unavailable, Snackbar.LENGTH_LONG).show()
+			return
+		}
+		MaterialAlertDialogBuilder(requireContext())
+			.setTitle(R.string.yomea_feed_download)
+			.setMessage(getString(R.string.yomea_feed_download_confirm, item.chapterNames.size, item.title))
+			.setNegativeButton(android.R.string.cancel, null)
+			.setPositiveButton(android.R.string.ok) { _, _ ->
+				router.askForDownloadOverMeteredNetwork { allow -> viewModel.downloadNewChapters(item, allow) }
+			}.show()
 	}
 
 	private fun openNewChapter(item: FeedItem, anchor: View) {

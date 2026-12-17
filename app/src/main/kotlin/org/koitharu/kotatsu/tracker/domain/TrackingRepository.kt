@@ -204,8 +204,8 @@ class TrackingRepository @Inject constructor(
 		db.getTracksDao().delete(mangaId)
 	}
 
-	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>, unreadOnly: Boolean = false): Flow<List<TrackingLogItem>> {
-		return db.getTrackLogsDao().observeAll(limit, filterOptions, unreadOnly)
+	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>, unreadOnly: Boolean = false, fromInclusive: Long? = null, toExclusive: Long? = null): Flow<List<TrackingLogItem>> {
+		return db.getTrackLogsDao().observeAll(limit, filterOptions, unreadOnly, fromInclusive, toExclusive)
 			.mapItems { it.toTrackingLogItem() }
 			.onStart { gcIfNotCalled() }
 	}

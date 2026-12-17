@@ -83,6 +83,7 @@ class MangaListMapper @Inject constructor(
 		manga = logItem.manga,
 		isNew = logItem.isNew,
 		chapterNames = logItem.chapters,
+		detectedAtMillis = logItem.createdAt.toEpochMilli(),
 	)
 
 	fun mapTags(tags: Collection<MangaTag>) = tags.map {

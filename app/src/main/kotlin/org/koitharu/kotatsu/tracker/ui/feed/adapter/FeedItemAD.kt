@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.tracker.ui.feed.adapter
 
 import android.view.View
+import android.text.format.DateUtils
 import androidx.core.view.isVisible
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
@@ -29,7 +30,12 @@ fun feedItemAD(
 		binding.textViewSummary.text = context.resources.getQuantityStringSafe(R.plurals.new_chapters, item.count, item.count)
 		binding.feedChapterNames.text = item.chapterNames.take(3).joinToString(" · ")
 		binding.feedChapterNames.isVisible = item.chapterNames.isNotEmpty()
-		binding.feedSource.text = item.manga.source.getTitle(context)
+		val sourceTitle = item.manga.source.getTitle(context)
+		binding.feedSource.text = if (item.detectedAtMillis > 0L) context.getString(
+			R.string.yomea_feed_source_date,
+			sourceTitle,
+			DateUtils.formatDateTime(context, item.detectedAtMillis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME),
+		) else sourceTitle
 		binding.feedStatus.setText(if (item.isNew) R.string.yomea_feed_new else R.string.yomea_feed_seen)
 		binding.feedSeen.setText(if (item.isNew) R.string.yomea_feed_mark_seen else R.string.yomea_feed_mark_unseen)
 		binding.root.strokeColor = context.getColor(if (item.isNew) R.color.yomea_primary else R.color.yomea_rim)

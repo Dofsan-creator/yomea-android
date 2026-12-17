@@ -20,9 +20,15 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 		limit: Int,
 		filterOptions: Set<ListFilterOption>,
 		unreadOnly: Boolean = false,
+		fromInclusive: Long? = null,
+		toExclusive: Long? = null,
 	): Flow<List<TrackLogWithManga>> = observeAllImpl(
 		MangaQueryBuilder("track_logs", this)
-			.apply { if (unreadOnly) where("unread = 1") }
+			.apply {
+				if (unreadOnly) where("track_logs.unread = 1")
+				if (fromInclusive != null) where("track_logs.created_at >= $fromInclusive")
+				if (toExclusive != null) where("track_logs.created_at < $toExclusive")
+			}
 			.filters(filterOptions)
 			.limit(limit)
 			.orderBy("created_at DESC, id DESC")

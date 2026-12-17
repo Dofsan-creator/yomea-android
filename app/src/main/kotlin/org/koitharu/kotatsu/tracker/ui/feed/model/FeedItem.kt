@@ -14,6 +14,7 @@ data class FeedItem(
 	val count: Int,
 	val isNew: Boolean,
 	val chapterNames: List<String> = emptyList(),
+	val detectedAtMillis: Long = 0L,
 ) : ListModel {
 
 	val imageUrl: String?

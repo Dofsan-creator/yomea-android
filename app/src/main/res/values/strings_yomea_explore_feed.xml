@@ -14,7 +14,7 @@
     <string name="yomea_feed_mark_seen">Mark seen</string>
     <string name="yomea_feed_mark_unseen">Mark unseen</string>
     <string name="yomea_feed_read">Read / chapters</string>
-    <string name="yomea_feed_download">Download options</string>
+    <string name="yomea_feed_download">New chapters</string>
     <string name="yomea_discover_filter">GENRES AND FORMATS</string>
     <string name="yomea_discover_sources">Sources</string>
     <string name="yomea_discover_language_title">Primary reading language</string>
@@ -45,4 +45,15 @@
     <string name="yomea_source_unpin">Unpin source</string>
     <string name="yomea_catalog_title">Source catalogue</string>
     <string name="yomea_catalog_count">%1$d matching sources</string>
+    <string name="yomea_feed_date_title">Update detection date</string>
+    <string name="yomea_feed_date_value">Date: %1$s</string>
+    <string name="yomea_feed_date_all">All dates</string>
+    <string name="yomea_feed_date_today">Today</string>
+    <string name="yomea_feed_date_yesterday">Yesterday</string>
+    <string name="yomea_feed_date_week">Last 7 days</string>
+    <string name="yomea_feed_date_month">Last 30 days</string>
+    <string name="yomea_feed_date_empty">No updates detected during this period.</string>
+    <string name="yomea_feed_source_date">%1$s · Detected %2$s</string>
+    <string name="yomea_feed_download_confirm">Download only the %1$d new chapters announced for %2$s? No other chapters will be selected.</string>
+    <string name="yomea_feed_download_unavailable">Unable to identify all announced chapters uniquely, or downloads are unavailable for this source. Nothing was queued.</string>
 </resources>
