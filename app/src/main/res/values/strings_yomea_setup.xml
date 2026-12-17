@@ -1,0 +1,23 @@
+<resources>
+<string name="setup_step">Step %1$d of %2$d</string>
+<string name="setup_intro_title">Your next adventure.</string>
+<string name="setup_intro_copy">Build a library that feels like yours. Choose your reading preferences.</string>
+<string name="setup_hero_title">One story at a time.</string>
+<string name="setup_hero_copy">Your library, your rhythm.</string>
+<string name="setup_language_title">Choose your languages.</string>
+<string name="setup_language_copy">Select the languages of the included sources. You can change these choices later.</string>
+<string name="setup_format_title">What do you read?</string>
+<string name="setup_format_copy">Choose your favourite formats. Manage sources later in Extensions.</string>
+<string name="setup_import_title">Bring your library.</string>
+<string name="setup_import_copy">Your source preferences are saved. Import your existing library or enter Yomea.</string>
+<string name="setup_backup_copy">Restore favourites, history and reading progress from a supported backup.</string>
+<string name="setup_storage_copy">Choose folders containing local works.</string>
+<string name="setup_tracker_copy">Import lists from a connected tracking service if desired.</string>
+<string name="setup_sync_copy">Connect an account only if you want synchronization.</string>
+<string name="setup_start">Get started</string>
+<string name="setup_next">Continue</string>
+<string name="setup_back">Back</string>
+<string name="setup_finish">Enter Yomea</string>
+<string name="setup_applying">Saving…</string>
+<string name="setup_apply_error">Could not save your preferences. Try again.</string>
+</resources>

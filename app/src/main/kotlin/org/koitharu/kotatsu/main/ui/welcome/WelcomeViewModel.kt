@@ -30,7 +30,7 @@ class WelcomeViewModel @Inject constructor(
 	private val allSources = repository.allMangaSources
 	private val localesGroups by lazy { allSources.groupBy { it.locale.toLocale() } }
 
-	private var updateJob: Job
+	private val initialLoad: Job
 
 	val locales = MutableStateFlow(
 		FilterProperty<Locale>(
@@ -51,7 +51,7 @@ class WelcomeViewModel @Inject constructor(
 	)
 
 	init {
-		updateJob = launchJob(Dispatchers.Default) {
+		initialLoad = launchJob(Dispatchers.Default) {
 			val contentTypes = allSources.mapSortedByCount { it.contentType }
 			types.value = types.value.copy(
 				availableItems = contentTypes,
@@ -68,8 +68,6 @@ class WelcomeViewModel @Inject constructor(
 				selectedItems = selectedLocales,
 				isLoading = false,
 			)
-			repository.clearNewSourcesBadge()
-			commit()
 		}
 	}
 
@@ -82,11 +80,6 @@ class WelcomeViewModel @Inject constructor(
 				snapshot.selectedItems - locale
 			},
 		)
-		val prevJob = updateJob
-		updateJob = launchJob(Dispatchers.Default) {
-			prevJob.join()
-			commit()
-		}
 	}
 
 	fun setTypeChecked(type: ContentType, isChecked: Boolean) {
@@ -98,10 +91,15 @@ class WelcomeViewModel @Inject constructor(
 				snapshot.selectedItems - type
 			},
 		)
-		val prevJob = updateJob
-		updateJob = launchJob(Dispatchers.Default) {
-			prevJob.join()
+	}
+
+	/** Apply the selected sources before offering restoration, never afterwards. */
+	suspend fun applySelection() {
+		initialLoad.join()
+		check(!locales.value.isLoading && !types.value.isLoading)
+		kotlinx.coroutines.withContext(Dispatchers.Default) {
 			commit()
+			repository.clearNewSourcesBadge()
 		}
 	}
 

@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.main.ui.welcome
 
+import android.app.Dialog
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,7 +9,11 @@ import android.view.ViewGroup
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.appcompat.app.AppCompatDialogFragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import com.google.android.material.chip.Chip
@@ -17,7 +22,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
-import org.koitharu.kotatsu.core.ui.sheet.BaseAdaptiveSheet
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.consume
 import org.koitharu.kotatsu.core.util.ext.getDisplayName
@@ -32,10 +36,13 @@ import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class WelcomeSheet : BaseAdaptiveSheet<SheetWelcomeBinding>(), ChipsView.OnChipClickListener, View.OnClickListener,
+class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, View.OnClickListener,
 	ActivityResultCallback<Uri?> {
 
 	private val viewModel by viewModels<WelcomeViewModel>()
+	private var viewBinding: SheetWelcomeBinding? = null
+	private var step = 0
+	private var applying = false
 
 	@Inject
 	lateinit var syncController: SyncController
@@ -48,30 +55,102 @@ class WelcomeSheet : BaseAdaptiveSheet<SheetWelcomeBinding>(), ChipsView.OnChipC
 		this,
 	)
 
-	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): SheetWelcomeBinding {
-		return SheetWelcomeBinding.inflate(inflater, container, false)
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		setStyle(STYLE_NO_TITLE, R.style.Theme_Yomea_Setup)
+		isCancelable = false
+		step = savedInstanceState?.getInt("setup_step")?.coerceIn(0, 3) ?: 0
 	}
 
-	override fun onViewBindingCreated(binding: SheetWelcomeBinding, savedInstanceState: Bundle?) {
-		super.onViewBindingCreated(binding, savedInstanceState)
-		binding.textViewWelcomeTitle.isGone = resources.getBoolean(R.bool.is_tablet)
+	override fun onStart() {
+		super.onStart()
+		dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+	}
+
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+		SheetWelcomeBinding.inflate(inflater, container, false).also { viewBinding = it }.root
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		val binding = checkNotNull(viewBinding)
 		binding.chipsLocales.onChipClickListener = this
 		binding.chipsType.onChipClickListener = this
 		binding.chipBackup.setOnClickListener(this)
 		binding.chipSync.setOnClickListener(this)
 		binding.chipDirectories.setOnClickListener(this)
 		binding.chipTrackerImport.setOnClickListener(this)
-
-		viewModel.locales.observe(viewLifecycleOwner, ::onLocalesChanged)
-		viewModel.types.observe(viewLifecycleOwner, ::onTypesChanged)
+		binding.setupBack.setOnClickListener {
+			if (!applying && step in 1..2) { step--; renderStep() }
+		}
+		binding.setupNext.setOnClickListener { next() }
+		viewModel.locales.observe(viewLifecycleOwner) { onLocalesChanged(it); renderButtons() }
+		viewModel.types.observe(viewLifecycleOwner) { onTypesChanged(it); renderButtons() }
+		renderStep()
 	}
 
-	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
-		val typeMask = WindowInsetsCompat.Type.systemBars()
-		viewBinding?.scrollView?.updatePadding(
-			bottom = insets.getInsets(typeMask).bottom,
-		)
-		return insets.consume(v, typeMask, bottom = true)
+	override fun onSaveInstanceState(outState: Bundle) {
+		outState.putInt("setup_step", step)
+		super.onSaveInstanceState(outState)
+	}
+
+	override fun onDestroyView() {
+		viewBinding = null
+		applying = false
+		super.onDestroyView()
+	}
+
+	private fun next() {
+		if (applying) return
+		when (step) {
+			0, 1 -> { step++; renderStep() }
+			2 -> {
+				applying = true
+				renderButtons()
+				viewLifecycleOwner.lifecycleScope.launch {
+					try {
+						viewModel.applySelection()
+						step = 3
+						renderStep()
+					} catch (e: CancellationException) {
+						throw e
+					} catch (e: Exception) {
+						viewBinding?.root?.let { Snackbar.make(it, R.string.setup_apply_error, Snackbar.LENGTH_LONG).show() }
+					} finally {
+						applying = false
+						renderButtons()
+					}
+				}
+			}
+			3 -> dismiss()
+		}
+	}
+
+	private fun renderStep() {
+		val binding = viewBinding ?: return
+		listOf(binding.setupIntro, binding.setupLanguages, binding.setupFormats, binding.setupImport).forEachIndexed { i, page ->
+			page.isVisible = i == step
+		}
+		binding.setupStep.text = getString(R.string.setup_step, step + 1, 4)
+		binding.setupProgress.progress = step + 1
+		binding.scrollView.scrollTo(0, 0)
+		renderButtons()
+	}
+
+	private fun renderButtons() {
+		val binding = viewBinding ?: return
+		binding.setupBack.isVisible = step in 1..2
+		binding.setupBack.isEnabled = !applying
+		binding.setupNext.setText(when {
+			applying -> R.string.setup_applying
+			step == 0 -> R.string.setup_start
+			step == 3 -> R.string.setup_finish
+			else -> R.string.setup_next
+		})
+		binding.setupNext.isEnabled = !applying && when (step) {
+			1 -> !viewModel.locales.value.isLoading && viewModel.locales.value.selectedItems.isNotEmpty()
+			2 -> !viewModel.types.value.isLoading && viewModel.types.value.selectedItems.isNotEmpty()
+			else -> true
+		}
 	}
 
 	override fun onChipClick(chip: Chip, data: Any?) {

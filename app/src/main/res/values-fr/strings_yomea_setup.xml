@@ -1,0 +1,23 @@
+<resources>
+<string name="setup_step">Étape %1$d sur %2$d</string>
+<string name="setup_intro_title">Votre prochaine aventure.</string>
+<string name="setup_intro_copy">Créez une bibliothèque qui vous ressemble. Choisissez vos préférences de lecture.</string>
+<string name="setup_hero_title">Une histoire à la fois.</string>
+<string name="setup_hero_copy">Votre bibliothèque, votre rythme.</string>
+<string name="setup_language_title">Choisissez vos langues.</string>
+<string name="setup_language_copy">Sélectionnez les langues des sources intégrées. Vous pourrez modifier ces choix plus tard.</string>
+<string name="setup_format_title">Que lisez-vous ?</string>
+<string name="setup_format_copy">Choisissez vos formats préférés. Gérez ensuite les sources dans Extensions.</string>
+<string name="setup_import_title">Retrouvez votre bibliothèque.</string>
+<string name="setup_import_copy">Vos préférences de sources sont enregistrées. Importez votre bibliothèque ou entrez dans Yomea.</string>
+<string name="setup_backup_copy">Restaurez les favoris, l’historique et la progression depuis une sauvegarde compatible.</string>
+<string name="setup_storage_copy">Choisissez les dossiers de vos œuvres locales.</string>
+<string name="setup_tracker_copy">Importez vos listes depuis un service de suivi connecté, si vous le souhaitez.</string>
+<string name="setup_sync_copy">Connectez un compte uniquement si vous souhaitez la synchronisation.</string>
+<string name="setup_start">Commencer</string>
+<string name="setup_next">Continuer</string>
+<string name="setup_back">Retour</string>
+<string name="setup_finish">Entrer dans Yomea</string>
+<string name="setup_applying">Enregistrement…</string>
+<string name="setup_apply_error">Impossible d’enregistrer vos préférences. Réessayez.</string>
+</resources>

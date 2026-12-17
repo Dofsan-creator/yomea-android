@@ -37,6 +37,7 @@ class YomeaAppearanceTest {
 				when (name) {
 					"org.koitharu.kotatsu.image.ui.CoverImageView",
 					"org.koitharu.kotatsu.core.ui.image.FaviconView" -> android.widget.ImageView(ctx, attrs)
+					"org.koitharu.kotatsu.core.ui.widgets.ChipsView" -> android.widget.LinearLayout(ctx, attrs)
 					else -> null
 				}
 			}
@@ -88,6 +89,18 @@ class YomeaAppearanceTest {
 			check(tabs.height >= 48 * density - 1 && tabs.tabCount == 3)
 			check(total.lineCount >= 1 && total.bottom <= collection.measuredHeight)
 			check(collection.findViewById<View>(R.id.pager).height > 0)
+			val setup = inflater.inflate(R.layout.sheet_welcome, null)
+			val pages = listOf(R.id.setup_intro, R.id.setup_languages, R.id.setup_formats, R.id.setup_import)
+			for (id in pages) {
+				pages.forEach { page -> setup.findViewById<View>(page).visibility = if (page == id) View.VISIBLE else View.GONE }
+				setup.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+					View.MeasureSpec.makeMeasureSpec((750 * density).toInt(), View.MeasureSpec.EXACTLY))
+				setup.layout(0, 0, setup.measuredWidth, setup.measuredHeight)
+				val next = setup.findViewById<View>(R.id.setup_next)
+				check(next.isClickable && next.height >= 48 * density - 1 && next.width >= 48 * density - 1)
+				check(setup.findViewById<View>(R.id.scrollView).height > 0)
+				check(setup.findViewById<View>(id).height > 0)
+			}
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
 			}

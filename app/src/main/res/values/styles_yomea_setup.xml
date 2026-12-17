@@ -1,0 +1,4 @@
+<resources>
+<style name="Theme.Yomea.Setup" parent="Theme.Kotatsu"><item name="android:windowIsFloating">false</item><item name="android:windowNoTitle">true</item><item name="android:windowBackground">@color/yomea_background</item><item name="android:statusBarColor">@color/yomea_background</item><item name="android:navigationBarColor">@color/yomea_background</item><item name="colorPrimary">@color/yomea_primary</item><item name="colorSurface">@color/yomea_surfaceContainer</item><item name="colorOnSurface">@color/yomea_onSurface</item></style>
+<style name="Widget.Yomea.SetupChip" parent="Widget.Kotatsu.Chip.Filter"><item name="chipMinHeight">44dp</item><item name="chipCornerRadius">24dp</item><item name="chipStrokeColor">@color/yomea_rim</item><item name="chipStrokeWidth">1dp</item><item name="android:textColor">@color/yomea_onSurface</item><item name="chipBackgroundColor">@color/yomea_setup_choice</item></style>
+</resources>

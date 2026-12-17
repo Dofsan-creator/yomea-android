@@ -1,134 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:layout_width="match_parent"
-	android:layout_height="wrap_content"
-	android:orientation="vertical">
-
-	<org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
-		android:id="@+id/headerBar"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		app:title="@string/welcome" />
-
-	<androidx.core.widget.NestedScrollView
-		android:id="@+id/scrollView"
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:clipToPadding="false"
-		android:scrollIndicators="top">
-
-		<LinearLayout
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:orientation="vertical"
-			android:paddingBottom="@dimen/margin_normal">
-
-			<TextView
-				android:id="@+id/textView_welcome_title"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginHorizontal="@dimen/margin_normal"
-				android:drawablePadding="16dp"
-				android:singleLine="true"
-				android:text="@string/welcome"
-				android:textAppearance="?textAppearanceTitleLarge"
-				app:drawableStartCompat="@drawable/ic_welcome" />
-
-			<HorizontalScrollView
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginTop="8dp"
-				android:scrollbars="none">
-
-				<com.google.android.material.chip.ChipGroup
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:paddingHorizontal="@dimen/margin_normal"
-					app:singleLine="true">
-
-					<com.google.android.material.chip.Chip
-						android:id="@+id/chip_backup"
-						style="@style/Widget.Kotatsu.Chip.Assist"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:text="@string/restore_backup"
-						app:chipIcon="@drawable/ic_backup_restore" />
-
-					<com.google.android.material.chip.Chip
-						android:id="@+id/chip_sync"
-						style="@style/Widget.Kotatsu.Chip.Assist"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:text="@string/sync_auth"
-						app:chipIcon="@drawable/ic_sync" />
-
-					<com.google.android.material.chip.Chip
-						android:id="@+id/chip_directories"
-						style="@style/Widget.Kotatsu.Chip.Assist"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:text="@string/local_manga_directories"
-						app:chipIcon="@drawable/ic_storage" />
-
-					<com.google.android.material.chip.Chip
-						android:id="@+id/chip_tracker_import"
-						style="@style/Widget.Kotatsu.Chip.Assist"
-						android:layout_width="wrap_content"
-						android:layout_height="wrap_content"
-						android:text="@string/tracker_import_welcome"
-						app:chipIcon="@drawable/ic_sync" />
-
-				</com.google.android.material.chip.ChipGroup>
-
-			</HorizontalScrollView>
-
-			<TextView
-				android:id="@+id/textView_hint"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginTop="8dp"
-				android:paddingHorizontal="@dimen/margin_normal"
-				android:text="@string/welcome_text"
-				android:textAppearance="?textAppearanceBodyMedium" />
-
-			<TextView
-				android:id="@+id/textView_locales_title"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginHorizontal="@dimen/margin_normal"
-				android:layout_marginTop="@dimen/margin_normal"
-				android:singleLine="true"
-				android:text="@string/languages"
-				android:textAppearance="?textAppearanceTitleSmall" />
-
-			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
-				android:id="@+id/chips_locales"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginHorizontal="@dimen/margin_normal"
-				android:layout_marginTop="@dimen/margin_normal"
-				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
-
-			<TextView
-				android:id="@+id/textView_type_title"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginHorizontal="@dimen/margin_normal"
-				android:layout_marginTop="@dimen/margin_normal"
-				android:singleLine="true"
-				android:text="@string/type"
-				android:textAppearance="?textAppearanceTitleSmall" />
-
-			<org.koitharu.kotatsu.core.ui.widgets.ChipsView
-				android:id="@+id/chips_type"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:layout_marginHorizontal="@dimen/margin_normal"
-				android:layout_marginTop="@dimen/margin_normal"
-				app:chipStyle="@style/Widget.Kotatsu.Chip.Filter" />
-
-		</LinearLayout>
-	</androidx.core.widget.NestedScrollView>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/yomea_background" android:fitsSystemWindows="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="22dp" android:paddingBottom="16dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/yomea_wordmark" android:drawableStart="@drawable/yomea_glyph" android:drawablePadding="4dp" android:gravity="center_vertical" android:textColor="@color/yomea_onSurface" android:textSize="25sp" android:textStyle="bold" android:letterSpacing="-0.06"/>
+<TextView android:id="@+id/setup_step" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/yomea_primary" android:textSize="12sp" android:textStyle="bold"/>
 </LinearLayout>
+<com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/setup_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:max="4" android:progress="1" app:trackThickness="4dp" app:trackCornerRadius="2dp" app:indicatorColor="@color/yomea_primary" app:trackColor="@color/yomea_rim"/>
+</LinearLayout>
+<androidx.core.widget.NestedScrollView android:id="@+id/scrollView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="18dp" android:paddingBottom="24dp">
+<LinearLayout android:id="@+id/setup_intro" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="visible"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_intro_title" android:textSize="32sp" android:textColor="@color/yomea_onSurface" android:fontFamily="serif" android:letterSpacing="-0.035"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_intro_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:orientation="vertical" android:gravity="center" android:padding="26dp" android:background="@drawable/yomea_setup_hero">
+<ImageView android:layout_width="92dp" android:layout_height="92dp" android:src="@drawable/yomea_glyph" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:text="@string/setup_hero_title" android:textColor="#F5F1FF" android:fontFamily="serif" android:textSize="25sp"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="@string/setup_hero_copy" android:textColor="#D4C8E9" android:textSize="14sp"/></LinearLayout></LinearLayout>
+<LinearLayout android:id="@+id/setup_languages" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_language_title" android:textSize="32sp" android:textColor="@color/yomea_onSurface" android:fontFamily="serif" android:letterSpacing="-0.035"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_language_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/><org.koitharu.kotatsu.core.ui.widgets.ChipsView android:id="@+id/chips_locales" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" app:chipStyle="@style/Widget.Yomea.SetupChip"/></LinearLayout>
+<LinearLayout android:id="@+id/setup_formats" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_format_title" android:textSize="32sp" android:textColor="@color/yomea_onSurface" android:fontFamily="serif" android:letterSpacing="-0.035"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_format_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/><org.koitharu.kotatsu.core.ui.widgets.ChipsView android:id="@+id/chips_type" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" app:chipStyle="@style/Widget.Yomea.SetupChip"/></LinearLayout>
+<LinearLayout android:id="@+id/setup_import" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_import_title" android:textSize="32sp" android:textColor="@color/yomea_onSurface" android:fontFamily="serif" android:letterSpacing="-0.035"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_import_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/home_panel" android:orientation="vertical"><com.google.android.material.button.MaterialButton android:id="@+id/chip_backup" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="start|center_vertical" android:text="@string/amethyst_import" android:textColor="@color/yomea_onSurface" android:textAllCaps="false" app:icon="@drawable/ic_backup_restore" app:iconTint="@color/yomea_primary" app:iconGravity="start"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_backup_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/></LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/home_panel" android:orientation="vertical"><com.google.android.material.button.MaterialButton android:id="@+id/chip_directories" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="start|center_vertical" android:text="@string/local_manga_directories" android:textColor="@color/yomea_onSurface" android:textAllCaps="false" app:icon="@drawable/ic_storage" app:iconTint="@color/yomea_primary" app:iconGravity="start"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_storage_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/></LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/home_panel" android:orientation="vertical"><com.google.android.material.button.MaterialButton android:id="@+id/chip_tracker_import" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="start|center_vertical" android:text="@string/tracker_import_welcome" android:textColor="@color/yomea_onSurface" android:textAllCaps="false" app:icon="@drawable/ic_sync" app:iconTint="@color/yomea_primary" app:iconGravity="start"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_tracker_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/></LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="16dp" android:background="@drawable/home_panel" android:orientation="vertical"><com.google.android.material.button.MaterialButton android:id="@+id/chip_sync" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="start|center_vertical" android:text="@string/sync_auth" android:textColor="@color/yomea_onSurface" android:textAllCaps="false" app:icon="@drawable/ic_sync" app:iconTint="@color/yomea_primary" app:iconGravity="start"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/setup_sync_copy" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="12dp" android:lineSpacingExtra="3dp"/></LinearLayout></LinearLayout>
+</LinearLayout></androidx.core.widget.NestedScrollView>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="22dp" android:paddingVertical="12dp" android:gravity="center_vertical">
+<com.google.android.material.button.MaterialButton android:id="@+id/setup_back" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="52dp" android:layout_marginEnd="8dp" android:text="@string/setup_back" android:textColor="@color/yomea_primary" android:visibility="gone"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/setup_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="52dp" android:text="@string/setup_start" android:textColor="#FFFFFF" android:textSize="16sp" app:cornerRadius="15dp" app:backgroundTint="@color/amethyst_action"/>
+</LinearLayout></LinearLayout>
