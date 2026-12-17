@@ -93,7 +93,7 @@ jobs:
           cp "$apk" candidate/yomea-unsigned.apk
           cp package.txt candidate/
           cp config/apk-certificate-sha256.txt candidate/
-          grep -Eq '^[a-f0-9]{64}
+          grep -Eq '^[a-f0-9]{64}$' candidate/apk-certificate-sha256.txt
           printf '%s\n' "$VERSION_CODE" > candidate/version-code.txt
           printf '%s\n' "$VERSION_NAME" > candidate/version-name.txt
           git rev-parse HEAD > candidate/android-revision.txt
@@ -165,78 +165,6 @@ jobs:
           actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../signed/signature.txt)"
           test "${actual,,}" = "${EXPECTED_CERT,,}"
           cp android-revision.txt parsers-revision.txt version-code.txt version-name.txt apk-certificate-sha256.txt ../signed/
-          (cd ../signed && sha256sum "yomea-$VERSION_CODE.apk" > sha256.txt)
-      - uses: actions/upload-artifact@v6
-        with:
-          name: yomea-release-signed
-          path: signed/
-          if-no-files-found: error
-          retention-days: 14
- candidate/apk-certificate-sha256.txt
-          printf '%s\n' "$VERSION_CODE" > candidate/version-code.txt
-          printf '%s\n' "$VERSION_NAME" > candidate/version-name.txt
-          git rev-parse HEAD > candidate/android-revision.txt
-          git -C ../yomea-parsers rev-parse HEAD > candidate/parsers-revision.txt
-          (cd candidate && sha256sum yomea-unsigned.apk > sha256.txt)
-      - uses: actions/upload-artifact@v6
-        with:
-          name: yomea-release-unsigned
-          path: yomea-android/candidate/
-          if-no-files-found: error
-          retention-days: 14
-
-  sign:
-    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'Dofsan-creator/yomea-android'
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: yomea-android-signing
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: yomea-release-unsigned
-          path: candidate
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-      - name: Install signing tools
-        run: sdkmanager --install 'build-tools;35.0.0'
-      - name: Sign verified APK using permanent certificate
-        shell: bash
-        env:
-          KEYSTORE_B64: ${{ secrets.YOMEA_APK_KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ secrets.YOMEA_APK_KEYSTORE_PASSWORD }}
-          EXPECTED_CERT: ${{ vars.YOMEA_APK_CERT_SHA256 }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
-        run: |
-          set -euo pipefail
-          umask 077
-          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASS"
-          [[ "$EXPECTED_CERT" =~ ^[a-fA-F0-9]{64}$ ]]
-          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
-          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          cd candidate
-          sha256sum -c sha256.txt
-          test "$(cat version-code.txt)" = "$VERSION_CODE"
-          test "$(cat version-name.txt)" = "$VERSION_NAME"
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/aapt" dump badging yomea-unsigned.apk | sed -n '1p' > actual-package.txt
-          grep -F "name='com.dofsan.yomea' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" actual-package.txt
-          ks="$(mktemp "$RUNNER_TEMP/yomea.XXXXXXXX.p12")"
-          trap 'rm -f "$ks"' EXIT
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
-          mkdir -p ../signed
-          apk="../signed/yomea-$VERSION_CODE.apk"
-          "$tools/apksigner" sign --ks "$ks" --ks-key-alias yomea --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --out "$apk" yomea-unsigned.apk
-          "$tools/apksigner" verify --verbose --print-certs "$apk" > ../signed/signature.txt
-          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../signed/signature.txt)"
-          test "${actual,,}" = "${EXPECTED_CERT,,}"
-          cp android-revision.txt parsers-revision.txt version-code.txt version-name.txt ../signed/
           (cd ../signed && sha256sum "yomea-$VERSION_CODE.apk" > sha256.txt)
       - uses: actions/upload-artifact@v6
         with:
