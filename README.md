@@ -6,6 +6,12 @@ Lecteur de mangas et de bandes dessinées par **Dofsan Studio**. Yomea conserve 
 
 **Version de développement 0.1.5** · Android 6 et plus · Kotlin · GPL-3.0
 
+## Reprendre le développement avec ChatGPT
+
+Commencer par le [dossier de reprise](CONTEXTE-YOMEA.md), puis consulter le [bilan des tests](ETAT-YOMEA.md), la [direction visuelle](DESIGN-YOMEA.md) et les [108 sources françaises](docs/audit/index-fr.md). Chaque conversation doit disposer des accès nécessaires aux deux dépôts privés.
+
+Les index se régénèrent depuis la racine Android avec Python 3.10 ou supérieur et le dépôt yomea-parsers voisin. Exécuter `python verification/index-yomea.py`.
+
 ## Nouveautés de la version 0.1.5
 
 L’accueil mobile permet de reprendre une lecture, de retrouver jusqu’à huit autres titres récents et de consulter les nouveautés du suivi. Explorer regroupe la recherche, les filtres de genre et une première grille de six recommandations.
