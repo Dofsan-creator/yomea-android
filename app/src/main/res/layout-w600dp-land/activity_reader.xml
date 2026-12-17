@@ -4,7 +4,8 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
-	android:layout_height="match_parent">
+	android:layout_height="match_parent"
+	android:background="#000000">
 
 	<androidx.fragment.app.FragmentContainerView
 		android:id="@+id/container"
@@ -48,6 +49,7 @@
 
 	<com.google.android.material.appbar.AppBarLayout
 		android:id="@+id/appbar_top"
+		android:background="@color/yomea_surfaceContainer"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:elevation="@dimen/m3_card_elevated_elevation"
@@ -56,20 +58,17 @@
 
 		<com.google.android.material.appbar.MaterialToolbar
 			android:id="@id/toolbar"
+		app:titleTextColor="@color/yomea_onSurface"
+		app:subtitleTextColor="@color/yomea_onSurfaceVariant"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:elevation="@dimen/m3_card_elevated_elevation"
 			app:elevation="@dimen/m3_card_elevated_elevation"
 			tools:menu="@menu/opt_reader">
 
-			<org.koitharu.kotatsu.reader.ui.ReaderActionsView
-				android:id="@+id/actionsView"
-				android:layout_width="400dp"
-				android:layout_height="wrap_content"
-				android:layout_gravity="center_vertical|end" />
-
 		</com.google.android.material.appbar.MaterialToolbar>
 
+		<org.koitharu.kotatsu.reader.ui.ReaderActionsView android:id="@+id/actionsView" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/yomea_dock"/>
 	</com.google.android.material.appbar.AppBarLayout>
 
 	<org.koitharu.kotatsu.reader.ui.ReaderToastView

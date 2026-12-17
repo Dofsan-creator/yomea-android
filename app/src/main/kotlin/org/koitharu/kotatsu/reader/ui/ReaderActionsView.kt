@@ -87,8 +87,8 @@ class ReaderActionsView @JvmOverloads constructor(
 	var listener: OnInteractionListener? = null
 
 	init {
-		orientation = HORIZONTAL
-		gravity = Gravity.CENTER_VERTICAL
+		orientation = VERTICAL
+		gravity = Gravity.CENTER_HORIZONTAL
 		binding.buttonNext.initAction()
 		binding.buttonPrev.initAction()
 		binding.buttonSave.initAction()
@@ -177,8 +177,17 @@ class ReaderActionsView @JvmOverloads constructor(
 	}
 
 	fun setSliderValue(value: Int, max: Int) {
-		binding.slider.valueTo = max.toFloat()
-		binding.slider.setValueRounded(value.toFloat())
+		val upper = max.coerceAtLeast(1).toFloat()
+		if (binding.slider.value > upper) binding.slider.setValueRounded(0f)
+		binding.slider.valueTo = upper
+		binding.slider.setValueRounded(value.toFloat().coerceIn(0f, upper))
+	}
+
+	fun setPagePosition(pageIndex: Int, total: Int) {
+		binding.readerPagePosition.isVisible = total > 0
+		binding.readerPagePosition.text = if (total > 0) context.getString(R.string.yomea_reader_position,
+			(pageIndex + 1).coerceIn(1, total), total) else ""
+		adjustLayoutParams()
 	}
 
 	fun setSliderReversed(reversed: Boolean) {
@@ -196,7 +205,7 @@ class ReaderActionsView @JvmOverloads constructor(
 		binding.buttonPrev.isVisible = ReaderControl.PREV_CHAPTER in controls
 		binding.buttonNext.isVisible = ReaderControl.NEXT_CHAPTER in controls
 		binding.buttonPagesThumbs.isVisible = ReaderControl.PAGES_SHEET in controls
-		binding.buttonComments.isVisible = ReaderControl.COMMENTS in controls
+		binding.buttonComments.isVisible = false
 		binding.buttonScreenRotation.isVisible = ReaderControl.SCREEN_ROTATION in controls
 		binding.buttonSave.isVisible = ReaderControl.SAVE_PAGE in controls
 		binding.buttonTimer.isVisible = ReaderControl.TIMER in controls
@@ -227,16 +236,11 @@ class ReaderActionsView @JvmOverloads constructor(
 	}
 
 	private fun adjustLayoutParams() {
-		val isSliderVisible = binding.slider.isVisible
-		repeat(childCount) { i ->
-			val child = getChildAt(i)
-			if (child is FrameLayout) {
-				child.isVisible = child.hasVisibleChildren
-				child.updateLayoutParams<LayoutParams> {
-					width = if (isSliderVisible) LayoutParams.WRAP_CONTENT else 0
-					weight = if (isSliderVisible) 0f else 1f
-				}
-			}
+		binding.readerProgressRow.isVisible = binding.slider.isVisible || binding.readerPagePosition.isVisible
+		val row = binding.readerActionRow
+		for (i in 0 until row.childCount) {
+			val child = row.getChildAt(i)
+			if (child is FrameLayout) child.isVisible = child.hasVisibleChildren
 		}
 	}
 

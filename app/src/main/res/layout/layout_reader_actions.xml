@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<merge
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	xmlns:tools="http://schemas.android.com/tools"
-	tools:layout_height="wrap_content"
-	tools:layout_width="match_parent"
-	tools:orientation="horizontal"
-	tools:parentTag="android.widget.LinearLayout"
-	tools:style="?dockedToolbarStyle">
-
+<merge xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools">
+	<LinearLayout android:id="@+id/reader_progress_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:orientation="horizontal">
+		<TextView android:id="@+id/reader_page_position" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingEnd="12dp" android:textColor="@color/yomea_onSurface" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:visibility="gone"/>
+	<com.google.android.material.slider.Slider
+		android:id="@+id/slider"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:minHeight="48dp"
+		app:trackColorActive="@color/yomea_primary"
+		app:trackColorInactive="@color/yomea_rim"
+		app:thumbColor="@color/yomea_primary"
+		android:stepSize="1.0"
+		android:valueFrom="0"
+		android:visibility="visible"
+		app:labelBehavior="floating"
+		tools:value="6"
+		tools:valueTo="20" />
+	</LinearLayout>
+	<HorizontalScrollView android:id="@+id/reader_action_scroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:fillViewport="true" android:scrollbars="none" android:clipToPadding="false">
+		<LinearLayout android:id="@+id/reader_action_row" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:paddingHorizontal="4dp">
 	<FrameLayout
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content">
@@ -23,17 +34,7 @@
 			app:icon="@drawable/ic_prev" />
 	</FrameLayout>
 
-	<com.google.android.material.slider.Slider
-		android:id="@+id/slider"
-		android:layout_width="0dp"
-		android:layout_height="wrap_content"
-		android:layout_weight="1"
-		android:stepSize="1.0"
-		android:valueFrom="0"
-		android:visibility="visible"
-		app:labelBehavior="floating"
-		tools:value="6"
-		tools:valueTo="20" />
+
 
 	<FrameLayout
 		android:layout_width="wrap_content"
@@ -148,4 +149,7 @@
 			app:icon="@drawable/abc_ic_menu_overflow_material" />
 	</FrameLayout>
 
+
+		</LinearLayout>
+	</HorizontalScrollView>
 </merge>

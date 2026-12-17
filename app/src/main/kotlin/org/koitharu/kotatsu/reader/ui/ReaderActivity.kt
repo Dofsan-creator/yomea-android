@@ -716,6 +716,7 @@ class ReaderActivity :
         viewBinding.infoBar.update(uiState)
         if (uiState == null) {
             supportActionBar?.subtitle = null
+            viewBinding.actionsView.setPagePosition(0, 0)
             viewBinding.actionsView.setSliderValue(0, 1)
             viewBinding.actionsView.isSliderEnabled = false
             return
@@ -738,6 +739,7 @@ class ReaderActivity :
             viewBinding.toastView.showTemporary(chapterTitle, TOAST_DURATION)
         }
         flashOnPageChanged(previous, uiState)
+        viewBinding.actionsView.setPagePosition(uiState.currentPage, uiState.totalPages)
         if (uiState.isSliderAvailable()) {
             viewBinding.actionsView.setSliderValue(
                 value = uiState.currentPage,

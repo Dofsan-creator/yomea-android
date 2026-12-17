@@ -143,7 +143,24 @@ class YomeaAppearanceTest {
 				check(tile.findViewById<View>(R.id.source_pin) != null)
 			}
 
-			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
+			val detailActions = inflater.inflate(R.layout.layout_yomea_detail_actions, null)
+			detailActions.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			detailActions.layout(0, 0, detailActions.measuredWidth, detailActions.measuredHeight)
+			for (id in listOf(R.id.detail_read, R.id.detail_download)) {
+				val action = detailActions.findViewById<View>(id)
+				check(action.height >= 48 * density - 1 && action.width >= 48 * density - 1)
+			}
+			val readerActions = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.VERTICAL }
+			inflater.inflate(R.layout.layout_reader_actions, readerActions, true)
+			readerActions.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			readerActions.layout(0, 0, readerActions.measuredWidth, readerActions.measuredHeight)
+			check(readerActions.findViewById<View>(R.id.slider).width > 0)
+			for (id in listOf(R.id.button_prev, R.id.button_next, R.id.button_save, R.id.button_bookmark, R.id.button_options)) {
+				check(readerActions.findViewById<View>(id).width >= 48 * density - 1)
+			}
+			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header, R.layout.item_chapter)) {
 				inflater.inflate(screen, null)
 			}
 		}
