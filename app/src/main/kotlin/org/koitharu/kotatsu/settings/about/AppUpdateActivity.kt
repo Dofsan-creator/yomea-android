@@ -1,19 +1,15 @@
 package org.koitharu.kotatsu.settings.about
 
-import android.Manifest
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.core.net.toUri
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.core.content.ContextCompat
 import androidx.core.text.buildSpannedString
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -26,7 +22,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppVersion
-import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
@@ -44,48 +39,20 @@ import org.koitharu.kotatsu.databinding.ActivityAppUpdateBinding
 class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClickListener {
 
 	private val viewModel: AppUpdateViewModel by viewModels()
-	private lateinit var downloadReceiver: UpdateDownloadReceiver
-
-	private val permissionRequest = registerForActivityResult(
-		ActivityResultContracts.RequestPermission(),
-	) {
-		if (it) {
-			viewModel.startDownload()
-		} else {
-			openInBrowser()
-		}
-	}
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityAppUpdateBinding.inflate(layoutInflater))
-		downloadReceiver = UpdateDownloadReceiver(viewModel)
 		viewModel.nextVersion.observe(this, ::onNextVersionChanged)
 		viewBinding.buttonCancel.setOnClickListener(this)
 		viewBinding.buttonUpdate.setOnClickListener(this)
 
-		ContextCompat.registerReceiver(
-			this,
-			downloadReceiver,
-			IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-			ContextCompat.RECEIVER_EXPORTED,
-		)
 		combine(viewModel.isLoading, viewModel.downloadProgress, ::Pair)
 			.observe(this, ::onProgressChanged)
 		viewModel.downloadState.observe(this, ::onDownloadStateChanged)
 		viewModel.onError.observeEvent(this, ::onError)
-		viewModel.onDownloadDone.observeEvent(this) { intent ->
-			try {
-				startActivity(intent)
-			} catch (e: ActivityNotFoundException) {
-				e.printStackTraceDebug()
-			}
+		viewModel.installIntent.observe(this) { intent ->
+			viewBinding.buttonUpdate.setText(if (intent == null) R.string.update else R.string.yomea_install_update)
 		}
-	}
-
-	override fun onDestroy() {
-		unregisterReceiver(downloadReceiver)
-		super.onDestroy()
 	}
 
 	override fun onApplyWindowInsets(
@@ -134,25 +101,19 @@ class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClick
 	}
 
 	private fun doUpdate() {
-		viewModel.installIntent.value?.let { intent ->
-			try {
-				startActivity(intent)
-			} catch (e: Exception) {
-				onError(e)
-			}
+		val intent = viewModel.installIntent.value
+		if (intent == null) {
+			viewModel.startDownload()
 			return
 		}
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-			permissionRequest.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-		} else {
-			viewModel.startDownload()
-		}
-	}
-
-	private fun openInBrowser() {
-		val latestVersion = viewModel.nextVersion.value ?: return
-		if (!router.openExternalBrowser(latestVersion.url, getString(R.string.open_in_browser))) {
-			Snackbar.make(viewBinding.scrollView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+		try {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+				startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri()))
+			} else {
+				startActivity(intent)
+			}
+		} catch (e: Exception) {
+			onError(e)
 		}
 	}
 
@@ -180,16 +141,4 @@ class AppUpdateActivity : BaseActivity<ActivityAppUpdateBinding>(), View.OnClick
 		viewBinding.textViewError.textAndVisible = e.getDisplayMessage(resources)
 	}
 
-	private class UpdateDownloadReceiver(
-		private val viewModel: AppUpdateViewModel,
-	) : BroadcastReceiver() {
-
-		override fun onReceive(context: Context, intent: Intent) {
-			when (intent.action) {
-				DownloadManager.ACTION_DOWNLOAD_COMPLETE -> {
-					viewModel.onDownloadComplete(intent)
-				}
-			}
-		}
-	}
 }

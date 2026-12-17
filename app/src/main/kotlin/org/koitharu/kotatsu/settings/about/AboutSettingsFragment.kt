@@ -49,6 +49,7 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 				findPreference<Preference>(KEY_PARSERS_VERSION)?.isEnabled = !isLoading
 			}
 		viewModel.onUpdateAvailable.observeEvent(viewLifecycleOwner, ::onUpdateAvailable)
+		viewModel.onError.observeEvent(viewLifecycleOwner) { Snackbar.make(listView, it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show() }
 		viewModel.parsers.observe(viewLifecycleOwner, ::onParsersChanged)
 		viewModel.onParsersChecked.observeEvent(viewLifecycleOwner, ::onParsersChecked)
 	}
@@ -83,6 +84,8 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 			KEY_PARSERS_VERSION -> {
 				if (viewModel.isParsersUpdateSupported) {
 					viewModel.checkParsers()
+				} else {
+					Snackbar.make(listView, R.string.yomea_parser_updates_unconfigured, Snackbar.LENGTH_LONG).show()
 				}
 				true
 			}

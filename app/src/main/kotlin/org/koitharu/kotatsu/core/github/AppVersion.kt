@@ -12,6 +12,8 @@ data class AppVersion(
 	val apkSize: Long,
 	val apkUrl: String,
 	val description: String,
+	val versionCode: Long = 0,
+	val sha256: String = "",
 ) : Parcelable {
 
 	@IgnoredOnParcel
