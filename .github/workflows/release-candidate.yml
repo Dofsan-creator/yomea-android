@@ -68,10 +68,13 @@ jobs:
           set -euo pipefail
           [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
-          if [[ "$SIGN_REQUESTED" == "true" ]] && [[ -z "$PARSERS_BUNDLE_KEY" ]]; then
-            echo "::error::Set YOMEA_PARSERS_PUBLIC_KEY before signing a distribution build."
+          bundled_key="$(tr -d '\r\n' < config/parsers-public-key.txt)"
+          test -n "$bundled_key"
+          if [[ -n "$PARSERS_BUNDLE_KEY" && "$PARSERS_BUNDLE_KEY" != "$bundled_key" ]]; then
+            echo "::error::Configured public key does not match the committed Yomea public key."
             exit 1
           fi
+          export PARSERS_BUNDLE_KEY="$bundled_key"
           sdkmanager --install 'platforms;android-37.0' 'build-tools;35.0.0'
           chmod +x gradlew ../yomea-parsers/gradlew
           mkdir -p ../yomea-parsers/.github
