@@ -22,6 +22,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
+import org.koitharu.kotatsu.core.util.ext.recyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.slider.LabelFormatter
@@ -108,12 +109,15 @@ class DiscoverFragment :
 		pages = DiscoverTab.entries.map { createPage(it) }
 		with(binding.pager) {
 			offscreenPageLimit = 1
+			recyclerView?.isNestedScrollingEnabled = false
 			adapter = PagesAdapter(pages)
 			setCurrentItem(viewModel.tab.value.ordinal, false)
 			registerOnPageChangeCallback(
 				object : ViewPager2.OnPageChangeCallback() {
 					override fun onPageSelected(position: Int) {
 						viewModel.setTab(DiscoverTab.entries[position])
+						pages.forEachIndexed { index, list -> list.isNestedScrollingEnabled = index == position }
+						binding.root.post { binding.root.syncWithList(pages.getOrNull(position)) }
 						viewBinding?.scrollChips?.smoothScrollTo(0, 0)
 					}
 				},

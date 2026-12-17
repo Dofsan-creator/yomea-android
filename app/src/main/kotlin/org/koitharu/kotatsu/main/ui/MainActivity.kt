@@ -31,10 +31,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS
+import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_NO_SCROLL
 import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL
-import com.google.android.material.appbar.AppBarLayout.LayoutParams.SCROLL_FLAG_SNAP
 import com.google.android.material.search.SearchView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -327,7 +326,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		)
 		if (fromUser) {
 			actionModeDelegate.finishActionMode()
-			viewBinding.appbar.setExpanded(true)
+			val list = (fragment as? RecyclerViewOwner)?.recyclerView
+			viewBinding.appbar.setExpanded(list?.canScrollVertically(-1) != true, false)
 		}
 	}
 
@@ -565,7 +565,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		val appBarScrollFlags = if (isOpened) {
 			SCROLL_FLAG_NO_SCROLL
 		} else {
-			SCROLL_FLAG_SCROLL or SCROLL_FLAG_ENTER_ALWAYS or SCROLL_FLAG_SNAP
+			SCROLL_FLAG_SCROLL
 		}
 		viewBinding.insetsHolder.updateLayoutParams<AppBarLayout.LayoutParams> {
 			scrollFlags = appBarScrollFlags
@@ -648,7 +648,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			val scrollFlags = if (isPinned) {
 				lp.scrollFlags and SCROLL_FLAG_SCROLL.inv()
 			} else {
-				lp.scrollFlags or SCROLL_FLAG_SCROLL
+				SCROLL_FLAG_SCROLL
 			}
 			if (scrollFlags != lp.scrollFlags) {
 				lp.scrollFlags = scrollFlags

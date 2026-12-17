@@ -102,6 +102,18 @@ class YomeaAppearanceTest {
 				View.MeasureSpec.makeMeasureSpec((600 * density).toInt(), View.MeasureSpec.EXACTLY))
 			feed.layout(0, 0, feed.measuredWidth, feed.measuredHeight)
 			check(feed.findViewById<View>(R.id.recyclerView).height > 0)
+			val feedHeader = feed as org.koitharu.kotatsu.core.ui.widgets.TopOnlyHeaderLayout
+			val controls = feed.findViewById<View>(R.id.feed_controls)
+			val feedList = feed.findViewById<View>(R.id.recyclerView)
+			val scrollConsumed = IntArray(2)
+			feedHeader.onNestedPreScroll(feedList, 0, controls.height + 100, scrollConsumed,
+				androidx.core.view.ViewCompat.TYPE_TOUCH)
+			check(controls.bottom <= 0 && scrollConsumed[1] > 0)
+			feedHeader.onNestedPreScroll(feedList, 0, -50, IntArray(2), androidx.core.view.ViewCompat.TYPE_TOUCH)
+			check(controls.bottom <= 0)
+			feedHeader.onNestedScroll(feedList, 0, 0, 0, -controls.height - 100,
+				androidx.core.view.ViewCompat.TYPE_TOUCH, IntArray(2))
+			check(controls.top == 0)
 			check(feed.findViewById<View>(R.id.feed_refresh).isClickable)
 			val feedRow = inflater.inflate(R.layout.item_feed, null)
 			check(feedRow.findViewById<View>(R.id.feed_read).isClickable)

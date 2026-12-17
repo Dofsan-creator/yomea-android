@@ -37,7 +37,10 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 	private val pageCallback = object : ViewPager2.OnPageChangeCallback() {
 		override fun onPageSelected(position: Int) {
 			refreshCollectionCount()
-			viewBinding?.pager?.post { refreshCollectionCount() }
+			viewBinding?.pager?.post {
+				refreshCollectionCount()
+				viewBinding?.root?.syncWithList(recyclerView)
+			}
 		}
 	}
 

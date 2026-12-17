@@ -56,13 +56,13 @@
 				android:layout_height="wrap_content"
 				android:layout_gravity="top"
 				android:fitsSystemWindows="true"
-				app:layout_scrollFlags="scroll|enterAlways|snap" />
+				app:layout_scrollFlags="scroll" />
 
 			<FrameLayout
 				android:id="@+id/layout_search"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				app:layout_scrollFlags="scroll|enterAlways|snap">
+				app:layout_scrollFlags="scroll">
 
 				<TextView
 					android:id="@+id/textView_title"
