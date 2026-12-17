@@ -31,6 +31,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.transition.TransitionManager
 import coil3.ImageLoader
+import coil3.BitmapImage
+import coil3.asDrawable
+import coil3.request.SuccessResult
+import coil3.request.ErrorResult
+import org.koitharu.kotatsu.core.model.isLocal
+import org.koitharu.kotatsu.download.ui.worker.permitsDownload
+import org.koitharu.kotatsu.databinding.LayoutYomeaDetailActionsBinding
 import coil3.request.ImageRequest
 import coil3.request.allowRgb565
 import coil3.request.crossfade
@@ -191,6 +198,57 @@ class DetailsActivity :
 		}
 		setContentView(ActivityDetailsBinding.inflate(layoutInflater))
 		infoBinding = LayoutDetailsTableBinding.bind(viewBinding.root)
+		val hero = LayoutYomeaDetailActionsBinding.bind(viewBinding.root.findViewById(R.id.detail_actions))
+		hero.detailRead.setOnClickListener {
+			val manga = viewModel.getMangaOrNull() ?: return@setOnClickListener
+			val history = viewModel.historyInfo.value
+			if (history.isChapterMissing) {
+				Snackbar.make(hero.root, R.string.chapter_is_missing, Snackbar.LENGTH_SHORT).show()
+			} else if (history.isValid) {
+				val request = ReaderIntent.Builder(this).manga(manga).branch(viewModel.selectedBranchValue)
+				if (history.isIncognitoMode) request.incognito()
+				router.openReader(request.build())
+			}
+		}
+		hero.detailDownload.setOnClickListener {
+			val manga = viewModel.getMangaOrNull() ?: return@setOnClickListener
+			if (!manga.isLocal && permitsDownload(manga.source.name)) router.showDownloadDialog(setOf(manga), hero.root)
+		}
+		hero.detailRetryCover.setOnClickListener { viewBinding.imageViewCover.reload(); viewModel.reload() }
+		combine(viewModel.historyInfo, viewModel.isLoading, ::Pair).observe(this) { (history, loading) ->
+			hero.detailRead.setText(when {
+				loading && !history.isValid -> R.string.loading_
+				history.isIncognitoMode -> R.string.incognito
+				history.canContinue -> R.string._continue
+				else -> R.string.read
+			})
+			hero.detailRead.isEnabled = history.isValid && !(loading && history.totalChapters <= 0)
+			val manga = viewModel.getMangaOrNull()
+			hero.detailDownload.isEnabled = manga != null && !manga.isLocal && permitsDownload(manga.source.name)
+			hero.detailDownload.isVisible = manga == null || (!manga.isLocal && permitsDownload(manga.source.name))
+			hero.detailPosition.text = if (history.currentChapter >= 0 && history.totalChapters > 0)
+				getString(if (manga?.isBookOrNovel() == true) R.string.part_d_of_d else R.string.chapter_d_of_d,
+					history.currentChapter + 1, history.totalChapters) else ""
+			hero.detailPosition.isVisible = history.currentChapter >= 0 && history.totalChapters > 0
+			hero.detailProgress.isVisible = history.history != null
+			hero.detailProgress.setProgressCompat((history.percent.coerceIn(0f, 1f) * 100).roundToInt(), false)
+		}
+		viewBinding.imageViewCover.addImageRequestListener(object : ImageRequest.Listener {
+			override fun onStart(request: ImageRequest) {
+				hero.detailRetryCover.isVisible = false
+				viewBinding.imageViewCoverBg.isVisible = false
+			}
+			override fun onError(request: ImageRequest, result: ErrorResult) {
+				hero.detailRetryCover.isVisible = true
+			}
+			override fun onSuccess(request: ImageRequest, result: SuccessResult) {
+				hero.detailRetryCover.isVisible = false
+				val image = result.image as? BitmapImage
+				val background = viewBinding.imageViewCoverBg
+				background.setImageDrawable(image?.asDrawable(resources))
+				background.isVisible = image != null
+			}
+		})
 		configureTransparentAppBar()
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		supportActionBar?.setDisplayShowTitleEnabled(false)
@@ -496,7 +554,8 @@ class DetailsActivity :
 			// Alternative titles are hidden here. Sources often carry a translation per language, so
 			// this ran to several lines of text nobody reads before the header even reaches the
 			// favourite button. They are still on the manga object for search and matching.
-			textViewSubtitle.textAndVisible = null
+			textViewSubtitle.textAndVisible = listOfNotNull(manga.source.getTitle(this@DetailsActivity),
+				details.getLocale()?.getDisplayLanguage()).filter { it.isNotBlank() }.joinToString(" · ")
 			textViewNsfw16.isVisible = manga.contentRating == ContentRating.SUGGESTIVE
 			textViewNsfw18.isVisible = manga.contentRating == ContentRating.ADULT
 			textViewDescription.text = details.description.ifNullOrEmpty { getString(R.string.no_description) }
@@ -618,41 +677,18 @@ class DetailsActivity :
 	}
 
 	private fun loadCover(imageUrl: String?) {
-		viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMangaOrNull())
-		loadCoverBackground(imageUrl)
-	}
-
-	private fun loadCoverBackground(imageUrl: String?) {
-		val bgView = viewBinding.imageViewCoverBg
+		val background = viewBinding.imageViewCoverBg
 		if (imageUrl == null) {
-			bgView.isVisible = false
-			return
+			background.isVisible = false
+			background.setImageDrawable(null)
 		}
-		val manga = viewModel.getMangaOrNull()
-		ImageRequest.Builder(this)
-			.data(imageUrl)
-			.lifecycle(this)
-			.crossfade(true)
-			.allowRgb565(true)
-			.target(ImageViewTarget(bgView))
-			.mangaSourceExtra(manga?.source)
-			.enqueueWith(coil)
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			bgView.setRenderEffect(
-				RenderEffect.createBlurEffect(16f, 16f, Shader.TileMode.CLAMP),
-			)
-		}
-		val surfaceColor = getThemeColor(materialR.attr.colorSurface)
-		val halfAlpha = ColorUtils.setAlphaComponent(surfaceColor, 128)
-		bgView.foreground = GradientDrawable(
-			GradientDrawable.Orientation.TOP_BOTTOM,
-			intArrayOf(surfaceColor, halfAlpha, Color.TRANSPARENT, Color.TRANSPARENT, halfAlpha, surfaceColor),
-		)
-		configureTransparentAppBar()
+		val surface = getColor(R.color.yomea_background)
+		background.foreground = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+			intArrayOf(surface, Color.TRANSPARENT, surface))
 		viewBinding.scrollView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
-			bgView.translationY = -scrollY.toFloat()
+			background.translationY = -scrollY.toFloat()
 		}
-		bgView.isVisible = true
+		viewBinding.imageViewCover.setImageAsync(imageUrl, viewModel.getMangaOrNull())
 	}
 
 	private fun configureTransparentAppBar() {

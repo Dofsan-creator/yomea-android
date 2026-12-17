@@ -13,7 +13,7 @@
 		android:id="@+id/imageView_cover_bg"
 		android:layout_width="0dp"
 		android:layout_height="420dp"
-		android:alpha="0.25"
+		android:alpha="0.18"
 		android:paddingTop="48dp"
 		android:scaleType="centerCrop"
 		android:visibility="gone"
@@ -79,14 +79,14 @@
 					app:allowRgb565="false"
 					app:aspectRationHeight="0"
 					app:aspectRationWidth="0"
-					app:layout_constraintDimensionRatio="H,13:18"
+					app:layout_constraintDimensionRatio="H,2:3"
 					app:layout_constraintEnd_toEndOf="parent"
 					app:layout_constraintHorizontal_bias="0"
 					app:layout_constraintStart_toStartOf="parent"
 					app:layout_constraintTop_toTopOf="parent"
-					app:layout_constraintWidth_percent="0.3"
+					app:layout_constraintWidth_percent="0.34"
 					app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Kotatsu.Cover"
-					app:useExistingDrawable="true"
+					app:useExistingDrawable="false"
 					tools:background="@tools:sample/backgrounds/scenic[5]"
 					tools:ignore="ContentDescription,UnusedAttribute" />
 
@@ -124,7 +124,9 @@
 					android:layout_marginEnd="16dp"
 					android:ellipsize="end"
 					android:maxLines="5"
-					android:textAppearance="?attr/textAppearanceHeadlineSmall"
+					android:fontFamily="serif"
+					android:textColor="@color/yomea_onSurface"
+					android:textSize="26sp"
 					android:textIsSelectable="true"
 					app:layout_constraintEnd_toEndOf="parent"
 					app:layout_constraintStart_toEndOf="@id/imageView_cover"
@@ -219,14 +221,21 @@
 					tools:visibility="visible" />
 
 				<androidx.constraintlayout.widget.Barrier
-					android:id="@+id/barrier_header"
+					android:id="@+id/barrier_detail_hero"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					app:barrierDirection="bottom"
 					app:barrierMargin="@dimen/margin_normal"
 					app:barrierAllowsGoneWidgets="false"
-					app:constraint_referenced_ids="imageView_cover,chip_favorite,ratingBar_community,button_community_comments" />
+					app:constraint_referenced_ids="imageView_cover,textView_title,textView_subtitle,chip_favorite" />
 
+				<include android:id="@+id/detail_actions" layout="@layout/layout_yomea_detail_actions"
+					android:layout_width="0dp" android:layout_height="wrap_content"
+					android:layout_marginHorizontal="16dp"
+					app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+					app:layout_constraintTop_toBottomOf="@id/barrier_detail_hero" />
+
+				<androidx.constraintlayout.widget.Barrier android:id="@+id/barrier_header" android:layout_width="0dp" android:layout_height="0dp" app:barrierDirection="bottom" app:barrierMargin="12dp" app:constraint_referenced_ids="detail_actions" />
 				<include layout="@layout/layout_details_table" />
 
 				<TextView
@@ -238,8 +247,10 @@
 					android:gravity="center_vertical|start"
 					android:padding="@dimen/grid_spacing"
 					android:singleLine="true"
-					android:text="@string/description"
-					android:textAppearance="?textAppearanceTitleSmall"
+					android:text="@string/yomea_detail_synopsis"
+					android:fontFamily="serif"
+					android:textSize="21sp"
+					android:textColor="@color/yomea_onSurface"
 					app:layout_constraintEnd_toStartOf="@id/button_description_more"
 					app:layout_constraintStart_toStartOf="parent"
 					app:layout_constraintTop_toBottomOf="@id/textView_progress_label" />

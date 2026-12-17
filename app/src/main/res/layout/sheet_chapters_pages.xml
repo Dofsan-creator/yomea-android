@@ -4,7 +4,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@color/yomea_surfaceContainer">
 
     <org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
         android:id="@+id/headerBar"
@@ -35,7 +36,7 @@
                 app:tabGravity="start"
                 app:tabIndicator="@drawable/bg_tab_pill"
                 app:tabIndicatorAnimationMode="fade"
-                app:tabIndicatorColor="?colorSurfaceDim"
+                app:tabIndicatorColor="@color/yomea_primaryContainer"
                 app:tabIndicatorFullWidth="true"
                 app:tabIndicatorGravity="stretch"
                 app:tabInlineLabel="true"
