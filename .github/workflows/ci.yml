@@ -24,21 +24,11 @@ jobs:
         with:
           path: yomea-android
           persist-credentials: false
-      - name: Require read-only parser repository access
-        env:
-          PARSERS_TOKEN: ${{ secrets.YOMEA_PARSERS_READ_TOKEN }}
-        shell: bash
-        run: |
-          if [ -z "$PARSERS_TOKEN" ]; then
-            echo "::error::Configure the repository secret YOMEA_PARSERS_READ_TOKEN with read-only Contents access to yomea-parsers."
-            exit 1
-          fi
       - name: Checkout the pinned Yomea parsers
         uses: actions/checkout@v4
         with:
           repository: Dofsan-creator/yomea-parsers
           ref: ${{ env.PARSERS_REF }}
-          token: ${{ secrets.YOMEA_PARSERS_READ_TOKEN }}
           path: yomea-parsers
           persist-credentials: false
       - uses: actions/setup-java@v4

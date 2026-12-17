@@ -17,3 +17,12 @@ La base actuelle reste intégrée. Le répertoire public prévu est https://gith
 3. Rejet d'APK altéré, de mauvais certificat/package/code; état réseau indisponible.
 4. Installation de deux bundles signés compatibles, refus d'une signature invalide, fallback intégré et conservation des identifiants.
 Aucune publication ou configuration de secrets n'a été effectuée dans ce lot.
+
+
+## Préparation des candidats (chantier en cours)
+La CI ordinaire utilise désormais les parseurs publics épinglés sans token personnel. Le workflow release-candidate.yml compile un vrai APK release non signé, séparé des artefacts debug. Il ne publie rien. La signature est manuelle (workflow_dispatch, sign=true, uniquement main après approbation et protection de l'environnement yomea-android-signing). Les clés ne sont pas accessibles au job de compilation; le job de signature ne clone pas et n'exécute pas le code du projet. Configurer, après validation de la branche :
+- Variable de dépôt Android YOMEA_PARSERS_PUBLIC_KEY : clé publique EC, base64 X.509.
+- Environnement yomea-android-signing : limiter à main, approbation du propriétaire. Secrets YOMEA_APK_KEYSTORE_B64 (base64 du PKCS12), YOMEA_APK_KEYSTORE_PASSWORD, variable YOMEA_APK_CERT_SHA256 (certificat DER, 64 hex). Le mot de passe de clé doit être celui du keystore PKCS12. Ne pas utiliser ces secrets dans le job de build.
+- Le script tools/Initialize-YomeaKeys.ps1 crée localement les clés, sans écraser des clés existantes. Il produit deux fichiers publics distincts. Ne jamais copier les fichiers privés dans le dépôt.
+- Avant signature de chaque candidat, vérifier que le versionCode est supérieur au dernier APK publié, qu'aucun tag de version n'existe déjà, et que le certificat est celui du canal officiel. Publier explicitement les artefacts signés seulement après validation et conserver les révisions source.
+- La publication automatique des parseurs reste à préparer; les tâches existantes de génération et de signature sont utilisables localement. Aucune réparation de source dans ce chantier.

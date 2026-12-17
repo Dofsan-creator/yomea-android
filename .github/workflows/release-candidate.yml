@@ -1,0 +1,162 @@
+name: Yomea release candidate
+
+on:
+  push:
+    branches: ['chatgpt/amethyst-v3']
+    paths:
+      - '.github/workflows/release-candidate.yml'
+      - 'app/**'
+      - 'gradle/**'
+      - 'settings.gradle'
+      - 'build.gradle'
+      - 'check-apk.py'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version X.Y.Z (new unique release)'
+        required: true
+        default: '0.1.6'
+      version_code:
+        description: 'Increasing Android integer version code'
+        required: true
+        default: '7'
+      sign:
+        description: 'Sign candidate (main only; no public publication)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yomea-release-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
+      PARSERS_BUNDLE_KEY: ${{ vars.YOMEA_PARSERS_PUBLIC_KEY }}
+      VERSION_NAME: ${{ inputs.version_name || '0.1.6' }}
+      VERSION_CODE: ${{ inputs.version_code || '7' }}
+      SIGN_REQUESTED: ${{ inputs.sign || false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: yomea-android
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Dofsan-creator/yomea-parsers
+          ref: ${{ env.PARSERS_REF }}
+          path: yomea-parsers
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Build actual release variant without signing keys
+        working-directory: yomea-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          if [[ "$SIGN_REQUESTED" == "true" ]] && [[ -z "$PARSERS_BUNDLE_KEY" ]]; then
+            echo "::error::Set YOMEA_PARSERS_PUBLIC_KEY before signing a distribution build."
+            exit 1
+          fi
+          sdkmanager --install 'platforms;android-37.0' 'build-tools;35.0.0'
+          chmod +x gradlew ../yomea-parsers/gradlew
+          mkdir -p ../yomea-parsers/.github
+          ./gradlew :app:assembleRelease :app:testDebugUnitTest --no-daemon --max-workers=2 \
+            -PparsersVersion=1797365500 -Pkotlin.compiler.execution.strategy=in-process \
+            "-PyomeaVersionCode=$VERSION_CODE" "-PyomeaVersionName=$VERSION_NAME"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          python3 check-apk.py "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c -P 16 4 "$apk" || "$tools/zipalign" -P 16 -f 4 "$apk" "$apk.aligned"
+          if [ -f "$apk.aligned" ]; then mv "$apk.aligned" "$apk"; fi
+          "$tools/aapt" dump badging "$apk" | sed -n '1p' > package.txt
+          grep -F "name='com.dofsan.yomea' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" package.txt
+          mkdir -p candidate
+          cp "$apk" candidate/yomea-unsigned.apk
+          cp package.txt candidate/
+          printf '%s\n' "$VERSION_CODE" > candidate/version-code.txt
+          printf '%s\n' "$VERSION_NAME" > candidate/version-name.txt
+          git rev-parse HEAD > candidate/android-revision.txt
+          git -C ../yomea-parsers rev-parse HEAD > candidate/parsers-revision.txt
+          (cd candidate && sha256sum yomea-unsigned.apk > sha256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yomea-release-unsigned
+          path: yomea-android/candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+  sign:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'Dofsan-creator/yomea-android'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: yomea-android-signing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yomea-release-unsigned
+          path: candidate
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install signing tools
+        run: sdkmanager --install 'build-tools;35.0.0'
+      - name: Sign verified APK using permanent certificate
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.YOMEA_APK_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.YOMEA_APK_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.YOMEA_APK_CERT_SHA256 }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASS"
+          [[ "$EXPECTED_CERT" =~ ^[a-fA-F0-9]{64}$ ]]
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd candidate
+          sha256sum -c sha256.txt
+          test "$(cat version-code.txt)" = "$VERSION_CODE"
+          test "$(cat version-name.txt)" = "$VERSION_NAME"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging yomea-unsigned.apk | sed -n '1p' > actual-package.txt
+          grep -F "name='com.dofsan.yomea' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" actual-package.txt
+          ks="$(mktemp "$RUNNER_TEMP/yomea.XXXXXXXX.p12")"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
+          mkdir -p ../signed
+          apk="../signed/yomea-$VERSION_CODE.apk"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias yomea --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS --out "$apk" yomea-unsigned.apk
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > ../signed/signature.txt
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' ../signed/signature.txt)"
+          test "${actual,,}" = "${EXPECTED_CERT,,}"
+          cp android-revision.txt parsers-revision.txt version-code.txt version-name.txt ../signed/
+          (cd ../signed && sha256sum "yomea-$VERSION_CODE.apk" > sha256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yomea-release-signed
+          path: signed/
+          if-no-files-found: error
+          retention-days: 14
