@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.View
-import androidx.annotation.StringRes
 import androidx.fragment.app.viewModels
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
@@ -14,8 +13,6 @@ import kotlinx.coroutines.flow.combine
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppVersion
-import org.koitharu.kotatsu.core.github.VersionId
-import org.koitharu.kotatsu.core.github.isStable
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
@@ -31,19 +28,16 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
 		addPreferencesFromResource(R.xml.pref_about)
 		findPreference<Preference>(AppSettings.KEY_APP_VERSION)?.run {
-			title = getString(R.string.app_version, BuildConfig.VERSION_NAME)
+			title = getString(R.string.yomea_about_version, BuildConfig.VERSION_NAME)
 		}
-		findPreference<SwitchPreferenceCompat>(AppSettings.KEY_UPDATES_UNSTABLE)?.run {
-			isEnabled = VersionId(BuildConfig.VERSION_NAME).isStable
-			if (!isEnabled) isChecked = true
-		}
+
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 		combine(viewModel.isUpdateSupported, viewModel.isLoading, ::Pair)
 			.observe(viewLifecycleOwner) { (isUpdateSupported, isLoading) ->
-				findPreference<Preference>(AppSettings.KEY_UPDATES_UNSTABLE)?.isVisible = isUpdateSupported
+				findPreference<SwitchPreferenceCompat>(AppSettings.KEY_APP_UPDATE_NOTIFICATIONS)?.isVisible = isUpdateSupported
 				findPreference<Preference>(AppSettings.KEY_APP_VERSION)?.isEnabled = isUpdateSupported && !isLoading
 				findPreference<Preference>(KEY_PARSERS_VERSION)?.isEnabled = !isLoading
 			}
@@ -60,25 +54,12 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 				true
 			}
 
-			AppSettings.KEY_LINK_WEBLATE -> {
-				openLink(R.string.url_weblate, preference.title)
-				true
-			}
-
-			AppSettings.KEY_LINK_GITHUB -> {
-				openLink(R.string.url_github, preference.title)
-				true
-			}
-
-			AppSettings.KEY_LINK_MANUAL -> {
-				openLink(R.string.url_user_manual, preference.title)
-				true
-			}
-
-			AppSettings.KEY_LINK_DISCORD -> {
-				openLink(R.string.url_discord, preference.title)
-				true
-			}
+			AppSettings.KEY_LINK_GITHUB -> openLink(PROJECT_URL, preference.title)
+			AppSettings.KEY_LINK_MANUAL -> openLink("$PROJECT_URL#readme", preference.title)
+			"yomea_about_parsers" -> openLink("https://github.com/Dofsan-creator/yomea-parsers", preference.title)
+			"yomea_about_issues" -> openLink("$PROJECT_URL/issues", preference.title)
+			"yomea_about_license" -> openLink("$PROJECT_URL/blob/v0.1.7/LICENSE", preference.title)
+			"yomea_about_credits" -> openLink("$PROJECT_URL/blob/v0.1.7/README-UPSTREAM.md", preference.title)
 
 			KEY_PARSERS_VERSION -> {
 				if (viewModel.isParsersUpdateSupported) {
@@ -132,9 +113,9 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 	}
 
 	private fun openLink(
-		@StringRes url: Int,
+		url: String,
 		title: CharSequence?
-	): Boolean = if (router.openExternalBrowser(getString(url), title)) {
+	): Boolean = if (router.openExternalBrowser(url, title)) {
 		true
 	} else {
 		Snackbar.make(listView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
@@ -143,5 +124,6 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 
 	private companion object {
 		const val KEY_PARSERS_VERSION = "parsers_version"
+		const val PROJECT_URL = "https://github.com/Dofsan-creator/yomea-android"
 	}
 }

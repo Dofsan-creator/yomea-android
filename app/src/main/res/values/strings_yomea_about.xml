@@ -1,0 +1,28 @@
+<resources>
+    <string name="yomea_about_identity">yomea.</string>
+    <string name="yomea_about_identity_summary">Dofsan Studio · Independent manga reader</string>
+    <string name="yomea_about_updates">Updates</string>
+    <string name="yomea_about_app">Yomea application</string>
+    <string name="yomea_about_version">Yomea %1$s</string>
+    <string name="yomea_update_notifications">Notify me about new versions</string>
+    <string name="yomea_update_notifications_summary">Check for stable Yomea updates when opened and periodically in the background.</string>
+    <string name="yomea_update_channel">Yomea updates</string>
+    <string name="yomea_update_channel_description">New stable application versions</string>
+    <string name="yomea_update_available">Yomea %1$s is available</string>
+    <string name="yomea_update_alert_message">A new version is ready. Review the changes and install when you choose.</string>
+    <string name="yomea_update_view">View update</string>
+    <string name="yomea_about_project">The project</string>
+    <string name="yomea_about_help">Yomea documentation</string>
+    <string name="yomea_about_help_summary">Getting started, backups and project information</string>
+    <string name="yomea_about_android">Application source code</string>
+    <string name="yomea_about_android_summary">Dofsan-creator/yomea-android</string>
+    <string name="yomea_about_parsers">Parsers source code</string>
+    <string name="yomea_about_parsers_summary">Dofsan-creator/yomea-parsers</string>
+    <string name="yomea_about_issues">Report an issue</string>
+    <string name="yomea_about_issues_summary">Yomea issue tracker on GitHub</string>
+    <string name="yomea_about_legal">License and credits</string>
+    <string name="yomea_about_license">GPL-3.0 license</string>
+    <string name="yomea_about_license_summary">Free and open-source software</string>
+    <string name="yomea_about_credits">Original project credits</string>
+    <string name="yomea_about_credits_summary">Based on Kotatsu and Kotatsu-Redo; thanks to their contributors.</string>
+</resources>

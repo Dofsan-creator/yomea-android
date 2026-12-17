@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.exceptions.EmptyHistoryException
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
+import org.koitharu.kotatsu.core.github.AppUpdateAlerts
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.prefs.observeAsStateFlow
@@ -30,6 +31,7 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
 	private val historyRepository: HistoryRepository,
 	private val appUpdateRepository: AppUpdateRepository,
+	private val appUpdateAlerts: AppUpdateAlerts,
 	trackingRepository: TrackingRepository,
 	private val settings: AppSettings,
 	readingResumeEnabledUseCase: ReadingResumeEnabledUseCase,
@@ -87,14 +89,15 @@ class MainViewModel @Inject constructor(
 	)
 
 	init {
-		launchJob {
-			appUpdateRepository.fetchUpdate()
-		}
 		launchJob(Dispatchers.Default) {
 			if (sourcesRepository.isSetupRequired()) {
 				onFirstStart.call(Unit)
 			}
 		}
+	}
+
+	fun refreshAppUpdate() {
+		launchJob { appUpdateAlerts.check() }
 	}
 
 	fun openLastReader() {

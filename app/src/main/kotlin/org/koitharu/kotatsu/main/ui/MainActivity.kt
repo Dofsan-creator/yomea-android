@@ -257,6 +257,16 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		viewModel.feedCounter.observe(this, ::onFeedCounterChanged)
 		viewModel.appUpdate.observe(this, MenuInvalidator(this))
+		viewModel.appUpdate.observe(this) { version ->
+			if (version != null && settings.isAppUpdateNotificationsEnabled &&
+				version.versionCode > settings.lastAppUpdateBannerCode) {
+				settings.lastAppUpdateBannerCode = version.versionCode
+				com.google.android.material.snackbar.Snackbar.make(
+					viewBinding.root, getString(R.string.yomea_update_available, version.name),
+					com.google.android.material.snackbar.Snackbar.LENGTH_LONG,
+				).setAction(R.string.yomea_update_view) { router.openAppUpdate() }.show()
+			}
+		}
 		viewModel.onFirstStart.observeEvent(this) { router.showWelcomeSheet() }
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
 		settings.observe(AppSettings.KEY_FLOATING_NAV).onEach {
@@ -491,6 +501,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private fun onResumeEnabledChanged(isEnabled: Boolean) {
 		findViewById<View>(R.id.yomea_resume)?.isEnabled = isEnabled
 		adjustFabVisibility(isResumeEnabled = isEnabled)
+	}
+
+	override fun onResume() {
+		super.onResume()
+		viewModel.refreshAppUpdate()
 	}
 
 	private fun onFirstStart() = try {

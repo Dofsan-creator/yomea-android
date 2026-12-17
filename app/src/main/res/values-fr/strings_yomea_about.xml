@@ -1,0 +1,28 @@
+<resources>
+    <string name="yomea_about_identity">yomea.</string>
+    <string name="yomea_about_identity_summary">Dofsan Studio · Lecteur de mangas indépendant</string>
+    <string name="yomea_about_updates">Mises à jour</string>
+    <string name="yomea_about_app">Application Yomea</string>
+    <string name="yomea_about_version">Yomea %1$s</string>
+    <string name="yomea_update_notifications">Me prévenir des nouvelles versions</string>
+    <string name="yomea_update_notifications_summary">Vérifie les versions stables au démarrage et périodiquement en arrière-plan.</string>
+    <string name="yomea_update_channel">Mises à jour Yomea</string>
+    <string name="yomea_update_channel_description">Nouvelles versions stables de l’application</string>
+    <string name="yomea_update_available">Yomea %1$s est disponible</string>
+    <string name="yomea_update_alert_message">Une nouvelle version est disponible. Consultez les nouveautés et installez-la quand vous le souhaitez.</string>
+    <string name="yomea_update_view">Voir la mise à jour</string>
+    <string name="yomea_about_project">Le projet</string>
+    <string name="yomea_about_help">Documentation Yomea</string>
+    <string name="yomea_about_help_summary">Premiers pas, sauvegardes et informations sur le projet</string>
+    <string name="yomea_about_android">Code source de l’application</string>
+    <string name="yomea_about_android_summary">Dofsan-creator/yomea-android</string>
+    <string name="yomea_about_parsers">Code source des parseurs</string>
+    <string name="yomea_about_parsers_summary">Dofsan-creator/yomea-parsers</string>
+    <string name="yomea_about_issues">Signaler un problème</string>
+    <string name="yomea_about_issues_summary">Suivi des anomalies Yomea sur GitHub</string>
+    <string name="yomea_about_legal">Licence et crédits</string>
+    <string name="yomea_about_license">Licence GPL-3.0</string>
+    <string name="yomea_about_license_summary">Logiciel libre et open source</string>
+    <string name="yomea_about_credits">Crédits des projets d’origine</string>
+    <string name="yomea_about_credits_summary">Dérivé de Kotatsu et Kotatsu-Redo. Merci à leurs contributeurs.</string>
+</resources>

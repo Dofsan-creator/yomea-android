@@ -68,6 +68,14 @@ class SettingsLayoutTest {
 	}
 
 	@Test
+	fun `about exposes Yomea updates and credits instead of inherited links`() {
+		val keys = entries.filter { it.file == "pref_about.xml" }.mapNotNull { it.key }.toSet()
+		assertTrue(keys.containsAll(setOf("app_version", "yomea_update_notifications", "parsers_version",
+			"about_github", "yomea_about_parsers", "yomea_about_license", "yomea_about_credits")))
+		assertTrue(keys.intersect(setOf("updates_unstable", "about_discord", "about_app_translation", "sponsor")).isEmpty())
+	}
+
+	@Test
 	fun `what a setting depends on is on the same screen`() {
 		val broken = entries.filter { it.dependency != null }.filter { entry ->
 			entries.none { it.file == entry.file && it.key == entry.dependency }
@@ -95,8 +103,8 @@ class SettingsLayoutTest {
 
 		/** What the screens held before they were reorganised, less the links between them. */
 		val EVERY_SETTING = setOf(
-			"app_version", "updates_unstable", "changelog", "about_help", "about_github", "about_app_translation",
-			"about_discord",
+			"app_version", "yomea_update_notifications", "changelog", "about_help", "about_github",
+			"parsers_version", "yomea_about_parsers", "yomea_about_issues", "yomea_about_license", "yomea_about_credits",
 			"color_theme", "theme", "amoled_theme", "app_locale", "list_mode_2", "grid_size", "quick_filter",
 			"progress_indicators", "manga_list_badges", "description_collapse", "pages_tab", "details_tab",
 			"search_suggest_types", "nav_main", "main_fab", "nav_labels", "floating_nav", "nav_pinned", "exit_confirm",

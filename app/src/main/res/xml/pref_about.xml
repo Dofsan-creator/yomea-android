@@ -1,64 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	android:title="@string/about">
-
-	<Preference
-		android:icon="@drawable/ic_info_outline"
-		android:key="app_version"
-		android:persistent="false"
-		android:summary="@string/check_for_updates" />
-
-	<SwitchPreferenceCompat
-		android:defaultValue="false"
-		android:icon="@drawable/ic_app_update"
-		android:key="updates_unstable"
-		android:summary="@string/allow_unstable_updates_summary"
-		android:title="@string/allow_unstable_updates" />
-
-	<Preference
-		android:icon="@drawable/ic_manga_source"
-		android:key="parsers_version"
-		android:persistent="false"
-		android:title="@string/sources_version" />
-
-	<Preference
-		android:fragment="org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment"
-		android:icon="@drawable/ic_new"
-		android:key="changelog"
-		android:persistent="false"
-		android:summary="@string/changelog_summary"
-		android:title="@string/changelog" />
-
-	<Preference
-		android:icon="@drawable/ic_book_page"
-		android:key="about_help"
-		android:persistent="false"
-		android:summary="@string/url_user_manual"
-		android:title="@string/user_manual"
-		app:allowDividerAbove="true" />
-
-	<Preference
-		android:icon="@drawable/ic_script"
-		android:key="about_github"
-		android:persistent="false"
-		android:summary="@string/url_github"
-		android:title="@string/source_code" />
-
-	<Preference
-		android:icon="@drawable/ic_language"
-		android:key="about_app_translation"
-		android:persistent="false"
-		android:summary="@string/url_weblate"
-		android:title="@string/about_app_translation_summary" />
-
-	<Preference
-		android:icon="@drawable/ic_discord"
-		android:key="about_discord"
-		android:persistent="false"
-		android:summary="@string/url_discord"
-		android:title="@string/telegram_group" />
-
-
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:title="@string/about">
+    <Preference android:key="yomea_identity" android:selectable="false" android:persistent="false"
+        android:icon="@drawable/yomea_glyph" android:title="@string/yomea_about_identity"
+        android:summary="@string/yomea_about_identity_summary"/>
+    <PreferenceCategory android:title="@string/yomea_about_updates">
+        <Preference android:icon="@drawable/ic_info_outline" android:key="app_version"
+            android:title="@string/yomea_about_app" android:persistent="false" android:summary="@string/check_for_updates"/>
+        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_app_update"
+            android:key="yomea_update_notifications" android:title="@string/yomea_update_notifications"
+            android:summary="@string/yomea_update_notifications_summary"/>
+        <Preference android:icon="@drawable/ic_manga_source" android:key="parsers_version"
+            android:persistent="false" android:title="@string/sources_version"/>
+        <Preference android:fragment="org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment"
+            android:icon="@drawable/ic_new" android:key="changelog" android:persistent="false"
+            android:summary="@string/changelog_summary" android:title="@string/changelog"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/yomea_about_project">
+        <Preference android:icon="@drawable/ic_book_page" android:key="about_help" android:persistent="false"
+            android:summary="@string/yomea_about_help_summary" android:title="@string/yomea_about_help"/>
+        <Preference android:icon="@drawable/ic_script" android:key="about_github" android:persistent="false"
+            android:summary="@string/yomea_about_android_summary" android:title="@string/yomea_about_android"/>
+        <Preference android:icon="@drawable/ic_manga_source" android:key="yomea_about_parsers" android:persistent="false"
+            android:summary="@string/yomea_about_parsers_summary" android:title="@string/yomea_about_parsers"/>
+        <Preference android:icon="@drawable/ic_script" android:key="yomea_about_issues" android:persistent="false"
+            android:title="@string/yomea_about_issues" android:summary="@string/yomea_about_issues_summary"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/yomea_about_legal">
+        <Preference android:icon="@drawable/ic_book_page" android:key="yomea_about_license" android:persistent="false"
+            android:title="@string/yomea_about_license" android:summary="@string/yomea_about_license_summary"/>
+        <Preference android:icon="@drawable/ic_info_outline" android:key="yomea_about_credits" android:persistent="false"
+            android:title="@string/yomea_about_credits" android:summary="@string/yomea_about_credits_summary"/>
+    </PreferenceCategory>
 </PreferenceScreen>
