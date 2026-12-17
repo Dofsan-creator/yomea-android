@@ -439,7 +439,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		adjustFabVisibility()
 		bottomNav?.show()
 		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = false
-		if (navigationDelegate.primaryFragment is FavouritesContainerFragment) viewBinding.searchBar.isVisible = false
+		if (navigationDelegate.primaryFragment is FavouritesContainerFragment || navigationDelegate.primaryFragment is FeedFragment || navigationDelegate.primaryFragment is YomeaHomeFragment) viewBinding.searchBar.isVisible = false
 		updateContainerBottomMargin()
 	}
 

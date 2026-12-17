@@ -71,6 +71,7 @@ class DiscoverRepository @Inject constructor(
 	private val profiles: ReaderProfiles,
 	private val dismissals: DiscoverDismissals,
 	private val textReaders: TextReaders,
+	private val sourcePolicy: DiscoverSourcePolicy,
 ) {
 
 	/** Every row asks the same few sites, which should not see that as a burst. */
@@ -79,27 +80,18 @@ class DiscoverRepository @Inject constructor(
 	private val chartLock = Mutex()
 	private val charts = ConcurrentHashMap<DiscoverWindow, Timed<List<SimilarWorkDto>>>()
 
-	private val sourcesLock = Mutex()
+	private val requestSlots = Semaphore(MAX_PARALLELISM)
 
-	/** The sources to ask, for each type picked on the screen (none picked is the empty name). */
-	private val sources = ConcurrentHashMap<String, Timed<List<MangaSource>>>()
+	suspend fun catalog() = sourcePolicy.snapshot()
 
 	private val blacklist: TagsBlacklist
 		get() = TagsBlacklist(settings.suggestionsTagsBlacklist, TAG_MATCH_THRESHOLD)
 
-	suspend fun hasSources(): Boolean {
-		val readsText = readsText()
-		return sourcesRepository.getEnabledSources().any { TextReading.usesSource(it.contentTypeOrNull(), null, readsText) }
-	}
+	suspend fun hasSources(): Boolean = catalog().sources.any { !it.isNsfw() }
 
-	/** The type chips: what is always there, and novels and books too for a reader who reads them. */
 	suspend fun getExploreTypes(): List<ContentType> {
-		if (!readsText()) {
-			return TextReading.COMIC_TYPES
-		}
-		return runCatchingCancellable {
-			TextReading.exploreTypes(true, sourcesRepository.getEnabledSources().mapNotNullTo(HashSet()) { it.contentTypeOrNull() })
-		}.onFailure { it.printStackTraceDebug() }.getOrDefault(TextReading.COMIC_TYPES)
+		val available = catalog().sources.filterNot { it.isNsfw() }.mapNotNull { it.contentTypeOrNull() }.toSet()
+		return (TextReading.COMIC_TYPES + available.filter { it !in TextReading.COMIC_TYPES }).distinct()
 	}
 
 	private suspend fun readsText(): Boolean =
@@ -132,7 +124,6 @@ class DiscoverRepository @Inject constructor(
 	fun invalidate() {
 		profiles.invalidate()
 		textReaders.invalidate()
-		sources.clear()
 		charts.clear()
 	}
 
@@ -145,7 +136,7 @@ class DiscoverRepository @Inject constructor(
 	 * at no cost to any site, since it only takes one chart, already fetched.
 	 */
 	fun observeCategory(category: ReaderCategory, type: ContentType?, force: Boolean): Flow<DiscoverSection> =
-		cachedSection("category:${category.key}:$type", CATEGORY_MAX_AGE_MS, force) { emit ->
+		cachedSection("category:${category.key}:$type", CATEGORY_MAX_AGE_MS, force) { catalog, emit ->
 			val taste = currentTaste()
 			val known = knownTitles()
 			val lists = ArrayList<RankedList>()
@@ -153,13 +144,13 @@ class DiscoverRepository @Inject constructor(
 			val ranks = coroutineScope {
 				val chart = async { chartRanks() }
 				coroutineScope {
-					for (source in chartSources(type).take(MAX_CATEGORY_SOURCES)) {
+					for (source in chartSources(type, catalog).take(MAX_CATEGORY_SOURCES)) {
 						launch {
 							val list = fetchCategory(source, category, type, known)
 							if (list.isEmpty()) return@launch
 							val partial = mutex.withLock {
-								lists += RankedList(list, 1.0)
-								DiscoverRanking.fuse(lists, taste)
+								lists += RankedList(list, catalog.weight(source))
+								catalog.prefer(DiscoverRanking.fuse(lists, taste, sourcePriority = catalog::priority))
 							}
 							emit(partial)
 						}
@@ -167,7 +158,7 @@ class DiscoverRepository @Inject constructor(
 				}
 				chart.await()
 			}
-			mutex.withLock { DiscoverRanking.fuse(lists, taste, ranks).take(MAX_TOP) }
+			mutex.withLock { catalog.prefer(DiscoverRanking.fuse(lists, taste, ranks, sourcePriority = catalog::priority)).take(MAX_TOP) }
 		}
 
 	/**
@@ -175,7 +166,7 @@ class DiscoverRepository @Inject constructor(
 	 * asked: the combination of them is what would say something about the reader, and that stays here.
 	 */
 	fun observeLike(seed: Manga, force: Boolean): Flow<DiscoverSection> =
-		cachedSection("like:${seed.id}", LIKE_MAX_AGE_MS, force) { _ ->
+		cachedSection("like:${seed.id}", LIKE_MAX_AGE_MS, force) { _, _ ->
 			runCatchingCancellable {
 				val profile = profiles.get()
 				communitySource.getSimilarTo(seed, MAX_LIKE, excludeNsfw = true, taste = currentTaste()) { work ->
@@ -191,7 +182,7 @@ class DiscoverRepository @Inject constructor(
 	 * the server about a manga.
 	 */
 	suspend fun getLikeSeeds(): List<Manga> {
-		if (!communitySettings.isEnabled && !settings.isSuggestionsEnabled) {
+		if (!communitySettings.isEnabled) {
 			return emptyList()
 		}
 		val now = Instant.now()
@@ -216,7 +207,7 @@ class DiscoverRepository @Inject constructor(
 
 	fun observeTop(window: DiscoverWindow, filter: DiscoverFilter, force: Boolean): Flow<DiscoverSection> =
 		// The name changes with the size of the list, so a shorter one cached earlier is not shown for the rest of its day
-		cachedSection("top$MAX_TOP:${window.wireName}:${filter.type}:${filter.genre}", TOP_MAX_AGE_MS, force) { emit ->
+		cachedSection("top$MAX_TOP:${window.wireName}:${filter.type}:${filter.genre}", TOP_MAX_AGE_MS, force) { catalog, emit ->
 			val lists = ArrayList<RankedList>()
 			val sourceCharts = ArrayList<SourceChart>()
 			val mutex = Mutex()
@@ -224,18 +215,18 @@ class DiscoverRepository @Inject constructor(
 				if (list.manga.isEmpty()) return
 				val partial = mutex.withLock {
 					lists += list
-					DiscoverRanking.fuse(lists)
+					catalog.prefer(DiscoverRanking.fuse(lists, sourcePriority = catalog::priority))
 				}
 				emit(partial)
 			}
 			coroutineScope {
 				val chart = async { chartWorks(window).filter { DiscoverRanking.fits(it, filter) } }
 				val semaphore = Semaphore(MAX_PARALLELISM)
-				chartSources(filter.type).map { source ->
+				chartSources(filter.type, catalog).map { source ->
 					launch {
 						semaphore.withPermit {
-							fetchSourceChart(source, window, filter)?.let { sourceChart ->
-								mutex.withLock { sourceCharts += sourceChart }
+							fetchSourceChart(source, window, filter, catalog)?.let { sourceChart ->
+								if (sourceChart.shown.manga.isNotEmpty()) mutex.withLock { sourceCharts += sourceChart }
 								add(sourceChart.shown)
 							}
 						}
@@ -246,15 +237,16 @@ class DiscoverRepository @Inject constructor(
 				add(RankedList(communityList(chart.await(), listed), COMMUNITY_WEIGHT))
 				// Too few sites answered, or they all list the same titles: further down those lists, one site at a
 				// time and no further than it takes, as this is requests a fuller answer would not have needed
-				for (sourceChart in sourceCharts) {
+				for (sourceChart in sourceCharts.take(3)) {
 					var pages = 0
-					while (mutex.withLock { DiscoverRanking.fuse(lists).size } < MAX_TOP && pages <= MAX_TOP_EXTRA_PAGES) {
+					while (mutex.withLock { catalog.prefer(DiscoverRanking.fuse(lists, sourcePriority = catalog::priority)).size } < MAX_TOP && pages <= MAX_TOP_EXTRA_PAGES) {
 						val previous = sourceChart.shown
 						val hasMore = sourceChart.goFurther(filter, isFirstStep = pages == 0)
 						if (sourceChart.shown !== previous) {
 							val partial = mutex.withLock {
-								lists[lists.indexOf(previous)] = sourceChart.shown
-								DiscoverRanking.fuse(lists)
+								val index = lists.indexOf(previous)
+								if (index >= 0) lists[index] = sourceChart.shown
+								catalog.prefer(DiscoverRanking.fuse(lists, sourcePriority = catalog::priority))
 							}
 							emit(partial)
 						}
@@ -263,31 +255,31 @@ class DiscoverRepository @Inject constructor(
 					}
 				}
 			}
-			mutex.withLock { DiscoverRanking.fuse(lists).take(MAX_TOP) }
+			mutex.withLock { catalog.prefer(DiscoverRanking.fuse(lists, sourcePriority = catalog::priority)).take(MAX_TOP) }
 		}
 
 	fun observeNewFinds(filter: DiscoverFilter, force: Boolean): Flow<DiscoverSection> =
-		cachedSection("new:${filter.type}:${filter.genre}", NEW_MAX_AGE_MS, force) { emit ->
+		cachedSection("new:${filter.type}:${filter.genre}", NEW_MAX_AGE_MS, force) { catalog, emit ->
 			val taste = currentTaste()
 			val known = knownTitles()
 			val lists = ArrayList<List<Manga>>()
 			val mutex = Mutex()
 			coroutineScope {
 				val semaphore = Semaphore(MAX_PARALLELISM)
-				for (source in chartSources(filter.type)) {
+				for (source in chartSources(filter.type, catalog)) {
 					launch {
 						semaphore.withPermit {
 							val list = fetchNewest(source, filter) ?: return@withPermit
 							val partial = mutex.withLock {
 								lists += list
-								DiscoverRanking.newFinds(lists, taste, known, MAX_NEW)
+								catalog.prefer(DiscoverRanking.newFinds(lists.sortedByDescending { it.firstOrNull()?.source?.let(catalog::priority) ?: 0 }, taste, known, MAX_NEW))
 							}
 							emit(partial)
 						}
 					}
 				}
 			}
-			mutex.withLock { DiscoverRanking.newFinds(lists, taste, known, MAX_NEW) }
+			mutex.withLock { catalog.prefer(DiscoverRanking.newFinds(lists.sortedByDescending { it.firstOrNull()?.source?.let(catalog::priority) ?: 0 }, taste, known, MAX_NEW)) }
 		}
 
 	/**
@@ -302,9 +294,8 @@ class DiscoverRepository @Inject constructor(
 		val list = runCatchingCancellable { suggestions.getTopList(MAX_FOR_YOU * 4) }
 			.onFailure { it.printStackTraceDebug() }
 			.getOrDefault(emptyList())
-		val readsText = readsText()
-		// Stored while they read text, and not wanted by someone who has stopped
-		return list.filter { readsText || !it.isTextContent() }.applyReaderFilters().asSequence()
+		val catalog = catalog()
+		return catalog.prefer(list.applyReaderFilters()).asSequence()
 			.filter { DiscoverRanking.matchesGenre(it, filter.genre) }
 			.filter { DiscoverRanking.matchesType(it, filter.type, (it.source.unwrap() as? ParserMangaSource)?.contentType) }
 			.take(MAX_FOR_YOU)
@@ -321,38 +312,44 @@ class DiscoverRepository @Inject constructor(
 		key: String,
 		maxAgeMs: Long,
 		force: Boolean,
-		fetch: suspend (emit: suspend (List<Manga>) -> Unit) -> List<Manga>,
+		fetch: suspend (DiscoverCatalogSnapshot, emit: suspend (List<Manga>) -> Unit) -> List<Manga>,
 	): Flow<DiscoverSection> = flow {
-		val cached = cache.get(key)
+		val catalog = catalog()
+		val scopedKey = "yomea-v2:$key:${catalog.key}"
+		val cached = cache.get(scopedKey)
 		val isFresh = cached != null && System.currentTimeMillis() - cached.savedAt < maxAgeMs
 		if (cached != null) {
-			emit(DiscoverSection(cached.manga.applyReaderFilters(), isFinal = isFresh && !force))
+			emit(DiscoverSection(catalog.prefer(cached.manga.applyReaderFilters()), isFinal = isFresh && !force))
 		}
 		if (isFresh && !force) {
 			return@flow
 		}
 		val showPartial = cached == null
 		val partials = Channel<List<Manga>>(Channel.CONFLATED)
+		val latest = java.util.concurrent.atomic.AtomicReference<List<Manga>>(emptyList())
 		val result = coroutineScope {
 			val job = async {
 				try {
-					fetch { partials.trySend(it) }
+					withTimeoutOrNull(SECTION_TIMEOUT_MS) {
+						fetch(catalog) { latest.set(it); partials.trySend(it) }
+					}
 				} finally {
 					partials.close()
 				}
 			}
 			for (partial in partials) {
 				if (showPartial) {
-					emit(DiscoverSection(partial.applyReaderFilters().take(MAX_TOP), isFinal = false))
+					emit(DiscoverSection(catalog.prefer(partial.applyReaderFilters()).take(MAX_TOP), isFinal = false))
 				}
 			}
 			job.await()
 		}
-		if (result.isNotEmpty()) {
-			cache.put(key, result)
-			emit(DiscoverSection(result.applyReaderFilters(), isFinal = true))
+		if (!result.isNullOrEmpty()) {
+			cache.put(scopedKey, result)
+			emit(DiscoverSection(catalog.prefer(result.applyReaderFilters()), isFinal = true))
 		} else {
-			emit(DiscoverSection(cached?.manga?.applyReaderFilters().orEmpty(), isFinal = true))
+			val fallback = latest.get().ifEmpty { cached?.manga.orEmpty() }
+			emit(DiscoverSection(catalog.prefer(fallback.applyReaderFilters()), isFinal = true))
 		}
 	}
 
@@ -412,10 +409,11 @@ class DiscoverRepository @Inject constructor(
 		source: MangaSource,
 		window: DiscoverWindow,
 		filter: DiscoverFilter,
+		catalog: DiscoverCatalogSnapshot,
 	): SourceChart? = fetchFrom(source) { repository ->
 		val order = DiscoverRanking.orderFor(window, repository.sortOrders) ?: return@fetchFrom null
 		val list = repository.getFiltered(source, order.order, filter) ?: return@fetchFrom null
-		SourceChart(source, order.order, order.weight, list)
+		SourceChart(source, order.order, order.weight * catalog.weight(source), list)
 	}
 
 	/** One site's chart. Only the top of what it answered counts at first, so no site outweighs the others. */
@@ -445,14 +443,20 @@ class DiscoverRepository @Inject constructor(
 			if (next.isEmpty()) {
 				return false
 			}
-			fetched = fetched + next
+			val existingIds = fetched.mapTo(HashSet()) { it.id }
+			val unique = next.filter { existingIds.add(it.id) }
+			if (unique.isEmpty()) return false
+			fetched = fetched + unique
 			shown = RankedList(fetched, weight)
 			return true
 		}
 	}
 
 	private suspend fun fetchNewest(source: MangaSource, filter: DiscoverFilter): List<Manga>? = fetchFrom(source) { repository ->
-		val order = DiscoverRanking.newestOrder(repository.sortOrders) ?: return@fetchFrom null
+		val order = DiscoverRanking.newestOrder(repository.sortOrders)
+			?: SortOrder.UPDATED.takeIf { it in repository.sortOrders }
+			?: DiscoverRanking.orderFor(DiscoverWindow.WEEK, repository.sortOrders)?.order
+			?: return@fetchFrom null
 		repository.getFiltered(source, order, filter)?.take(MAX_PER_SOURCE)
 	}
 
@@ -464,12 +468,13 @@ class DiscoverRepository @Inject constructor(
 		known: Set<String>,
 	): List<Manga> {
 		val fresh = ArrayList<Manga>(MAX_PER_SOURCE)
-		sourceLocks.computeIfAbsent(source.name) { Mutex() }.withLock {
+		requestSlots.withPermit { sourceLocks.computeIfAbsent(source.name) { Mutex() }.withLock {
 			runCatchingCancellable {
 				withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
 					fillCategory(repositoryFactory.create(source), source, category, type, known, fresh)
 				}
 			}.onFailure { it.printStackTraceDebug() }
+		}
 		}
 		return fresh.take(MAX_PER_SOURCE)
 	}
@@ -516,7 +521,9 @@ class DiscoverRepository @Inject constructor(
 	private suspend fun <T : Any> fetchFrom(source: MangaSource, block: suspend (MangaRepository) -> T?): T? =
 		runCatchingCancellable {
 			withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
-				block(repositoryFactory.create(source))
+				requestSlots.withPermit {
+					sourceLocks.computeIfAbsent(source.name) { Mutex() }.withLock { block(repositoryFactory.create(source)) }
+				}
 			}
 		}.onFailure {
 			it.printStackTraceDebug()
@@ -560,18 +567,9 @@ class DiscoverRepository @Inject constructor(
 	 * The sources the reader actually reads on first: what is there is what they would open anyway. Novel and book
 	 * sources are among them only for a reader who reads novels and books, and are all there is for their own chips.
 	 */
-	private suspend fun chartSources(type: ContentType?): List<MangaSource> = sourcesLock.withLock {
-		val key = type?.name.orEmpty()
-		sources[key]?.takeIf { it.isYoungerThan(SOURCES_MAX_AGE_MS) }?.value?.let { return it }
-		val readsText = readsText()
-		val enabled = sourcesRepository.getEnabledSources().filter {
-			!it.isNsfw() && TextReading.usesSource(it.contentTypeOrNull(), type, readsText)
-		}
+	private suspend fun chartSources(type: ContentType?, catalog: DiscoverCatalogSnapshot): List<MangaSource> {
 		val used = runCatchingCancellable { history.getPopularSources(MAX_SOURCES) }.getOrDefault(emptyList())
-		// By name: enabled sources come wrapped with their settings, so they never equal the plain ones from history
-		val enabledByName = enabled.associateBy { it.name }
-		(used.mapNotNull { enabledByName[it.name] } + enabled).distinctBy { it.name }.take(MAX_SOURCES)
-			.also { if (it.isEmpty()) sources.remove(key) else sources[key] = Timed(it) }
+		return catalog.select(type, used, MAX_SOURCES)
 	}
 
 	/**
@@ -629,7 +627,8 @@ class DiscoverRepository @Inject constructor(
 		const val MAX_TOP = 100
 
 		/** How far down one site's chart to go for a list that is still short. */
-		const val MAX_TOP_EXTRA_PAGES = 6
+		const val MAX_TOP_EXTRA_PAGES = 2
+		const val SECTION_TIMEOUT_MS = 30_000L
 		const val MAX_NEW = 36
 		const val MAX_FOR_YOU = 24
 

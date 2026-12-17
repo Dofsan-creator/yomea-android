@@ -87,6 +87,12 @@ object DiscoverRanking {
 	/** Different sources' spelling of one genre, by [plainTag], once a demographic marker like `shounen(b)` is gone. */
 	private val TAG_ALIASES = mapOf(
 		"school" to "school life",
+		"aventure" to "adventure", "comédie" to "comedy", "comedie" to "comedy",
+		"drame" to "drama", "fantastique" to "fantasy", "arts martiaux" to "martial arts",
+		"tranche de vie" to "slice of life", "vie scolaire" to "school life",
+		"mystère" to "mystery", "mystere" to "mystery", "horreur" to "horror",
+		"psychologique" to "psychological", "surnaturel" to "supernatural",
+		"historique" to "historical", "réincarnation" to "reincarnation",
 		"sci fi" to "sci-fi",
 		"science fiction" to "sci-fi",
 		"scifi" to "sci-fi",
@@ -175,18 +181,22 @@ object DiscoverRanking {
 		lists: List<RankedList>,
 		taste: Map<String, Double> = emptyMap(),
 		chart: Map<String, Int> = emptyMap(),
+		sourcePriority: (MangaSource) -> Int = { 0 },
 	): List<Manga> {
-		class Entry(val manga: Manga, var score: Double)
+		class Entry(var manga: Manga, var score: Double)
 
 		val entries = LinkedHashMap<String, Entry>()
 		val adult = HashSet<String>()
 		// Heaviest first, so a merged entry opens on the source that answered the question most exactly
 		for (list in lists.sortedByDescending { it.weight }) {
+			val seenInSource = HashSet<String>()
 			list.manga.forEachIndexed { rank, manga ->
 				val key = titleKey(manga.title)
 				// One site listing no tags for it says nothing, while another saying it is adult settles it
 				if (isAdult(manga)) adult += key
+				if (key.isEmpty() || !seenInSource.add(key)) return@forEachIndexed
 				val entry = entries.getOrPut(key) { Entry(manga, 0.0) }
+				if (sourcePriority(manga.source) > sourcePriority(entry.manga.source)) entry.manga = manga
 				entry.score += list.weight / (RANK_DAMPING + rank)
 			}
 		}
@@ -452,7 +462,7 @@ object DiscoverRanking {
 		if (stored.size >= size) {
 			return stored
 		}
-		return stored + closestToTaste(rows.flatten() + others, taste, size * 2) + interleave(rows)
+		return stored + closestToTaste(rows.flatten() + others, taste, size * 2) + interleave(rows) + others
 	}
 
 	/** On this many days of being shown without being opened, a title gives way to fresher ones. */
@@ -619,7 +629,8 @@ object DiscoverRanking {
 		if (genre == null) {
 			return true
 		}
+		val canonical = canonicalTag(genre)
 		val key = titleKey(genre)
-		return manga.tags.any { titleKey(it.title) == key }
+		return manga.tags.any { (canonical != null && canonicalTag(it.title) == canonical) || titleKey(it.title) == key }
 	}
 }

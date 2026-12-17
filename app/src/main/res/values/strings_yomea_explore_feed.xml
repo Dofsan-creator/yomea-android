@@ -17,4 +17,15 @@
     <string name="yomea_feed_download">Download options</string>
     <string name="yomea_discover_filter">GENRES AND FORMATS</string>
     <string name="yomea_discover_sources">Sources</string>
+    <string name="yomea_discover_language_title">Primary reading language</string>
+    <string name="yomea_discover_language_value">Language: %1$s</string>
+    <string name="yomea_discover_pins_title">Pinned sources</string>
+    <string name="yomea_discover_pins_count">Pinned (%1$d)</string>
+    <string name="yomea_discover_sources_count">Sources (%1$d)</string>
+    <string name="yomea_discover_no_pins">No pinned source in this catalogue. Pin your favourite sources in the Sources screen.</string>
+    <string name="yomea_discover_formats">Formats</string>
+    <string name="yomea_discover_chart_note">Combined charts from selected sources. Periods may be approximate depending on each catalogue.</string>
+    <string name="yomea_discover_catalog_finds">Discoveries from your sources</string>
+    <string name="yomea_discover_empty">No works were returned. Try refreshing, changing the filters or checking your sources.</string>
+    <string name="yomea_feed_status_unavailable">Check status unavailable</string>
 </resources>

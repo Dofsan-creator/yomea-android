@@ -13,6 +13,11 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.MenuProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.view.isVisible
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.getLocale
+import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
+import org.koitharu.kotatsu.list.ui.adapter.errorStateListAD
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -117,7 +122,12 @@ class DiscoverFragment :
 		binding.discoverModes.addOnButtonCheckedListener { _, id, checked ->
 			if (checked) binding.pager.setCurrentItem(if (id == R.id.discover_top) DiscoverTab.TOP.ordinal else DiscoverTab.FOR_YOU.ordinal, true)
 		}
-		binding.discoverSources.setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
+		binding.discoverSources.setOnClickListener { openSources() }
+		binding.discoverLanguage.setOnClickListener { chooseLanguage() }
+		binding.discoverPinned.setOnClickListener { showPinnedSources() }
+		binding.discoverGenres.setOnClickListener { chooseGenre() }
+		binding.discoverFormats.setOnClickListener { chooseFormat() }
+		viewModel.catalog.observe(viewLifecycleOwner) { if (it != null) showCatalogue(it) }
 		binding.discoverRefresh.setOnClickListener { viewModel.refresh() }
 		binding.chips.onChipClickListener = this
 		viewModel.chips.observe(viewLifecycleOwner, ::showChips)
@@ -131,6 +141,7 @@ class DiscoverFragment :
 	override fun onDestroyView() {
 		requireViewBinding().pager.adapter = null
 		pages = emptyList()
+		columnResolvers.forEach { it.detach() }
 		columnResolvers.clear()
 		super.onDestroyView()
 	}
@@ -197,7 +208,66 @@ class DiscoverFragment :
 
 	override fun onRetryClick(error: Throwable) = viewModel.refresh()
 
-	override fun onEmptyActionClick() = router.openManageSources()
+	override fun onEmptyActionClick() {
+		if (viewModel.catalog.value?.sources.isNullOrEmpty()) router.openManageSources() else viewModel.refresh()
+	}
+
+	private fun openSources() = startActivity(Intent(requireContext(), SourcesActivity::class.java))
+
+	private fun languageName(code: String): String = java.util.Locale.forLanguageTag(code)
+		.getDisplayLanguage(androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0] ?: java.util.Locale.getDefault())
+		.ifBlank { code }
+
+	private fun showCatalogue(catalog: DiscoverCatalogSnapshot) {
+		val binding = viewBinding ?: return
+		binding.discoverLanguage.text = getString(R.string.yomea_discover_language_value, languageName(catalog.language))
+		binding.discoverPinned.text = getString(R.string.yomea_discover_pins_count, catalog.pinned.size)
+		binding.discoverSources.text = getString(R.string.yomea_discover_sources_count, catalog.sources.size)
+	}
+
+	private fun chooseLanguage() {
+		val catalog = viewModel.catalog.value ?: return
+		val codes = (catalog.languages + catalog.language).filter { it.isNotBlank() }.distinct()
+		if (codes.isEmpty()) { openSources(); return }
+		val labels = codes.map(::languageName).toTypedArray()
+		MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_discover_language_title)
+			.setSingleChoiceItems(labels, codes.indexOf(catalog.language)) { dialog, index ->
+				viewModel.setPrimaryLanguage(codes[index])
+				dialog.dismiss()
+			}.setNegativeButton(android.R.string.cancel, null).show()
+	}
+
+	private fun showPinnedSources() {
+		val catalog = viewModel.catalog.value ?: return
+		val sources = catalog.pinned.sortedByDescending { catalog.priority(it) }
+		val dialog = MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_discover_pins_title)
+		if (sources.isEmpty()) dialog.setMessage(R.string.yomea_discover_no_pins)
+		else dialog.setItems(sources.map { source ->
+			listOfNotNull(source.getTitle(requireContext()), source.getLocale()?.language?.takeIf(String::isNotBlank)?.let(::languageName)).joinToString(" · ")
+		}.toTypedArray()) { _, index -> router.openList(sources[index].mangaSource, null, null) }
+		dialog.setPositiveButton(R.string.yomea_discover_sources) { _, _ -> openSources() }
+			.setNegativeButton(android.R.string.cancel, null).show()
+	}
+
+	private fun chooseGenre() {
+		val state = viewModel.chips.value
+		val labels = (listOf(getString(R.string.collection_all)) + state.genres).toTypedArray()
+		MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.genres)
+			.setSingleChoiceItems(labels, if (state.filter.genre == null) 0 else state.genres.indexOf(state.filter.genre) + 1) { dialog, index ->
+				viewModel.selectGenre(state.genres.getOrNull(index - 1))
+				dialog.dismiss()
+			}.setNegativeButton(android.R.string.cancel, null).show()
+	}
+
+	private fun chooseFormat() {
+		val state = viewModel.chips.value
+		val labels = (listOf(getString(R.string.collection_all)) + state.types.map { getString(it.titleResId) }).toTypedArray()
+		MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_discover_formats)
+			.setSingleChoiceItems(labels, if (state.filter.type == null) 0 else state.types.indexOf(state.filter.type) + 1) { dialog, index ->
+				viewModel.selectType(state.types.getOrNull(index - 1))
+				dialog.dismiss()
+			}.setNegativeButton(android.R.string.cancel, null).show()
+	}
 
 	private fun showChips(state: DiscoverChips) {
 		val chips = buildList {
@@ -205,9 +275,10 @@ class DiscoverFragment :
 			if (state.tab == DiscoverTab.TOP) {
 				DiscoverWindow.entries.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleRes, isChecked = it == state.window, data = it) }
 			}
-			state.genres.mapTo(this) { ChipsView.ChipModel(title = it, isChecked = it == state.filter.genre, data = it) }
-			state.types.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleResId, isChecked = it == state.filter.type, data = it) }
+			state.filter.genre?.let { add(ChipsView.ChipModel(title = it, isChecked = true, data = it)) }
+			state.filter.type?.let { add(ChipsView.ChipModel(titleResId = it.titleResId, isChecked = true, data = it)) }
 		}
+		viewBinding?.discoverTopNote?.isVisible = state.tab == DiscoverTab.TOP
 		viewBinding?.discoverModes?.check(if (state.tab == DiscoverTab.TOP) R.id.discover_top else R.id.discover_for_you)
 		viewBinding?.chips?.setChips(chips)
 	}
@@ -234,6 +305,7 @@ class DiscoverFragment :
 			.addDelegate(ListItemType.HINT_EMPTY, emptyHintAD(this))
 			.addDelegate(ListItemType.TIP, tipAD(this))
 			.addDelegate(ListItemType.STATE_LOADING, loadingStateAD())
+			.addDelegate(ListItemType.STATE_ERROR, errorStateListAD(this))
 		val page = RecyclerView(requireContext())
 		page.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 		page.clipToPadding = false
@@ -260,7 +332,8 @@ class DiscoverFragment :
 
 	/** As narrow as a column of covers may get: as many are shown as fit at that. */
 	private fun getColumnWidth(): Int {
-		return (resources.getDimension(R.dimen.preferred_grid_width) * settings.gridSizeDiscover / 100f).roundToInt()
+		return (resources.getDimension(R.dimen.preferred_grid_width) * settings.gridSizeDiscover / 100f)
+			.coerceAtLeast(108f * resources.displayMetrics.density).roundToInt()
 	}
 
 	/**

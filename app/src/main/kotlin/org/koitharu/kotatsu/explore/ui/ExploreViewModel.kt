@@ -28,6 +28,7 @@ import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.combine
 import org.koitharu.kotatsu.discover.data.DiscoverDismissals
+import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.data.SourcePreset
 import org.koitharu.kotatsu.explore.data.SourcePresetsRepository
@@ -185,8 +186,9 @@ class ExploreViewModel @Inject constructor(
 				combine(
 					sourcesRepository.observeSourcesSortOrder(),
 					sourcesRepository.observeScoreUpdates(),
-				) { order, _ ->
-					sourcesRepository.sortForDisplay(getPresetSources(preset), order)
+					sourcesRepository.observePinnedNames(),
+				) { order, _, _ ->
+					sourcesRepository.sortForDisplay(sourcesRepository.getPresetSources(preset), order)
 				}
 			} else {
 				sourcesRepository.observeEnabledSources()
@@ -228,9 +230,10 @@ class ExploreViewModel @Inject constructor(
 		if (WrapAvailability.isAvailableForUser(earliestStatsMs)) {
 			result += ExploreWrapBanner(WrapAvailability.WRAP_YEAR)
 		}
-		if (recommendation.isNotEmpty()) {
+		val preferred = DiscoverCatalogSnapshot(sources, settings.discoverPrimaryLanguage, activePreset?.id ?: 0L).prefer(recommendation)
+		if (preferred.isNotEmpty()) {
 			result += ListHeader(R.string.suggestions, R.string.more, R.id.nav_suggestions)
-			result += RecommendationsItem(recommendation.toRecommendationList())
+			result += RecommendationsItem(preferred.toRecommendationList())
 		}
 		if (sources.isNotEmpty()) {
 			result += ListHeader(

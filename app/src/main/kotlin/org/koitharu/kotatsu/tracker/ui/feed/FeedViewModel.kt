@@ -56,10 +56,12 @@ class FeedViewModel @Inject constructor(
 
 	private val limit = MutableStateFlow(PAGE_SIZE)
 	private val isReady = AtomicBoolean(false)
+	private val retryGeneration = MutableStateFlow(0)
 	val unreadOnly = MutableStateFlow(false)
-	val unreadCount = repository.observeUnreadUpdatesCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-	val lastSuccessfulCheck = repository.observeLastSuccessfulCheck()
-	val lastFailedCheck = repository.observeLastFailedCheck()
+	val unreadCount = repository.observeUnreadUpdatesCount().catch { emit(-1) }
+		.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), -1)
+	val lastSuccessfulCheck = repository.observeLastSuccessfulCheck().catch { emit(null) }
+	val lastFailedCheck = repository.observeLastFailedCheck().catch { emit(null) }
 
 	fun setUnreadOnly(value: Boolean) {
 		if (unreadOnly.value == value) return
@@ -71,6 +73,7 @@ class FeedViewModel @Inject constructor(
 	fun toggleSeen(item: FeedItem) = launchJob(Dispatchers.Default) { repository.setLogUnread(item.id, !item.isNew) }
 
 	val isRunning = scheduler.observeIsRunning()
+		.catch { emit(false) }
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, false)
 
 	val isHeaderEnabled = settings.observeAsStateFlow(
@@ -82,7 +85,7 @@ class FeedViewModel @Inject constructor(
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
 	@Suppress("USELESS_CAST")
-	val content = combine(
+	val content = retryGeneration.flatMapLatest { combine(
 		observeHeader(),
 		quickFilter.appliedOptions,
 		combine(limit, quickFilter.appliedOptions.combineWithSettings(), unreadOnly, ::Triple)
@@ -106,8 +109,8 @@ class FeedViewModel @Inject constructor(
 		}
 		result as List<ListModel>
 	}.catch { e ->
-		emit(listOf(e.toErrorState(canRetry = false)))
-	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState()))
+		emit(listOf(e.toErrorState(canRetry = true)))
+	} }.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState()))
 
 	init {
 		launchJob(Dispatchers.Default) {
@@ -131,7 +134,10 @@ class FeedViewModel @Inject constructor(
 		}
 	}
 
+	fun retryFeed() { retryGeneration.value += 1 }
+
 	fun update() {
+		retryFeed()
 		scheduler.startNow()
 	}
 

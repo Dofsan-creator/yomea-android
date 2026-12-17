@@ -97,6 +97,18 @@ class YomeaAppearanceTest {
 			check(tabs.height >= 48 * density - 1 && tabs.tabCount == 3)
 			check(total.lineCount >= 1 && total.bottom <= collection.measuredHeight)
 			check(collection.findViewById<View>(R.id.pager).height > 0)
+			val feed = inflater.inflate(R.layout.fragment_yomea_feed, null)
+			feed.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((600 * density).toInt(), View.MeasureSpec.EXACTLY))
+			feed.layout(0, 0, feed.measuredWidth, feed.measuredHeight)
+			check(feed.findViewById<View>(R.id.recyclerView).height > 0)
+			check(feed.findViewById<View>(R.id.feed_refresh).isClickable)
+			val feedRow = inflater.inflate(R.layout.item_feed, null)
+			check(feedRow.findViewById<View>(R.id.feed_read).isClickable)
+			val explorer = inflater.inflate(R.layout.fragment_discover, null)
+			for (id in listOf(R.id.discover_sources, R.id.discover_pinned, R.id.discover_language, R.id.discover_genres, R.id.discover_formats, R.id.discover_refresh)) {
+				check(explorer.findViewById<View>(id) != null)
+			}
 			val setup = inflater.inflate(R.layout.sheet_welcome, null)
 			val pages = listOf(R.id.setup_intro, R.id.setup_theme, R.id.setup_languages, R.id.setup_formats, R.id.setup_import)
 			for (id in pages) {

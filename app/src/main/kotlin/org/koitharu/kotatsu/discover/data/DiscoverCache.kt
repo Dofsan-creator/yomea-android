@@ -77,7 +77,11 @@ class DiscoverCache @Inject constructor(
 		}
 	}
 
-	private fun fileOf(key: String) = File(directory, key.hashCode().toUInt().toString(16) + ".json")
+	private fun fileOf(key: String): File {
+		val hash = java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+			.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+		return File(directory, "$hash.json")
+	}
 
 	private companion object {
 		const val MAX_FILES = 200

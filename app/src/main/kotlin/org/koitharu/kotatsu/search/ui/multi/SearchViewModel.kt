@@ -22,6 +22,9 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getLocale
+import org.koitharu.kotatsu.core.model.MangaSourceInfo
+import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
 import org.koitharu.kotatsu.core.model.isNsfw
@@ -56,7 +59,7 @@ import javax.inject.Inject
 private const val MAX_PARALLELISM = 4
 
 /** Highest value [SearchViewModel.priority] returns: +2 for a locale match. */
-private const val MAX_LOCALE_PRIORITY = 2.0
+private const val MAX_LOCALE_PRIORITY = 6.0
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
@@ -400,13 +403,9 @@ class SearchViewModel @Inject constructor(
 		}
 	}
 
-	private fun MangaSource.priority(): Int {
-		var res = 0
-		if (this is ParserMangaSource) {
-			if (locale.toLocale() == Locale.getDefault()) res += 2
-		}
-		return res
-	}
+	private fun MangaSource.priority(pins: Set<String>): Int = DiscoverCatalogSnapshot.score(
+		getLocale()?.language, settings.discoverPrimaryLanguage, name in pins || (this as? MangaSourceInfo)?.isPinned == true,
+	)
 
 	/**
 	 * Orders a sweep so the sources most likely to answer are asked first.
@@ -422,14 +421,18 @@ class SearchViewModel @Inject constructor(
 	 */
 	private suspend fun List<MangaSource>.rankedForSweep(batch: Int): List<MangaSource> {
 		if (isEmpty()) return this
+		val pins = runCatchingCancellable { sourcesRepository.getPinnedSources().map { it.name }.toSet() }.getOrDefault(emptySet())
 		val snapshot = runCatchingCancellable { sourceRanker.snapshot() }.getOrNull()
-			?: return sortedByDescending { it.priority() }
+		if (snapshot == null) {
+			forEach { displayRanks[it.name] = DisplayRank(batch, false, 0.0, it.priority(pins)) }
+			return sortedByDescending { it.priority(pins) }
+		}
 		val ranked = snapshot.order(
 			sources = this,
-			affinityOf = { source -> source.priority() / MAX_LOCALE_PRIORITY },
+			affinityOf = { source -> source.priority(pins) / MAX_LOCALE_PRIORITY },
 		)
-		ranked.forEach { displayRanks[it.source.name] = DisplayRank(batch, it.isHot, it.composite) }
-		return ranked.map { it.source }
+		ranked.forEach { displayRanks[it.source.name] = DisplayRank(batch, it.isHot, it.composite, it.source.priority(pins)) }
+		return ranked.map { it.source }.sortedByDescending { it.priority(pins) }
 	}
 
 	/**
@@ -442,6 +445,7 @@ class SearchViewModel @Inject constructor(
 	 */
 	private fun List<SearchResultsListModel>.sortedForDisplay(): List<SearchResultsListModel> = sortedWith(
 		compareBy<SearchResultsListModel> { displayRanks[it.source.name]?.batch ?: -1 }
+			.thenByDescending { displayRanks[it.source.name]?.priority ?: 0 }
 			.thenByDescending { displayRanks[it.source.name]?.isHot == true }
 			.thenByDescending { displayRanks[it.source.name]?.composite ?: 0.0 },
 	)
@@ -451,6 +455,7 @@ class SearchViewModel @Inject constructor(
 		val batch: Int,
 		val isHot: Boolean,
 		val composite: Double,
+		val priority: Int = 0,
 	)
 
 	private suspend fun getPresetSourcesOrDefault(): List<MangaSource> {
@@ -460,13 +465,11 @@ class SearchViewModel @Inject constructor(
 			if (preset != null) {
 				if (preset.sources.isEmpty()) return emptyList()
 				val skipNsfw = settings.isNsfwContentDisabled
-				return sourcesRepository.allMangaSources.filter { source ->
-					source.name in preset.sources && (!skipNsfw || !source.isNsfw())
-				}
+				return sourcesRepository.getPresetSources(preset).filter { !pinnedOnly.value || it.isPinned }
 			}
 		}
 		return if (pinnedOnly.value) {
-			sourcesRepository.getPinnedSources().toList()
+			sourcesRepository.getEnabledSources().filter { (it as? MangaSourceInfo)?.isPinned == true }
 		} else {
 			sourcesRepository.getEnabledSources()
 		}

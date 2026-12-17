@@ -16,6 +16,29 @@ import org.koitharu.kotatsu.sourcescore.data.SimilarWorkDto
 
 class DiscoverRankingTest {
 
+	@Test
+	fun mainLanguageAndPinnedSourcesHavePriority() {
+		assertEquals(6, DiscoverCatalogSnapshot.score("fr", "fr", true))
+		assertEquals(4, DiscoverCatalogSnapshot.score("fr", "fr", false))
+		assertEquals(2, DiscoverCatalogSnapshot.score("en", "fr", true))
+		assertEquals(0, DiscoverCatalogSnapshot.score("en", "fr", false))
+		assertEquals(2, DiscoverCatalogSnapshot.score(null, "fr", true))
+	}
+
+	@Test
+	fun frenchGenresMatchEquivalentEnglishGenres() {
+		assertTrue(DiscoverRanking.matchesGenre(manga("One", "Arts martiaux"), "Martial arts"))
+		assertTrue(DiscoverRanking.matchesGenre(manga("Two", "Adventure"), "Aventure"))
+		assertFalse(DiscoverRanking.matchesGenre(manga("Three", "Romance"), "Aventure"))
+	}
+
+	@Test
+	fun noHistoryCanStillDiscoverWorksFromCatalogues() {
+		val books = listOf(manga("New title"))
+		assertEquals(books, DiscoverRanking.recommendedRow(emptyList(), emptyList(), books, emptyMap(), 6))
+	}
+
+
 	private fun manga(title: String, vararg tags: String) = Manga(
 		id = title.hashCode().toLong(),
 		title = title,

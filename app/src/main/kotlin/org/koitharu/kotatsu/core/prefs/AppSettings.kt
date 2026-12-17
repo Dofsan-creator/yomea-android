@@ -157,6 +157,12 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
 
+	/** Main catalogue language. Empty follows the app/system language. */
+	var discoverPrimaryLanguage: String
+		get() = prefs.getString(KEY_DISCOVER_PRIMARY_LANGUAGE, null)?.takeIf { it.isNotBlank() }
+			?: appLocales[0]?.language ?: java.util.Locale.getDefault().language
+		set(value) = prefs.edit { putString(KEY_DISCOVER_PRIMARY_LANGUAGE, value.trim().lowercase(java.util.Locale.ROOT)) }
+
 	var appLocales: LocaleListCompat
 		get() {
 			val raw = prefs.getString(KEY_APP_LOCALE, null)
@@ -1129,6 +1135,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		private const val NAV_ITEMS_MAX_WITH_STATS = 6
 		const val KEY_PREFETCH_CONTENT = "prefetch_content"
 		const val KEY_APP_LOCALE = "app_locale"
+		const val KEY_DISCOVER_PRIMARY_LANGUAGE = "yomea_discover_primary_language"
 		const val KEY_SOURCES_GRID = "sources_grid"
 		const val KEY_UPDATES_UNSTABLE = "updates_unstable"
 		const val KEY_APP_UPDATE_NOTIFICATIONS = "yomea_update_notifications"

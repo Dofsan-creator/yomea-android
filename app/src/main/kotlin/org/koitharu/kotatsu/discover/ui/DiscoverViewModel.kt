@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -30,7 +31,9 @@ import org.koitharu.kotatsu.core.prefs.observeAsFlow
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.discover.data.DismissedIndex
+import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import org.koitharu.kotatsu.discover.domain.DiscoverFilter
+import org.koitharu.kotatsu.core.model.unwrap
 import org.koitharu.kotatsu.discover.domain.DiscoverRanking
 import org.koitharu.kotatsu.discover.domain.DiscoverRepository
 import org.koitharu.kotatsu.discover.domain.DiscoverSection
@@ -46,6 +49,7 @@ import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingState
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
+import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.parsers.model.ContentType
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.ParserMangaSource
@@ -84,7 +88,8 @@ class DiscoverViewModel @Inject constructor(
 	/** Coming back to this screen: they may have read something, or enabled a source. */
 	private val returns = MutableStateFlow(0)
 	private var hasOpened = false
-	private var hadSources: Boolean? = null
+	val catalog = MutableStateFlow<DiscoverCatalogSnapshot?>(null)
+	private var catalogueJob: kotlinx.coroutines.Job? = null
 
 	/** What the "For you" row shows now, to tell a tap on it from a tap on any other row. */
 	@Volatile
@@ -130,7 +135,8 @@ class DiscoverViewModel @Inject constructor(
 		.shared()
 
 	private val forYou: Flow<List<Manga>> = combine(filter, refreshes, ::Pair)
-		.flatMapLatest { (filter, _) -> flow { emit(repository.getForYou(filter)) } }
+		.flatMapLatest { (filter, _) -> flow { emit(repository.getForYou(filter)) }
+			.onStart { emit(emptyList()) }.catch { e -> Log.w("Discover", "Stored recommendations", e); emit(emptyList()) } }
 		.shared()
 
 	/** The rows of what the reader keeps coming back to. A genre picked up top already says what to show. */
@@ -144,7 +150,7 @@ class DiscoverViewModel @Inject constructor(
 					flowOf(emptyList())
 				} else {
 					combine(
-						categories.map { category ->
+						categories.take(3).map { category ->
 							repository.observeCategory(category, filter.type, force).loading().map { category to it }
 						},
 					) { it.toList() }
@@ -168,7 +174,7 @@ class DiscoverViewModel @Inject constructor(
 							repository.observeLike(seed, force).loading().map { section ->
 								seed to section.copy(
 									manga = section.manga.filter { manga ->
-										DiscoverRanking.matchesType(manga, filter.type, (manga.source as? ParserMangaSource)?.contentType)
+										DiscoverRanking.matchesType(manga, filter.type, (manga.source.unwrap() as? ParserMangaSource)?.contentType)
 									},
 								)
 							}
@@ -180,23 +186,18 @@ class DiscoverViewModel @Inject constructor(
 		.shared()
 
 	private val genres: Flow<List<String>> = refreshes
-		.flatMapLatest { flow { emit(repository.getGenres()) } }
+		.flatMapLatest { flow { emit(repository.getGenres()) }.catch { e -> Log.w("Discover", "Genres", e); emit(emptyList()) } }
 		.onStart { emit(emptyList()) }
 		.shared()
 
 	private val hasSources: Flow<Boolean> = combine(refreshes, returns, ::Pair)
-		.flatMapLatest { flow { emit(repository.hasSources()) } }
+		.flatMapLatest { flow { emit(repository.hasSources()) }.catch { e -> Log.w("Discover", "Catalogue", e); emit(false) } }
 		.distinctUntilChanged()
-		.onEach { hasThem ->
-			// Everything was asked of no sources at all, so all of it has to be asked again
-			if (hadSources == false && hasThem) refresh()
-			hadSources = hasThem
-		}
 		.shared()
 
 	/** Novels and books are only among the types for a reader who reads them, which can change while they use the app. */
 	private val types: Flow<List<ContentType>> = combine(refreshes, returns, ::Pair)
-		.flatMapLatest { flow { emit(repository.getExploreTypes()) } }
+		.flatMapLatest { flow { emit(repository.getExploreTypes()) }.catch { e -> Log.w("Discover", "Formats", e); emit(TextReading.COMIC_TYPES) } }
 		.onStart { emit(TextReading.COMIC_TYPES) }
 		.distinctUntilChanged()
 		.shared()
@@ -225,7 +226,11 @@ class DiscoverViewModel @Inject constructor(
 	}
 		// Answers come in bursts, and drawing all of it for each is the slowest thing on this screen
 		.debounce { if (it.isSettled) 0L else REDRAW_DELAY_MS }
-		.mapLatest { if (it.setting.hasSources) buildForYou(it) else noSources() }
+		.mapLatest { snapshot ->
+			try { if (snapshot.setting.hasSources) buildForYou(snapshot) else noSources() }
+			catch (e: kotlinx.coroutines.CancellationException) { throw e }
+			catch (e: Exception) { Log.w("Discover", "Render recommendations", e); listOf(e.toErrorState(canRetry = true)) }
+		}
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5000), listOf<ListModel>(LoadingState()))
 
 	val topContent = hasOpenedTop.flatMapLatest { isOpened ->
@@ -247,6 +252,8 @@ class DiscoverViewModel @Inject constructor(
 
 	/** Tapping the type already picked clears it. */
 	fun clearFilters() { filter.value = DiscoverFilter() }
+	fun selectType(value: ContentType?) = filter.update { it.copy(type = value) }
+	fun selectGenre(value: String?) = filter.update { it.copy(genre = value) }
 
 	fun toggleType(type: ContentType) = filter.update { it.copy(type = type.takeUnless { _ -> it.type == type }) }
 
@@ -262,6 +269,22 @@ class DiscoverViewModel @Inject constructor(
 			returns.update { it + 1 }
 		}
 		hasOpened = true
+		refreshCatalogue()
+	}
+
+	fun setPrimaryLanguage(language: String) {
+		settings.discoverPrimaryLanguage = language
+		refreshCatalogue()
+	}
+
+	private fun refreshCatalogue() {
+		catalogueJob?.cancel()
+		catalogueJob = launchJob(Dispatchers.Default) {
+			val next = repository.catalog()
+			val previous = catalog.value
+			catalog.value = next
+			if (previous != null && previous.key != next.key) refresh()
+		}
 	}
 
 	init {
@@ -310,7 +333,7 @@ class DiscoverViewModel @Inject constructor(
 		val dismissed = snapshot.setting.dismissed
 		val readerProfile = snapshot.setting.profile
 		val known = readerProfile?.knownTitles.orEmpty()
-		fun List<Manga>.available() = this.asSequence()
+		fun List<Manga>.available() = (catalog.value?.prefer(this) ?: this).asSequence()
 			.filter { manga -> DiscoverRanking.titleKey(manga.title) !in shown && !dismissed.matches(manga) }
 			// Lists are kept for hours, and they may have read or saved something on one since
 			.filterNot { manga -> DiscoverRanking.isKnown(manga, known) }
@@ -349,7 +372,7 @@ class DiscoverViewModel @Inject constructor(
 			// Built again whenever another row answers, so the log keeps one line a day for each title
 			val items = recommended.mapIndexed { pos, manga -> ShownItem(manga.id, manga.title, pos) }
 			viewModelScope.launch(Dispatchers.Default) { suggestionLog.logShown(SuggestionSurface.FOR_YOU, items) }
-			if (forYou.isNotEmpty()) add(ListHeader(R.string.for_you, R.string.show_all))
+			add(ListHeader(R.string.for_you))
 			addAll(recommended.take(FEATURED_COUNT).toModels())
 		}
 		// Keep the first screen for books. The dismissal hint follows the initial grid.
@@ -395,7 +418,7 @@ class DiscoverViewModel @Inject constructor(
 		if (newRow.isNotEmpty() || !finds.isFinal) {
 			add(
 				DiscoverRowItem(
-					title = R.string.new_finds,
+					title = R.string.yomea_discover_catalog_finds,
 					items = newRow.toModels(),
 					isLoading = !finds.isFinal && newRow.isEmpty(),
 					opensSuggestions = false,
@@ -432,7 +455,7 @@ class DiscoverViewModel @Inject constructor(
 		top: DiscoverSection,
 		dismissed: DismissedIndex,
 	): List<ListModel> = buildList {
-		val manga = top.manga.filterNot { dismissed.matches(it) }
+		val manga = (catalog.value?.prefer(top.manga) ?: top.manga).filterNot { dismissed.matches(it) }
 		when {
 			manga.isNotEmpty() -> manga.forEachIndexed { index, item -> add(DiscoverRankedManga(index + 1, item)) }
 			top.isFinal -> add(nothingFound(filter))
@@ -443,8 +466,8 @@ class DiscoverViewModel @Inject constructor(
 	private fun nothingFound(filter: DiscoverFilter) = EmptyHint(
 		icon = R.drawable.ic_empty_common,
 		textPrimary = R.string.nothing_found,
-		textSecondary = if (filter != DiscoverFilter()) R.string.text_empty_holder_secondary_filtered else 0,
-		actionStringRes = 0,
+		textSecondary = if (filter != DiscoverFilter()) R.string.text_empty_holder_secondary_filtered else R.string.yomea_discover_empty,
+		actionStringRes = R.string.yomea_feed_refresh,
 	)
 
 	private fun noSources() = listOf<ListModel>(
@@ -468,6 +491,7 @@ class DiscoverViewModel @Inject constructor(
 	/** So that changing a filter shows a list loading at once, not the previous answer until the new one. */
 	private fun Flow<DiscoverSection>.loading(): Flow<DiscoverSection> =
 		onStart { emit(DiscoverSection(emptyList(), isFinal = false)) }
+			.catch { e -> Log.w("Discover", "Source section failed", e); emit(DiscoverSection(emptyList(), isFinal = true)) }
 
 	private fun <T> Flow<T>.shared(): Flow<T> =
 		shareIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(KEEP_RUNNING_MS), replay = 1)

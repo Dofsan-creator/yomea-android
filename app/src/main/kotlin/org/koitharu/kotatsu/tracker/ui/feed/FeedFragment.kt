@@ -91,7 +91,7 @@ class FeedFragment :
 			setPadding(0, paddingVertical, 0, paddingVertical)
 			layoutManager = LinearLayoutManager(context, RecyclerView.VERTICAL, false)
 			adapter = feedAdapter
-			setHasFixedSize(true)
+			setHasFixedSize(false)
 			addOnScrollListener(PaginationScrollListener(4, this@FeedFragment))
 			addItemDecoration(TypedListSpacingDecoration(context, true))
 			RecyclerScrollKeeper(this).attach()
@@ -109,7 +109,7 @@ class FeedFragment :
 				.setPositiveButton(android.R.string.ok) { _, _ -> viewModel.markAllSeen() }.show()
 		}
 		viewModel.unreadCount.observe(viewLifecycleOwner) { count ->
-			binding.feedCount.text = count.toString()
+			binding.feedCount.text = if (count >= 0) count.toString() else "—"
 			binding.feedMarkAll.isEnabled = count > 0
 		}
 		combine(viewModel.lastSuccessfulCheck, viewModel.lastFailedCheck, viewModel.isRunning) { success, failure, running -> Triple(success, failure, running) }
@@ -155,7 +155,7 @@ class FeedFragment :
 
 	override fun onFilterOptionClick(option: ListFilterOption) = viewModel.toggleFilterOption(option)
 
-	override fun onRetryClick(error: Throwable) = Unit
+	override fun onRetryClick(error: Throwable) = viewModel.retryFeed()
 
 	override fun onFilterClick(view: View?) = Unit
 
@@ -179,11 +179,12 @@ class FeedFragment :
 			} catch (_: Exception) {
 				null
 			}
+			if (!isAdded || viewBinding == null) return@launch
 			val name = item.chapterNames.singleOrNull()
 			val chapter = cached?.chapters?.singleOrNull { name != null && it.name == name }
 			viewModel.onItemClick(item)
 			if (chapter != null && cached != null) {
-				router.openReader(ReaderIntent.Builder(requireContext()).manga(cached)
+					router.openReader(ReaderIntent.Builder(requireContext()).manga(cached)
 					.state(ReaderState(chapterId = chapter.id, page = 0, scroll = 0)).build(), anchor)
 			} else {
 				router.openDetails(item.toMangaWithOverride())
@@ -192,7 +193,7 @@ class FeedFragment :
 	}
 
 	private fun onIsTrackerRunningChanged(isRunning: Boolean) {
-		requireViewBinding().swipeRefreshLayout.isRefreshing = isRunning
+		viewBinding?.swipeRefreshLayout?.isRefreshing = isRunning
 	}
 
 	override fun onScrolledToEnd() {

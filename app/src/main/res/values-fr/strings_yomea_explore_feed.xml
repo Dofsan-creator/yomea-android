@@ -17,4 +17,15 @@
     <string name="yomea_feed_download">Téléchargement</string>
     <string name="yomea_discover_filter">GENRES ET FORMATS</string>
     <string name="yomea_discover_sources">Sources</string>
+    <string name="yomea_discover_language_title">Langue principale de lecture</string>
+    <string name="yomea_discover_language_value">Langue : %1$s</string>
+    <string name="yomea_discover_pins_title">Sources épinglées</string>
+    <string name="yomea_discover_pins_count">Épinglées (%1$d)</string>
+    <string name="yomea_discover_sources_count">Sources (%1$d)</string>
+    <string name="yomea_discover_no_pins">Aucune source épinglée dans ce catalogue. Épinglez vos sources préférées dans la page Sources.</string>
+    <string name="yomea_discover_formats">Formats</string>
+    <string name="yomea_discover_chart_note">Classements combinés des sources sélectionnées. Les périodes peuvent être approximatives selon les catalogues.</string>
+    <string name="yomea_discover_catalog_finds">Découvertes de vos sources</string>
+    <string name="yomea_discover_empty">Aucune œuvre reçue. Actualisez, modifiez les filtres ou vérifiez vos sources.</string>
+    <string name="yomea_feed_status_unavailable">État de vérification indisponible</string>
 </resources>

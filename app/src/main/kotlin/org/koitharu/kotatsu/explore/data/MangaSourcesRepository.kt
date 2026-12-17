@@ -80,6 +80,18 @@ class MangaSourcesRepository @Inject constructor(
 			}
 	}
 
+	/** The actual contents of a selected catalogue group, retaining pin flags. */
+	suspend fun getPresetSources(preset: SourcePreset): List<MangaSourceInfo> {
+		val pins = getPinnedSources().mapTo(HashSet()) { it.name }
+		val skipNsfw = settings.isNsfwContentDisabled
+		return allMangaSources.filter { it.name in preset.sources && (!skipNsfw || !it.isNsfw()) }
+			.map { MangaSourceInfo(it, isEnabled = true, isPinned = it.name in pins) }
+	}
+
+	fun observePinnedNames(): Flow<Set<String>> = dao.observeAll()
+		.map { rows -> rows.filter { it.isPinned }.map { it.source }.toSet() }
+		.distinctUntilChanged().onStart { assimilateNewSources() }
+
 	suspend fun getPinnedSources(): Set<MangaSource> {
 		assimilateNewSources()
 		val skipNsfw = settings.isNsfwContentDisabled
@@ -327,7 +339,7 @@ class MangaSourcesRepository @Inject constructor(
 	suspend fun setIsPinned(sources: Collection<MangaSource>, isPinned: Boolean): ReversibleHandle {
 		setSourcesPinnedImpl(sources, isPinned)
 		return ReversibleHandle {
-			setSourcesEnabledImpl(sources, !isPinned)
+			setSourcesPinnedImpl(sources, !isPinned)
 		}
 	}
 
