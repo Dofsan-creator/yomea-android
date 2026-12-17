@@ -54,4 +54,11 @@
         <item quantity="one">%d favourite work in total</item>
         <item quantity="other">%d favourite works in total</item>
     </plurals>
+    <string name="collection_all">All</string>
+    <string name="collection_downloaded">Downloaded</string>
+    <string name="collection_options">Collection options</string>
+    <plurals name="collection_visible_count">
+        <item quantity="one">%d work shown</item>
+        <item quantity="other">%d works shown</item>
+    </plurals>
 </resources>

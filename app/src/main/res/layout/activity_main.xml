@@ -39,7 +39,7 @@
 		<LinearLayout
 			android:id="@+id/yomea_home_header"
 			android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp"
+			android:orientation="vertical" android:paddingStart="22dp" android:paddingEnd="22dp"
 			android:paddingTop="6dp" android:paddingBottom="4dp"
 			app:layout_scrollFlags="scroll|enterAlways|snap">
 			<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -64,6 +64,7 @@
 						app:tint="@color/yomea_onSurface" />
 				</LinearLayout>
 			</LinearLayout>
+			<View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/yomea_rim" android:layout_marginBottom="12dp" />
 			<TextView android:layout_width="match_parent" android:layout_height="wrap_content"
 				android:id="@+id/amethyst_tag" android:layout_marginTop="10dp" android:text="@string/amethyst_eyebrow" android:textSize="10sp"
 				android:letterSpacing="0.16" android:textStyle="bold" android:textColor="@color/yomea_primary" />
@@ -71,7 +72,7 @@
 				android:id="@+id/amethyst_title" android:layout_marginTop="5dp" android:text="@string/amethyst_intro"
 				android:textSize="29sp" android:letterSpacing="-0.045" android:textStyle="bold" android:textColor="@color/yomea_onSurface" />
 			<TextView android:id="@+id/amethyst_caption" android:layout_width="match_parent" android:layout_height="wrap_content"
-				android:layout_marginTop="3dp" android:layout_marginBottom="16dp" android:text="@string/amethyst_caption_home"
+				android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="@string/amethyst_caption_home"
 				android:textSize="14sp" android:textColor="@color/yomea_onSurfaceVariant" />
 			<LinearLayout android:id="@+id/amethyst_scene" android:orientation="vertical"
 				android:layout_width="match_parent" android:layout_height="wrap_content">

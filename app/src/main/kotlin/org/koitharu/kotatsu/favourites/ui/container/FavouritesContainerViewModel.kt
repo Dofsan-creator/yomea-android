@@ -50,13 +50,12 @@ class FavouritesContainerViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
 
 	private fun List<FavouriteCategory>.toUi(showAll: Boolean): List<FavouriteTabModel> {
-		if (isEmpty()) {
-			return emptyList()
-		}
-		val result = ArrayList<FavouriteTabModel>(if (showAll) size + 1 else size)
-		if (showAll) {
-			result.add(FavouriteTabModel(NO_ID, null))
-		}
+		// The prototype's Tout and Favoris both refer to the favourites collection.
+		// Keep the old visibility preference for the optional second tab and custom categories.
+		val result = ArrayList<FavouriteTabModel>(size + 3)
+		result.add(FavouriteTabModel(FavouriteTabModel.ALL, null))
+		if (showAll) result.add(FavouriteTabModel(NO_ID, null))
+		result.add(FavouriteTabModel(FavouriteTabModel.OFFLINE, null))
 		mapTo(result) { FavouriteTabModel(it.id, it.title) }
 		return result
 	}

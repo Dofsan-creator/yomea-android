@@ -13,67 +13,60 @@
 		android:layout_height="wrap_content"
 		android:minHeight="48dp"
 		android:background="@null"
-		app:tabContentStart="12dp"
+		app:tabContentStart="18dp"
 		app:tabGravity="start"
 		app:tabMode="scrollable"
-		app:tabMinWidth="64dp"
-		app:tabPaddingStart="16dp"
-		app:tabPaddingEnd="16dp"
+		app:tabMinWidth="48dp"
+		app:tabPaddingStart="14dp"
+		app:tabPaddingEnd="14dp"
 		app:tabBackground="@drawable/yomea_collection_tab"
 		app:tabIndicatorHeight="0dp"
+		app:tabTextAppearance="@style/TextAppearance.Yomea.CollectionChip"
 		app:tabTextColor="@color/yomea_onSurfaceVariant"
 		app:tabSelectedTextColor="@color/yomea_primary" />
 
 	<LinearLayout
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:layout_marginHorizontal="16dp"
-		android:orientation="vertical">
-
-		<com.google.android.material.button.MaterialButton
-			android:id="@+id/collection_offline"
-			style="@style/Widget.Material3.Button.OutlinedButton"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:minHeight="48dp"
-			android:layout_marginTop="4dp"
-			android:text="@string/collection_offline"
-			android:textAllCaps="false"
-			android:textColor="@color/yomea_onSurface"
-			app:icon="@drawable/ic_download"
-			app:iconTint="@color/yomea_primary"
-			app:cornerRadius="24dp"
-			app:strokeColor="@color/yomea_rim" />
+		android:layout_marginStart="22dp"
+		android:layout_marginEnd="16dp"
+		android:layout_marginTop="10dp"
+		android:gravity="center_vertical">
 
 		<TextView
 			android:id="@+id/collection_count"
-			android:layout_width="match_parent"
+			android:layout_width="0dp"
 			android:layout_height="wrap_content"
-			android:layout_marginTop="4dp"
-			android:layout_marginBottom="6dp"
+			android:layout_weight="1"
 			android:textColor="@color/yomea_onSurfaceVariant"
-			android:textSize="13sp"
-			android:visibility="gone"
-			tools:text="12 œuvres favorites au total"
-			tools:visibility="visible" />
+			android:textSize="14sp"
+			tools:text="2 œuvres" />
+
+		<androidx.appcompat.widget.AppCompatImageButton
+			android:id="@+id/collection_search"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:background="?attr/selectableItemBackgroundBorderless"
+			android:padding="14dp"
+			android:contentDescription="@string/search_manga"
+			app:srcCompat="@drawable/amethyst_browse"
+			app:tint="@color/yomea_onSurfaceVariant" />
+
+		<androidx.appcompat.widget.AppCompatImageButton
+			android:id="@+id/collection_options"
+			android:layout_width="48dp"
+			android:layout_height="48dp"
+			android:background="?attr/selectableItemBackgroundBorderless"
+			android:padding="14dp"
+			android:contentDescription="@string/collection_options"
+			app:srcCompat="@drawable/amethyst_index"
+			app:tint="@color/yomea_onSurfaceVariant" />
 	</LinearLayout>
 
-	<FrameLayout
+	<androidx.viewpager2.widget.ViewPager2
+		android:id="@+id/pager"
 		android:layout_width="match_parent"
 		android:layout_height="0dp"
-		android:layout_weight="1">
-
-		<androidx.viewpager2.widget.ViewPager2
-			android:id="@+id/pager"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent" />
-
-		<ViewStub
-			android:id="@+id/stub_empty"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:layout="@layout/item_empty_state"
-			tools:visibility="gone" />
-	</FrameLayout>
+		android:layout_weight="1" />
 
 </LinearLayout>

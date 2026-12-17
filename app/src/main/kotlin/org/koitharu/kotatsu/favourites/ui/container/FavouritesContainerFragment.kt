@@ -4,18 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewStub
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.util.ActionModeListener
@@ -27,27 +24,28 @@ import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.recyclerView
 import org.koitharu.kotatsu.core.util.ext.setTabsEnabled
-import org.koitharu.kotatsu.core.util.ext.setTextAndVisible
 import org.koitharu.kotatsu.databinding.FragmentFavouritesContainerBinding
-import org.koitharu.kotatsu.databinding.ItemEmptyStateBinding
+import org.koitharu.kotatsu.list.ui.MangaListFragment
+import org.koitharu.kotatsu.main.ui.MainActivity
 
 @AndroidEntryPoint
 class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBinding>(),
-	ActionModeListener,
-	RecyclerViewOwner,
-	ViewStub.OnInflateListener,
-	View.OnClickListener {
+	ActionModeListener, RecyclerViewOwner {
 
 	private val viewModel: FavouritesContainerViewModel by viewModels()
 	private var tabMediator: TabLayoutMediator? = null
+	private val pageCallback = object : ViewPager2.OnPageChangeCallback() {
+		override fun onPageSelected(position: Int) {
+			refreshCollectionCount()
+			viewBinding?.pager?.post { refreshCollectionCount() }
+		}
+	}
 
 	override val recyclerView: RecyclerView?
 		get() = (findCurrentFragment() as? RecyclerViewOwner)?.recyclerView
 
-	override fun onCreateViewBinding(
-		inflater: LayoutInflater,
-		container: ViewGroup?,
-	) = FragmentFavouritesContainerBinding.inflate(inflater, container, false)
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
+		FragmentFavouritesContainerBinding.inflate(inflater, container, false)
 
 	override fun onViewBindingCreated(binding: FragmentFavouritesContainerBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
@@ -55,27 +53,33 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 		binding.pager.adapter = pagerAdapter
 		binding.pager.recyclerView?.isNestedScrollingEnabled = false
 		tabMediator = TabLayoutMediator(
-			binding.tabs,
-			binding.pager,
+			binding.tabs, binding.pager,
 			FavouritesTabConfigurationStrategy(pagerAdapter, viewModel, router),
 		).also { it.attach() }
-		binding.collectionOffline.setOnClickListener { router.openList(LocalMangaSource, null, null) }
-		viewModel.favouriteCount.observe(viewLifecycleOwner) { count ->
-			binding.collectionCount.isVisible = count != null
-			if (count != null) {
-				binding.collectionCount.text = resources.getQuantityString(R.plurals.collection_favourites_total, count, count)
-			}
+		binding.pager.registerOnPageChangeCallback(pageCallback)
+		binding.collectionSearch.setOnClickListener {
+			(activity as? MainActivity)?.openCollectionSearch()
 		}
-		binding.stubEmpty.setOnInflateListener(this)
+		binding.collectionOptions.setOnClickListener {
+			(activity as? MainActivity)?.showCollectionOptions(it)
+		}
 		actionModeDelegate.addListener(this)
 		viewModel.categories.observe(viewLifecycleOwner, pagerAdapter)
-		viewModel.isEmpty.observe(viewLifecycleOwner, ::onEmptyStateChanged)
 		addMenuProvider(FavouritesContainerMenuProvider(router))
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.pager))
 	}
 
+	// Called by the actual child list after it submits new data; never count adapter headers.
+	fun refreshCollectionCount() {
+		val binding = viewBinding ?: return
+		val count = (findCurrentFragment() as? MangaListFragment)?.displayedMangaCount()
+		binding.collectionCount.text = if (count == null) "" else
+			resources.getQuantityString(R.plurals.collection_visible_count, count, count)
+	}
+
 	override fun onDestroyView() {
 		actionModeDelegate.removeListener(this)
+		viewBinding?.pager?.unregisterOnPageChangeCallback(pageCallback)
 		tabMediator?.detach()
 		tabMediator = null
 		viewBinding?.pager?.adapter = null
@@ -84,48 +88,20 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat = insets
 
-	override fun onActionModeStarted(mode: ActionMode) {
+	override fun onActionModeStarted(mode: ActionMode) = setSelectionEnabled(false)
+
+	override fun onActionModeFinished(mode: ActionMode) = setSelectionEnabled(true)
+
+	private fun setSelectionEnabled(enabled: Boolean) {
 		viewBinding?.run {
-			pager.isUserInputEnabled = false
-			tabs.setTabsEnabled(false)
-			collectionOffline.isEnabled = false
-		}
-	}
-
-	override fun onActionModeFinished(mode: ActionMode) {
-		viewBinding?.run {
-			pager.isUserInputEnabled = true
-			tabs.setTabsEnabled(true)
-			collectionOffline.isEnabled = true
-		}
-	}
-
-	override fun onInflate(stub: ViewStub?, inflated: View) {
-		val stubBinding = ItemEmptyStateBinding.bind(inflated)
-		stubBinding.icon.setImageAsync(R.drawable.ic_empty_favourites)
-		stubBinding.textPrimary.setText(R.string.text_empty_holder_primary)
-		stubBinding.textSecondary.setTextAndVisible(R.string.empty_favourite_categories)
-		stubBinding.buttonRetry.setTextAndVisible(R.string.manage)
-		stubBinding.buttonRetry.setOnClickListener(this)
-	}
-
-	override fun onClick(v: View) {
-		when (v.id) {
-			R.id.button_retry -> router.openFavoriteCategories()
-		}
-	}
-
-	private fun onEmptyStateChanged(isEmpty: Boolean) {
-		viewBinding?.run {
-			pager.isGone = isEmpty
-			tabs.isGone = isEmpty
-			stubEmpty.isVisible = isEmpty
+			pager.isUserInputEnabled = enabled
+			tabs.setTabsEnabled(enabled)
+			collectionSearch.isEnabled = enabled
+			collectionOptions.isEnabled = enabled
 		}
 	}
 
 	private fun findCurrentFragment(): Fragment? {
-		return childFragmentManager.findCurrentPagerFragment(
-			viewBinding?.pager ?: return null,
-		)
+		return childFragmentManager.findCurrentPagerFragment(viewBinding?.pager ?: return null)
 	}
 }

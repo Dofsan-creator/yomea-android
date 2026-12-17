@@ -14,10 +14,16 @@ class FavouritesTabConfigurationStrategy(
 
 	override fun onConfigureTab(tab: TabLayout.Tab, position: Int) {
 		val item = adapter.getItem(position)
-		tab.text = item.title ?: tab.view.context.getString(R.string.favourites)
+		tab.text = item.title ?: tab.view.context.getString(when (item.id) {
+			FavouriteTabModel.ALL -> R.string.collection_all
+			FavouriteTabModel.OFFLINE -> R.string.collection_downloaded
+			else -> R.string.favourites
+		})
 		tab.tag = item
-		PopupMenuMediator(
-			FavouriteTabPopupMenuProvider(tab.view.context, router, viewModel, item.id)
-		).attach(tab.view)
+		if (item.id != FavouriteTabModel.ALL && item.id != FavouriteTabModel.OFFLINE) {
+			PopupMenuMediator(
+				FavouriteTabPopupMenuProvider(tab.view.context, router, viewModel, item.id)
+			).attach(tab.view)
+		}
 	}
 }

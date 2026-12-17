@@ -22,6 +22,9 @@ import org.koitharu.kotatsu.core.exceptions.resolve.ExceptionResolver
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
+import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.BaseFragment
@@ -72,6 +75,14 @@ abstract class MangaListFragment :
 
 	@Inject
 	lateinit var settings: AppSettings
+
+	private val editorialCollection get() = parentFragment is FavouritesContainerFragment
+
+	fun displayedMangaCount(): Int? {
+		val list = viewModel.content.value
+		if (list.any { it is LoadingState || it is ErrorState }) return null
+		return list.filterIsInstance<MangaListModel>().map { it.id }.distinct().size
+	}
 
 	private var listAdapter: MangaListAdapter? = null
 	private var paginationListener: PaginationScrollListener? = null
@@ -133,10 +144,11 @@ abstract class MangaListFragment :
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeMask)
 		val basePadding = v.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
+		val horizontal = if (editorialCollection) (16 * v.resources.displayMetrics.density).toInt() else basePadding
 		viewBinding?.recyclerView?.setPadding(
-			left = barsInsets.left + basePadding,
-			top = basePadding,
-			right = barsInsets.right + basePadding,
+			left = barsInsets.left + horizontal,
+			top = if (editorialCollection) 0 else basePadding,
+			right = barsInsets.right + horizontal,
 			bottom = barsInsets.bottom + basePadding,
 		)
 		return insets.consumeAll(typeMask)
@@ -188,6 +200,7 @@ abstract class MangaListFragment :
 
 	private suspend fun onListChanged(list: List<ListModel>) {
 		listAdapter?.emit(list)
+		(parentFragment as? FavouritesContainerFragment)?.refreshCollectionCount()
 		spanSizeLookup.invalidateCache()
 		viewBinding?.recyclerView?.let {
 			paginationListener?.postInvalidate(it)
@@ -221,6 +234,7 @@ abstract class MangaListFragment :
 		return MangaListAdapter(
 			listener = this,
 			sizeResolver = DynamicItemSizeResolver(resources, viewLifecycleOwner, settings, adjustWidth = false),
+			editorialCollection = editorialCollection,
 		)
 	}
 

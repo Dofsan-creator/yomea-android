@@ -54,4 +54,11 @@
         <item quantity="one">%d œuvre favorite au total</item>
         <item quantity="other">%d œuvres favorites au total</item>
     </plurals>
+    <string name="collection_all">Tout</string>
+    <string name="collection_downloaded">Téléchargés</string>
+    <string name="collection_options">Options de la collection</string>
+    <plurals name="collection_visible_count">
+        <item quantity="one">%d œuvre affichée</item>
+        <item quantity="other">%d œuvres affichées</item>
+    </plurals>
 </resources>

@@ -385,7 +385,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		bindEditorialHeader(fragment, viewBinding.searchView.isShowing)
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
-		viewBinding.searchBar.isVisible = fragment !is YomeaHomeFragment
+		viewBinding.searchBar.isVisible = fragment !is YomeaHomeFragment && fragment !is FavouritesContainerFragment
 		// The search bar is shared by every section, so tell it which one it now belongs to: on History
 		// and Favourites it narrows to that screen instead of suggesting across the whole library.
 		searchSuggestionViewModel.setScope(
@@ -509,6 +509,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		adjustFabVisibility()
 		bottomNav?.show()
 		(viewBinding.layoutSearch ?: viewBinding.searchBar).isInvisible = false
+		if (navigationDelegate.primaryFragment is FavouritesContainerFragment) viewBinding.searchBar.isVisible = false
 		updateContainerBottomMargin()
 	}
 
@@ -592,7 +593,33 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 	}
 
+	internal fun openCollectionSearch() {
+		if (navigationDelegate.primaryFragment !is FavouritesContainerFragment) return
+		viewBinding.searchBar.isVisible = true
+		viewBinding.appbar.setExpanded(true, false)
+		viewBinding.searchBar.post { viewBinding.searchView.show() }
+	}
+
+	internal fun showCollectionOptions(anchor: View) {
+		val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
+		val original = viewBinding.searchBar.menu
+		for (i in 0 until original.size()) {
+			val item = original.getItem(i)
+			if (!item.isVisible) continue
+			popup.menu.add(item.groupId, item.itemId, item.order, item.title).apply {
+				isEnabled = item.isEnabled
+				isCheckable = item.isCheckable
+				isChecked = item.isChecked
+			}
+		}
+		popup.setOnMenuItemClickListener { original.performIdentifierAction(it.itemId, 0) }
+		popup.show()
+	}
+
 	private fun adjustSearchUI(isOpened: Boolean) {
+		if (navigationDelegate.primaryFragment is FavouritesContainerFragment && !isOpened) {
+			viewBinding.searchBar.isVisible = false
+		}
 		bindEditorialHeader(navigationDelegate.primaryFragment, isOpened)
 		val appBarScrollFlags = if (isOpened) {
 			SCROLL_FLAG_NO_SCROLL
