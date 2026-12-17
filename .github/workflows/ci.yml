@@ -60,7 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew ../yomea-parsers/gradlew
-          mkdir -p ci-reports
+          mkdir -p ci-reports ../yomea-parsers/.github
           ./gradlew :app:dependencyInsight --configuration debugRuntimeClasspath --dependency kotatsu-parsers-redo -PparsersVersion=1797365500 --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process | tee ci-reports/dependency-insight.txt
           grep -E 'project :yomea-parsers|project :kotatsu-parsers-redo' ci-reports/dependency-insight.txt
       - name: Build debug APK and run unit tests
