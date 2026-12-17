@@ -27,6 +27,8 @@ import coil3.util.CoilUtils
 import com.google.android.material.imageview.ShapeableImageView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import org.koitharu.kotatsu.core.util.ext.mangaSourceKey
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.os.NetworkState
@@ -64,6 +66,8 @@ open class CoilImageView @JvmOverloads constructor(
 
 	private var currentRequest: Disposable? = null
 	private var currentImageData: Any = NullRequestData
+	private var currentSourceName: String? = null
+	private var transportRetries = 0
 	private var networkWaitingJob: Job? = null
 
 	private var listeners: MutableList<ImageRequest.Listener>? = null
@@ -95,8 +99,10 @@ open class CoilImageView @JvmOverloads constructor(
 	override fun onError(request: ImageRequest, result: ErrorResult) {
 		super.onError(request, result)
 		listeners?.forEach { it.onError(request, result) }
-		if (result.throwable.isNetworkError()) {
+		if (matchesCurrent(request) && result.throwable.isNetworkError() && !networkState.isOnline()) {
 			waitForNetwork()
+		} else if (matchesCurrent(request) && ImageTransportRetry.shouldRetry(result.throwable, transportRetries)) {
+			retryTransport(request)
 		}
 	}
 
@@ -144,10 +150,13 @@ open class CoilImageView @JvmOverloads constructor(
 		CoilUtils.dispose(this)
 		currentRequest = null
 		currentImageData = NullRequestData
+		currentSourceName = null
+		transportRetries = 0
 		setImageDrawable(null)
 	}
 
 	fun reload() {
+		transportRetries = 0
 		CoilUtils.result(this)?.let { result ->
 			enqueueRequest(result.request, force = true)
 		}
@@ -155,12 +164,15 @@ open class CoilImageView @JvmOverloads constructor(
 
 	protected fun enqueueRequest(request: ImageRequest, force: Boolean = false): Disposable {
 		val previous = currentRequest
-		if (!force && currentImageData == request.data && previous?.job?.isCancelled == false && !isFailed) {
+		val same = matchesCurrent(request)
+		if (!force && same && previous?.job?.isCancelled == false && (!isFailed || networkWaitingJob?.isActive == true)) {
 			return previous
 		}
 		networkWaitingJob?.cancel()
 		networkWaitingJob = null
+		if (!same) transportRetries = 0
 		currentImageData = request.data
+		currentSourceName = request.extras[mangaSourceKey]?.name
 		return coil.enqueue(request).also { currentRequest = it }
 	}
 
@@ -210,14 +222,35 @@ open class CoilImageView @JvmOverloads constructor(
 		Scale.FIT
 	}
 
+	private fun matchesCurrent(request: ImageRequest): Boolean =
+		currentImageData == request.data && currentSourceName == request.extras[mangaSourceKey]?.name
+
+	private fun retryTransport(request: ImageRequest) {
+		if (networkWaitingJob?.isActive == true || !isAttachedToWindow) return
+		val url = request.data as? String ?: return
+		if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) return
+		val owner = findViewTreeLifecycleOwner() ?: return
+		transportRetries++
+		networkWaitingJob = owner.lifecycleScope.launch {
+			delay(ImageTransportRetry.DELAY_MS)
+			networkWaitingJob = null
+			if (matchesCurrent(request) && isAttachedToWindow && isFailed && networkState.isOnline()) {
+				enqueueRequest(request, force = true)
+			}
+		}
+	}
+
 	private fun waitForNetwork() {
 		if (networkWaitingJob?.isActive == true || networkState.isOnline()) {
 			return
 		}
 		networkWaitingJob?.cancel()
 		networkWaitingJob = findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
+			val data = currentImageData
+			val source = currentSourceName
 			networkState.awaitForConnection()
-			if (isFailed) {
+			networkWaitingJob = null
+			if (isAttachedToWindow && currentImageData == data && currentSourceName == source && isFailed) {
 				reload()
 			}
 		}

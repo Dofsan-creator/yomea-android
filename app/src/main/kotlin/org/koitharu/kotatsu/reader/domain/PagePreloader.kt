@@ -72,6 +72,8 @@ class PagePreloader @Inject constructor(
 						download(url) {
 							val request = PageLoader.createPageRequest(url, page.source)
 							imageProxyInterceptor.interceptPageRequest(request, okHttp).ensureSuccess().use { response ->
+								val contentType = response.body?.contentType()
+								PageResponseValidation.requireImageCandidate(contentType?.type, contentType?.subtype)
 								response.requireBody().use {
 									cache.set(url, it.source(), it.contentType()?.toMimeType())
 								}
@@ -125,6 +127,6 @@ class PagePreloader @Inject constructor(
 		const val MAX_IMAGES = 3
 
 		/** A stuck download is no reason for the reader to sit there: it starts its own after this. */
-		const val MAX_WAIT_MS = 10_000L
+		const val MAX_WAIT_MS = 3_000L
 	}
 }

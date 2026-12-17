@@ -29,6 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
+import org.koitharu.kotatsu.core.image.ImageTransportRetry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -479,7 +481,14 @@ class PageLoader @Inject constructor(
 				source = page.source,
 				mayStartVerification = !isPrefetch,
 			) {
-				loadPageAttempt(page, progress, isPrefetch, skipCache)
+				try {
+					loadPageAttempt(page, progress, isPrefetch, skipCache)
+				} catch (error: java.io.IOException) {
+					if (isPrefetch || !ImageTransportRetry.shouldRetry(error, 0)) throw error
+					currentCoroutineContext().ensureActive()
+					delay(ImageTransportRetry.DELAY_MS)
+					loadPageAttempt(page, progress, isPrefetch = false, skipCache = true)
+				}
 			}
 		}
 		return if (page.source.isOniSaga()) {
@@ -523,6 +532,8 @@ class PageLoader @Inject constructor(
 				}
 				val request = createPageRequest(pageUrl, page.source)
 				val file = imageProxyInterceptor.interceptPageRequest(request, okHttp).ensureSuccess().use { response ->
+					val contentType = response.body?.contentType()
+					PageResponseValidation.requireImageCandidate(contentType?.type, contentType?.subtype)
 					response.requireBody().withProgress(progress).use {
 						cache.set(pageUrl, it.source(), it.contentType()?.toMimeType())
 					}
