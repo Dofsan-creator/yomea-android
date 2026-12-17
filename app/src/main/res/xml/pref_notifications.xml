@@ -5,26 +5,26 @@
 	android:title="@string/notifications">
 	<!-- Android 8 and later keep sound, vibration and light per channel in their own settings, so there these
 	     rows would change nothing. NotificationsSettingsFragment only shows them on older versions. -->
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_notification"
 		android:key="notifications_settings"
 		android:title="@string/notifications_settings" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="true"
 		android:icon="@drawable/ic_notification"
 		android:key="tracker_notifications"
 		android:title="@string/new_chapters"
 		app:isPreferenceVisible="false" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:dependency="tracker_notifications"
 		android:icon="@drawable/ic_voice_input"
 		android:key="notifications_sound"
 		android:title="@string/notification_sound"
 		app:isPreferenceVisible="false" />
 
-	<CheckBoxPreference
+	<CheckBoxPreference android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:dependency="tracker_notifications"
 		android:icon="@drawable/ic_move_horizontal"
@@ -32,7 +32,7 @@
 		android:title="@string/vibration"
 		app:isPreferenceVisible="false" />
 
-	<CheckBoxPreference
+	<CheckBoxPreference android:layout="@layout/preference_yomea_card"
 		android:defaultValue="true"
 		android:dependency="tracker_notifications"
 		android:icon="@drawable/ic_flash"
@@ -40,14 +40,14 @@
 		android:title="@string/light_indicator"
 		app:isPreferenceVisible="false" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:icon="@drawable/ic_suggestion"
 		android:key="suggestions_notifications"
 		android:summary="@string/suggestions_notifications_summary"
 		android:title="@string/suggestions" />
 
-	<org.koitharu.kotatsu.settings.utils.LinksPreference
+	<org.koitharu.kotatsu.settings.utils.LinksPreference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_info_outline"
 		android:key="tracker_notifications_info"
 		android:persistent="false"

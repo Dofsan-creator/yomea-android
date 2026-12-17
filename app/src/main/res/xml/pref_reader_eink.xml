@@ -3,7 +3,7 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:title="@string/e_ink">
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:icon="@drawable/ic_flash"
 		android:key="eink_flash"
@@ -31,7 +31,7 @@
 		app:defaultValue="1"
 		app:tickVisible="true" />
 
-	<ListPreference
+	<ListPreference android:layout="@layout/preference_yomea_card"
 		android:dependency="eink_flash"
 		android:icon="@drawable/ic_appearance"
 		android:key="eink_flash_color"

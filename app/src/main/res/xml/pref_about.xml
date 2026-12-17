@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto" android:title="@string/about">
-    <Preference android:key="yomea_identity" android:selectable="false" android:persistent="false"
+    <Preference android:layout="@layout/preference_yomea_card" android:key="yomea_identity" android:selectable="false" android:persistent="false"
         android:icon="@drawable/yomea_glyph" android:title="@string/yomea_about_identity"
         android:summary="@string/yomea_about_identity_summary"/>
-    <PreferenceCategory android:title="@string/yomea_about_updates">
-        <Preference android:icon="@drawable/ic_info_outline" android:key="app_version"
+    <PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/yomea_about_updates">
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_info_outline" android:key="app_version"
             android:title="@string/yomea_about_app" android:persistent="false" android:summary="@string/check_for_updates"/>
-        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_app_update"
+        <SwitchPreferenceCompat android:layout="@layout/preference_yomea_card" android:defaultValue="true" android:icon="@drawable/ic_app_update"
             android:key="yomea_update_notifications" android:title="@string/yomea_update_notifications"
             android:summary="@string/yomea_update_notifications_summary"/>
-        <Preference android:icon="@drawable/ic_manga_source" android:key="parsers_version"
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_manga_source" android:key="parsers_version"
             android:persistent="false" android:title="@string/sources_version"/>
-        <Preference android:fragment="org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment"
+        <Preference android:layout="@layout/preference_yomea_card" android:fragment="org.koitharu.kotatsu.settings.about.changelog.ChangelogFragment"
             android:icon="@drawable/ic_new" android:key="changelog" android:persistent="false"
             android:summary="@string/changelog_summary" android:title="@string/changelog"/>
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/yomea_about_project">
-        <Preference android:icon="@drawable/ic_book_page" android:key="about_help" android:persistent="false"
+    <PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/yomea_about_project">
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_book_page" android:key="about_help" android:persistent="false"
             android:summary="@string/yomea_about_help_summary" android:title="@string/yomea_about_help"/>
-        <Preference android:icon="@drawable/ic_script" android:key="about_github" android:persistent="false"
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_script" android:key="about_github" android:persistent="false"
             android:summary="@string/yomea_about_android_summary" android:title="@string/yomea_about_android"/>
-        <Preference android:icon="@drawable/ic_manga_source" android:key="yomea_about_parsers" android:persistent="false"
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_manga_source" android:key="yomea_about_parsers" android:persistent="false"
             android:summary="@string/yomea_about_parsers_summary" android:title="@string/yomea_about_parsers"/>
-        <Preference android:icon="@drawable/ic_script" android:key="yomea_about_issues" android:persistent="false"
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_script" android:key="yomea_about_issues" android:persistent="false"
             android:title="@string/yomea_about_issues" android:summary="@string/yomea_about_issues_summary"/>
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/yomea_about_legal">
-        <Preference android:icon="@drawable/ic_book_page" android:key="yomea_about_license" android:persistent="false"
+    <PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/yomea_about_legal">
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_book_page" android:key="yomea_about_license" android:persistent="false"
             android:title="@string/yomea_about_license" android:summary="@string/yomea_about_license_summary"/>
-        <Preference android:icon="@drawable/ic_info_outline" android:key="yomea_about_credits" android:persistent="false"
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_info_outline" android:key="yomea_about_credits" android:persistent="false"
             android:title="@string/yomea_about_credits" android:summary="@string/yomea_about_credits_summary"/>
     </PreferenceCategory>
 </PreferenceScreen>

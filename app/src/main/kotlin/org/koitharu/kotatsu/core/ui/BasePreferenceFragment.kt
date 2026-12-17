@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceCategory
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
@@ -56,8 +57,13 @@ abstract class BasePreferenceFragment(@StringRes private val titleId: Int) :
 		super.onViewCreated(view, savedInstanceState)
 		ViewCompat.setOnApplyWindowInsetsListener(view, this)
 		val themedContext = (view.parentView ?: view).context
-		view.setBackgroundColor(themedContext.getThemeColor(android.R.attr.colorBackground))
+		view.setBackgroundColor(themedContext.getColor(R.color.yomea_background))
 		listView.clipToPadding = false
+		listView.background = null
+		// AndroidX still owns binding, click dispatch, widget state and persistence.
+		// Remove legacy list dividers; cards and headings provide their own separation.
+		setDivider(null)
+		setDividerHeight(0)
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {

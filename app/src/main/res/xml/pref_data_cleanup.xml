@@ -4,7 +4,7 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:title="@string/data_removal">
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_history"
 		android:key="search_history_clear"
 		android:persistent="false"
@@ -12,56 +12,56 @@
 		android:title="@string/clear_search_history"
 		app:allowDividerAbove="true" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_feed"
 		android:key="updates_feed_clear"
 		android:persistent="false"
 		android:summary="@string/loading_"
 		android:title="@string/clear_updates_feed" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_images"
 		android:key="thumbs_cache_clear"
 		android:persistent="false"
 		android:summary="@string/computing_"
 		android:title="@string/clear_thumbs_cache" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_book_page"
 		android:key="pages_cache_clear"
 		android:persistent="false"
 		android:summary="@string/computing_"
 		android:title="@string/clear_pages_cache" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_web"
 		android:key="http_cache_clear"
 		android:persistent="false"
 		android:summary="@string/loading_"
 		android:title="@string/clear_network_cache" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_storage"
 		android:key="manga_data_clear"
 		android:persistent="false"
 		android:summary="@string/clear_database_summary"
 		android:title="@string/clear_database" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_data_privacy"
 		android:key="cookies_clear"
 		android:persistent="false"
 		android:summary="@string/clear_cookies_summary"
 		android:title="@string/clear_cookies" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_web"
 		android:key="webview_clear"
 		android:persistent="false"
 		android:summary="@string/clear_browser_data_summary"
 		android:title="@string/clear_browser_data" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_delete"
 		android:key="chapters_clear"
 		android:persistent="false"

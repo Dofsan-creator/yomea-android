@@ -12,13 +12,13 @@
 		android:layout="@layout/preference_toggle_header"
 		android:title="@string/periodic_backups_enable" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:dependency="backup_periodic"
 		android:icon="@drawable/ic_folder_file"
 		android:key="backup_periodic_output"
 		android:title="@string/backups_output_directory" />
 
-	<ListPreference
+	<ListPreference android:layout="@layout/preference_yomea_card"
 		android:defaultValue="7"
 		android:dependency="backup_periodic"
 		android:entries="@array/backup_frequency"
@@ -28,7 +28,7 @@
 		android:title="@string/backup_frequency"
 		app:useSimpleSummaryProvider="true" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="true"
 		android:dependency="backup_periodic"
 		android:icon="@drawable/ic_delete_all"
@@ -47,7 +47,7 @@
 		app:defaultValue="10"
 		app:useSimpleSummaryProvider="true" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:dependency="backup_periodic"
 		android:icon="@drawable/ic_info_outline"
 		android:key="backup_periodic_last"
@@ -55,27 +55,27 @@
 		android:selectable="false"
 		app:isPreferenceVisible="false" />
 
-	<PreferenceCategory
+	<PreferenceCategory android:layout="@layout/preference_yomea_category"
 		android:key="backup_periodic_tg"
 		android:title="@string/telegram_integration"
 		app:isPreferenceVisible="false"
 		tools:isPreferenceVisible="true">
 
-		<SwitchPreferenceCompat
+		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 			android:defaultValue="false"
 			android:dependency="backup_periodic"
 			android:icon="@drawable/ic_notification"
 			android:key="backup_periodic_tg_enabled"
 			android:title="@string/send_backups_telegram" />
 
-		<EditTextPreference
+		<EditTextPreference android:layout="@layout/preference_yomea_card"
 			android:dependency="backup_periodic_tg_enabled"
 			android:inputType="text"
 			android:icon="@drawable/ic_tag"
 			android:key="backup_periodic_tg_chat_id"
 			android:title="@string/telegram_chat_id" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="backup_periodic_tg_enabled"
 			android:icon="@drawable/ic_open_external"
 			android:key="backup_periodic_tg_open"
@@ -83,7 +83,7 @@
 			android:summary="@string/open_telegram_bot_summary"
 			android:title="@string/open_telegram_bot" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="backup_periodic_tg_enabled"
 			android:icon="@drawable/ic_retry"
 			android:key="backup_periodic_tg_test"

@@ -3,41 +3,41 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:title="@string/downloads_and_storage">
-	<PreferenceCategory android:title="@string/downloads">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/downloads">
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_storage"
 			android:key="local_storage"
 			android:persistent="false"
 			android:title="@string/manga_save_location" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_folder_file"
 			android:key="local_manga_dirs"
 			android:persistent="false"
 			android:title="@string/local_manga_directories" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_book_page"
 			android:key="opds_catalogues"
 			android:persistent="false"
 			android:title="@string/opds_catalogues" />
 
-		<ListPreference
+		<ListPreference android:layout="@layout/preference_yomea_card"
 			android:entries="@array/download_formats"
 			android:icon="@drawable/ic_file_zip"
 			android:key="downloads_format"
 			android:title="@string/preferred_download_format"
 			app:useSimpleSummaryProvider="true" />
 
-		<SwitchPreferenceCompat
+		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 			android:defaultValue="false"
 			android:icon="@drawable/ic_delete_all"
 			android:key="chapters_clear_auto"
 			android:summary="@string/runs_on_app_start"
 			android:title="@string/delete_read_chapters_auto" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_info_outline"
 			android:key="downloads_info"
 			android:persistent="false"
@@ -46,15 +46,15 @@
 
 	</PreferenceCategory>
 
-	<PreferenceCategory android:title="@string/pages_saving">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/pages_saving">
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_folder_file"
 			android:key="pages_dir"
 			android:persistent="false"
 			android:title="@string/default_page_save_dir" />
 
-		<SwitchPreferenceCompat
+		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 			android:defaultValue="true"
 			android:icon="@drawable/ic_edit"
 			android:key="pages_dir_ask"
@@ -62,13 +62,13 @@
 
 	</PreferenceCategory>
 
-	<PreferenceCategory android:title="@string/storage_usage">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/storage_usage">
 
 		<org.koitharu.kotatsu.settings.userdata.storage.StorageUsagePreference
 			android:icon="@drawable/ic_usage"
 			android:key="storage_usage" />
 
-		<ListPreference
+		<ListPreference android:layout="@layout/preference_yomea_card"
 			android:defaultValue="5"
 			android:entries="@array/text_cache_percent_entries"
 			android:entryValues="@array/text_cache_percent_values"
@@ -77,14 +77,14 @@
 			android:title="@string/text_cache_limit"
 			app:useSimpleSummaryProvider="true" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment"
 			android:icon="@drawable/ic_clear_all"
 			android:key="data_removal"
 			android:persistent="false"
 			android:title="@string/data_removal" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_download"
 			android:key="manage_downloads"
 			android:persistent="false"
