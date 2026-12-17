@@ -2,22 +2,23 @@
 <PreferenceScreen
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<Preference android:key="yomea_settings_intro" android:persistent="false" android:selectable="false" android:layout="@layout/preference_yomea_intro" android:title="@string/yomea_settings_heading" android:summary="@string/yomea_settings_subheading" app:iconSpaceReserved="false" />
 	<PreferenceCategory android:title="@string/settings_group_reading">
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_wrap"
 			android:key="wrap"
 			android:persistent="false"
 			android:summary="@string/wrap_settings_summary"
 			android:title="@string/wrap" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.ReaderSettingsFragment"
 			android:icon="@drawable/ic_book_page"
 			android:key="reader"
 			android:title="@string/reader_settings" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.AppearanceSettingsFragment"
 			android:icon="@drawable/ic_appearance"
 			android:key="appearance"
@@ -27,19 +28,19 @@
 
 	<PreferenceCategory android:title="@string/settings_group_finding">
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment"
 			android:icon="@drawable/ic_manga_source"
 			android:key="remote_sources"
 			android:title="@string/remote_sources" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.SuggestionsSettingsFragment"
 			android:icon="@drawable/ic_suggestion"
 			android:key="suggestions"
 			android:title="@string/suggestions" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment"
 			android:icon="@drawable/ic_feed"
 			android:key="tracker"
@@ -49,19 +50,19 @@
 
 	<PreferenceCategory android:title="@string/settings_group_data">
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.DownloadsSettingsFragment"
 			android:icon="@drawable/ic_download"
 			android:key="downloads"
 			android:title="@string/downloads_and_storage" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.userdata.BackupsSettingsFragment"
 			android:icon="@drawable/ic_backup_restore"
 			android:key="userdata"
 			android:title="@string/backup_restore" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.AccountsSettingsFragment"
 			android:icon="@drawable/ic_user"
 			android:key="accounts"
@@ -71,25 +72,25 @@
 
 	<PreferenceCategory android:title="@string/settings_group_app">
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.NotificationsSettingsFragment"
 			android:icon="@drawable/ic_notification"
 			android:key="notifications"
 			android:title="@string/notifications" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.PrivacySettingsFragment"
 			android:icon="@drawable/ic_data_privacy"
 			android:key="privacy"
 			android:title="@string/privacy_and_content" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.NetworkSettingsFragment"
 			android:icon="@drawable/ic_web"
 			android:key="network"
 			android:title="@string/network" />
 
-		<PreferenceScreen
+		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.about.AboutSettingsFragment"
 			android:icon="@drawable/ic_info_outline"
 			android:key="about"

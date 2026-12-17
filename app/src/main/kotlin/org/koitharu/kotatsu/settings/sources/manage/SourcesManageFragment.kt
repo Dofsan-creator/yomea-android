@@ -1,6 +1,10 @@
 package org.koitharu.kotatsu.settings.sources.manage
 
 import android.os.Bundle
+import android.text.format.DateUtils
+import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.settings.about.AboutSettingsViewModel
+import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -57,6 +61,7 @@ class SourcesManageFragment :
 	private var reorderHelper: ItemTouchHelper? = null
 	private var sourcesAdapter: SourceConfigAdapter? = null
 	private val viewModel by viewModels<SourcesManageViewModel>()
+	private val bundleViewModel by viewModels<AboutSettingsViewModel>()
 
 	override val recyclerView: RecyclerView?
 		get() = viewBinding?.recyclerView
@@ -80,6 +85,30 @@ class SourcesManageFragment :
 			}
 		}
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(sourcesAdapter))
+		viewModel.content.observe(viewLifecycleOwner) { rows ->
+			binding.extensionCount.text = getString(R.string.yomea_extension_visible, rows.count { it is SourceConfigItem.SourceItem })
+		}
+		binding.extensionCatalog.setOnClickListener { router.openSourcesCatalog() }
+		binding.extensionUpdate.setOnClickListener {
+			if (bundleViewModel.isParsersUpdateSupported) bundleViewModel.checkParsers()
+			else Snackbar.make(binding.root, R.string.yomea_parser_updates_unconfigured, Snackbar.LENGTH_LONG).show()
+		}
+		bundleViewModel.isLoading.observe(viewLifecycleOwner) {
+			binding.extensionUpdate.isEnabled = !it
+			binding.extensionUpdate.setText(if (it) R.string.processing_ else R.string.yomea_extension_check)
+		}
+		bundleViewModel.parsers.observe(viewLifecycleOwner) { info ->
+			binding.extensionVersion.text = if (info == null) getString(R.string.yomea_extension_unknown) else {
+				val date = if (info.timestamp > 0L) DateUtils.formatDateTime(requireContext(), info.timestamp, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR) else getString(R.string.yomea_extension_unknown)
+				getString(if (info.isBuiltIn) R.string.yomea_extension_builtin else R.string.yomea_extension_installed, date)
+			}
+		}
+		bundleViewModel.onParsersChecked.observeEvent(viewLifecycleOwner) { result ->
+			val message = result.fold({ getString(if (it) R.string.sources_updated else R.string.sources_up_to_date) }, { it.getDisplayMessage(resources) })
+			binding.extensionResult.text = message
+			Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+		}
+		bundleViewModel.onError.observeEvent(viewLifecycleOwner) { Snackbar.make(binding.root, it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show() }
 		viewModel.onActionDone.observeEvent(
 			viewLifecycleOwner,
 			ReversibleActionObserver(binding.recyclerView),
@@ -102,7 +131,7 @@ class SourcesManageFragment :
 
 	override fun onResume() {
 		super.onResume()
-		activity?.setTitle(R.string.manage_sources)
+		(activity as? SettingsActivity)?.setSectionTitle(getString(R.string.amethyst_extensions))
 	}
 
 	override fun onDestroyView() {

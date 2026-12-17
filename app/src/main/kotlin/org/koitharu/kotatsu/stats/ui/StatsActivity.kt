@@ -63,6 +63,7 @@ class StatsActivity : AppCompatActivity() {
 				StatsScreenBento(
 					state = state,
 					onRangeSelect = viewModel::selectRange,
+						onRetry = viewModel::refresh,
 					onAllCategoriesClick = viewModel::clearCategories,
 					onCategoryToggle = { viewModel.toggleCategory(it.id) },
 					onSeriesClick = { item ->

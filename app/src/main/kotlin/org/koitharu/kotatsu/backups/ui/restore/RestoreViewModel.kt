@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.backups.ui.restore
 
 import android.content.Context
+import android.provider.OpenableColumns
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,6 +37,7 @@ class RestoreViewModel @Inject constructor(
 
 	val availableEntries = MutableStateFlow<List<BackupSectionModel>>(emptyList())
 	val backupDate = MutableStateFlow<Date?>(null)
+	val fileName = MutableStateFlow<String?>(null)
 
 	init {
 		launchLoadingJob(Dispatchers.Default) {
@@ -46,6 +48,11 @@ class RestoreViewModel @Inject constructor(
 	private suspend fun loadBackupInfo() {
 		val sections = runInterruptible(Dispatchers.IO) {
 			if (uri == null) throw FileNotFoundException()
+			fileName.value = runCatching {
+				contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+					if (cursor.moveToFirst()) cursor.getString(0) else null
+				}
+			}.getOrNull()
 			try {
 				ZipInputStream(contentResolver.openInputStream(uri)).use { stream ->
 					val result = EnumSet.noneOf(BackupSection::class.java)
@@ -69,7 +76,7 @@ class RestoreViewModel @Inject constructor(
 				throw BadBackupFormatException(e)
 			}
 		}
-		availableEntries.value = BackupSection.entries.mapNotNull { entry ->
+		val entries = BackupSection.entries.mapNotNull { entry ->
 			if (entry == BackupSection.INDEX || entry !in sections) {
 				return@mapNotNull null
 			}
@@ -80,6 +87,10 @@ class RestoreViewModel @Inject constructor(
 				isEnabled = true,
 			)
 		}
+		if (entries.isEmpty()) throw BadBackupFormatException(null)
+		val map = entries.associateByTo(EnumMap(BackupSection::class.java)) { it.section }
+		map.validate()
+		availableEntries.value = map.values.sortedBy { it.section.ordinal }
 	}
 
 	fun onItemClick(item: BackupSectionModel) {

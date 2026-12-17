@@ -39,6 +39,7 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 		super.onViewBindingCreated(binding, savedInstanceState)
 		val adapter = BackupSectionsAdapter(this)
 		binding.recyclerView.adapter = adapter
+		viewModel.fileName.observe(viewLifecycleOwner) { binding.restoreFilename.text = it ?: getString(R.string.yomea_backup_file) }
 		binding.buttonCancel.setOnClickListener(this)
 		binding.buttonRestore.setOnClickListener(this)
 		viewModel.availableEntries.observe(viewLifecycleOwner, adapter)
@@ -53,7 +54,7 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 
 	override fun onBuildDialog(builder: MaterialAlertDialogBuilder): MaterialAlertDialogBuilder {
 		return super.onBuildDialog(builder)
-			.setTitle(R.string.restore_backup)
+			.setTitle(R.string.amethyst_import)
 			.setCancelable(false)
 	}
 
@@ -62,7 +63,7 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 			R.id.button_cancel -> dismiss()
 			R.id.button_restore -> {
 				if (startRestoreService()) {
-					Toast.makeText(v.context, R.string.backup_restored_background, Toast.LENGTH_SHORT).show()
+					Toast.makeText(v.context, R.string.yomea_restore_started, Toast.LENGTH_SHORT).show()
 					router.closeWelcomeSheet()
 					dismiss()
 				} else {

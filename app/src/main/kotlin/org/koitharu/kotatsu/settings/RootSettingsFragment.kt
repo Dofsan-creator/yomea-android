@@ -67,6 +67,7 @@ class RootSettingsFragment : BasePreferenceFragment(0) {
 				pref.isVisible = visible
 			}
 		}
+		view.setBackgroundColor(requireContext().getColor(R.color.yomea_background))
 		addMenuProvider(SettingsSearchMenuProvider(activityViewModel))
 	}
 

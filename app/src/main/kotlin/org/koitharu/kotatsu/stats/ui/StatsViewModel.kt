@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.stats.ui
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -50,8 +51,13 @@ class StatsViewModel @Inject constructor(
 			) { currentRange, selected, categories, _ ->
 				Triple(currentRange, selected, categories)
 			}.collectLatest { (currentRange, selected, categories) ->
-				uiState.value = withLoading {
-					repository.getBentoStats(currentRange, categories, selected)
+				uiState.value = uiState.value.copy(range = currentRange, isLoading = true, hasError = false)
+				try {
+					uiState.value = withLoading { repository.getBentoStats(currentRange, categories, selected) }
+				} catch (e: CancellationException) {
+					throw e
+				} catch (_: Exception) {
+					uiState.value = emptyStatsState(currentRange).copy(isLoading = false, hasError = true)
 				}
 			}
 		}

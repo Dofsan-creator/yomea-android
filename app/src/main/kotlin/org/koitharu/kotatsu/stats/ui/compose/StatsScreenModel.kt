@@ -173,6 +173,7 @@ data class StatsUiState(
 	val wrapYear: Int,
 	val isWrapEligible: Boolean = false,
 	val isLoading: Boolean = false,
+	val hasError: Boolean = false,
 ) {
 
 	val isEmpty: Boolean

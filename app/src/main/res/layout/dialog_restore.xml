@@ -5,13 +5,17 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:gravity="center_vertical"
+	android:gravity="top"
 	android:orientation="vertical"
 	android:paddingVertical="?dialogPreferredPadding">
 
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginHorizontal="?dialogPreferredPadding" android:layout_marginBottom="12dp"
-        android:text="@string/yomea_restore_hint" android:textAppearance="?attr/textAppearanceBodyMedium" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:layout_marginHorizontal="?dialogPreferredPadding" android:layout_marginBottom="12dp" android:background="@drawable/home_panel" android:padding="14dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_backup_heading" android:fontFamily="serif" android:textSize="22sp" android:textColor="@color/yomea_onSurface"/>
+        <TextView android:id="@+id/restore_filename" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:layout_marginTop="8dp" android:textColor="@color/yomea_primary" android:breakStrategy="high_quality"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/yomea_backup_scope" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/yomea_restore_hint" android:textColor="@color/yomea_onSurfaceVariant" android:textAppearance="?attr/textAppearanceBodyMedium"/>
+    </LinearLayout>
 
 	<com.google.android.material.progressindicator.LinearProgressIndicator
 		android:id="@+id/progressBar"
@@ -60,14 +64,14 @@
 			style="?buttonBarButtonStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@android:string/cancel" />
+			android:text="@android:string/cancel" android:minHeight="48dp" />
 
 		<Button
 			android:id="@+id/button_restore"
 			style="?buttonBarButtonStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@string/restore" />
+			android:text="@string/amethyst_import" android:minHeight="48dp" />
 
 	</LinearLayout>
 

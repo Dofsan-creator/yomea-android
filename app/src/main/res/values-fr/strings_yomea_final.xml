@@ -1,0 +1,32 @@
+<resources>
+    <string name="yomea_settings_heading">À votre image</string>
+    <string name="yomea_settings_subheading">Lecture, apparence, stockage et confidentialité au même endroit.</string>
+    <string name="yomea_backup_heading">Vos histoires vous suivent</string>
+    <string name="yomea_backup_scope">Sauvegarde ZIP locale des données et réglages compatibles. Les fichiers de chapitres téléchargés sont distincts.</string>
+    <string name="yomea_backup_file">Sauvegarde sélectionnée</string>
+    <string name="yomea_restore_started">Importation démarrée. Consultez la notification pour suivre sa progression.</string>
+    <string name="yomea_extension_eyebrow">MOTEUR DE SOURCES</string>
+    <string name="yomea_extension_unknown">Version encore indisponible</string>
+    <string name="yomea_extension_builtin">Extensions intégrées · %1$s</string>
+    <string name="yomea_extension_installed">Extensions téléchargées · %1$s</string>
+    <string name="yomea_extension_note">Les mises à jour signées des extensions sont indépendantes de l’application. Ce contrôle ne teste pas les sites individuellement.</string>
+    <string name="yomea_extension_check">Vérifier les extensions</string>
+    <string name="yomea_extension_visible">%1$d sources affichées</string>
+    <string name="yomea_stats_eyebrow">VOTRE RYTHME DE LECTURE</string>
+    <string name="yomea_stats_heading">Chaque page compte</string>
+    <string name="yomea_stats_intro">Un regard local sur votre parcours de lecture.</string>
+    <string name="yomea_stats_error">Impossible de charger les statistiques de lecture.</string>
+    <string name="yomea_stats_retry">Réessayer</string>
+    <string name="yomea_stats_time">Temps de lecture</string>
+    <string name="yomea_stats_chapters_est">Chapitres estimés</string>
+    <string name="yomea_stats_pages">Pages lues</string>
+    <string name="yomea_stats_series">Œuvres lues</string>
+    <string name="yomea_stats_streak">Série actuelle (jours, global)</string>
+    <string name="yomea_stats_sessions">Sessions</string>
+    <string name="yomea_stats_estimate_note">Les chapitres sont estimés à partir de la progression et des pages. La série de jours utilise toutes les dates de lecture enregistrées.</string>
+    <string name="yomea_stats_empty">Aucune session enregistrée pour cette sélection.</string>
+    <string name="yomea_stats_week">7 derniers jours calendaires</string>
+    <string name="yomea_stats_top">Œuvres les plus lues</string>
+    <string name="yomea_stats_progress">Progression : %1$s</string>
+    <string name="yomea_stats_other">Autres œuvres : %1$s</string>
+</resources>

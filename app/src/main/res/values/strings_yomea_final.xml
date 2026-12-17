@@ -1,0 +1,32 @@
+<resources>
+    <string name="yomea_settings_heading">Make it yours</string>
+    <string name="yomea_settings_subheading">Reading, appearance, storage and privacy in one place.</string>
+    <string name="yomea_backup_heading">Your stories follow you</string>
+    <string name="yomea_backup_scope">Local ZIP backup of supported library data and settings. Downloaded chapter files are separate.</string>
+    <string name="yomea_backup_file">Selected backup</string>
+    <string name="yomea_restore_started">Import started. Check the progress notification for completion.</string>
+    <string name="yomea_extension_eyebrow">SOURCE ENGINE</string>
+    <string name="yomea_extension_unknown">Version not yet available</string>
+    <string name="yomea_extension_builtin">Built-in extensions · %1$s</string>
+    <string name="yomea_extension_installed">Downloaded extensions · %1$s</string>
+    <string name="yomea_extension_note">Signed extension updates are independent of the app. This does not test individual sites.</string>
+    <string name="yomea_extension_check">Check extension updates</string>
+    <string name="yomea_extension_visible">%1$d sources shown</string>
+    <string name="yomea_stats_eyebrow">YOUR READING RHYTHM</string>
+    <string name="yomea_stats_heading">Every page counts</string>
+    <string name="yomea_stats_intro">A local view of your reading activity.</string>
+    <string name="yomea_stats_error">Reading statistics could not be loaded.</string>
+    <string name="yomea_stats_retry">Try again</string>
+    <string name="yomea_stats_time">Reading time</string>
+    <string name="yomea_stats_chapters_est">Estimated chapters</string>
+    <string name="yomea_stats_pages">Pages read</string>
+    <string name="yomea_stats_series">Series read</string>
+    <string name="yomea_stats_streak">Current streak (days, all time)</string>
+    <string name="yomea_stats_sessions">Sessions</string>
+    <string name="yomea_stats_estimate_note">Chapter counts are estimates based on reading progress and pages. The streak uses all recorded reading dates.</string>
+    <string name="yomea_stats_empty">No recorded sessions for this selection.</string>
+    <string name="yomea_stats_week">Last 7 calendar days</string>
+    <string name="yomea_stats_top">Most-read series</string>
+    <string name="yomea_stats_progress">Progress: %1$s</string>
+    <string name="yomea_stats_other">Other series: %1$s</string>
+</resources>

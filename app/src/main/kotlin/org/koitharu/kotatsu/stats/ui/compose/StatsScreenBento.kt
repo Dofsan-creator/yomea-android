@@ -88,9 +88,10 @@ fun StatsScreenBento(
 	onResetDebugClick: (() -> Unit)? = null,
 	applyStatusBarsPadding: Boolean = true,
 	extraBottomPadding: Dp = 0.dp,
+	onRetry: () -> Unit = {},
 ) {
 	WrapTheme {
-		BentoContent(
+		AmethystStatsContent(
 			state = state,
 			modifier = modifier,
 			onRangeSelect = onRangeSelect,
@@ -103,6 +104,7 @@ fun StatsScreenBento(
 			onResetDebugClick = onResetDebugClick,
 			applyStatusBarsPadding = applyStatusBarsPadding,
 			extraBottomPadding = extraBottomPadding,
+			onRetry = onRetry,
 		)
 	}
 }

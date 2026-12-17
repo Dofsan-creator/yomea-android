@@ -3,22 +3,23 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/backup_restore">
+    <Preference android:key="yomea_backup_intro" android:persistent="false" android:selectable="false" android:layout="@layout/preference_yomea_intro" android:title="@string/yomea_backup_heading" android:summary="@string/yomea_backup_scope" app:iconSpaceReserved="false" />
 
-    <Preference
+    <Preference android:layout="@layout/preference_yomea_card"
         android:icon="@drawable/ic_save"
         android:key="backup"
         android:persistent="false"
         android:summary="@string/backup_information"
-        android:title="@string/create_backup" />
+        android:title="@string/amethyst_save" />
 
-    <Preference
+    <Preference android:layout="@layout/preference_yomea_card"
         android:icon="@drawable/ic_backup_restore"
         android:key="restore"
         android:persistent="false"
         android:summary="@string/restore_summary"
-        android:title="@string/restore_backup" />
+        android:title="@string/amethyst_import" />
 
-    <PreferenceScreen
+    <PreferenceScreen android:layout="@layout/preference_yomea_card"
         android:fragment="org.koitharu.kotatsu.backups.ui.periodical.PeriodicalBackupSettingsFragment"
         android:icon="@drawable/ic_timer_run"
         android:key="backup_periodic"
