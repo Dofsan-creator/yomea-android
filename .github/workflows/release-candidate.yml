@@ -30,12 +30,12 @@ permissions:
 
 concurrency:
   group: yomea-release-candidate-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
       PARSERS_BUNDLE_KEY: ${{ vars.YOMEA_PARSERS_PUBLIC_KEY }}
@@ -78,7 +78,11 @@ jobs:
           sdkmanager --install 'platforms;android-37.0' 'build-tools;35.0.0'
           chmod +x gradlew ../yomea-parsers/gradlew
           mkdir -p ../yomea-parsers/.github
-          ./gradlew :app:assembleRelease :app:testDebugUnitTest --no-daemon --max-workers=2 \
+          # Debug tests are already run by the independent Android CI workflow.
+          # Do not compile two Kotlin variants simultaneously inside the same heap.
+          free -h
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=1 --no-parallel \
+            '-Dorg.gradle.jvmargs=-Xmx7g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' \
             -PparsersVersion=1797365500 -Pkotlin.compiler.execution.strategy=in-process \
             "-PyomeaVersionCode=$VERSION_CODE" "-PyomeaVersionName=$VERSION_NAME"
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
