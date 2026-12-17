@@ -1,0 +1,20 @@
+<resources>
+    <string name="yomea_feed_count_label">Unseen updates (all tracked works)</string>
+    <string name="yomea_feed_refresh">Refresh</string>
+    <string name="yomea_feed_no_check">No recorded source check</string>
+    <string name="yomea_feed_checking">Checking tracked works…</string>
+    <string name="yomea_feed_last_success">Latest recorded successful source check: %1$s</string>
+    <string name="yomea_feed_last_failed">Latest recorded source check failed: %1$s</string>
+    <string name="yomea_feed_unread">Unseen</string>
+    <string name="yomea_feed_mark_all">Mark all seen</string>
+    <string name="yomea_feed_mark_all_confirm">Mark all feed entries as seen, including entries outside the current filters? Reading progress will not change.</string>
+    <string name="yomea_feed_no_unread">No unseen updates with these filters.</string>
+    <string name="yomea_feed_new">New</string>
+    <string name="yomea_feed_seen">Seen</string>
+    <string name="yomea_feed_mark_seen">Mark seen</string>
+    <string name="yomea_feed_mark_unseen">Mark unseen</string>
+    <string name="yomea_feed_read">Read / chapters</string>
+    <string name="yomea_feed_download">Download options</string>
+    <string name="yomea_discover_filter">GENRES AND FORMATS</string>
+    <string name="yomea_discover_sources">Sources</string>
+</resources>

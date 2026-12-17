@@ -315,7 +315,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
 		viewBinding.layoutSearch?.isVisible = fragment !is YomeaHomeFragment
-		viewBinding.searchBar.isVisible = fragment !is YomeaHomeFragment && fragment !is FavouritesContainerFragment
+		viewBinding.searchBar.isVisible = fragment !is YomeaHomeFragment && fragment !is FavouritesContainerFragment && fragment !is FeedFragment
 		// The search bar is shared by every section, so tell it which one it now belongs to: on History
 		// and Favourites it narrows to that screen instead of suggesting across the whole library.
 		searchSuggestionViewModel.setScope(
@@ -558,7 +558,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun adjustSearchUI(isOpened: Boolean) {
-		if (navigationDelegate.primaryFragment is FavouritesContainerFragment && !isOpened) {
+		if ((navigationDelegate.primaryFragment is FavouritesContainerFragment || navigationDelegate.primaryFragment is FeedFragment) && !isOpened) {
 			viewBinding.searchBar.isVisible = false
 		}
 		bindEditorialHeader(navigationDelegate.primaryFragment, isOpened)

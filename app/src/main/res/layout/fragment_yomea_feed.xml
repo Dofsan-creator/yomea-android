@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/yomea_background">
+    <LinearLayout android:id="@+id/feed_controls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/home_panel" android:padding="14dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:baselineAligned="false">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:id="@+id/feed_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="32sp" android:textStyle="bold" android:textColor="@color/yomea_primary"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_feed_count_label" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant"/>
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/feed_refresh" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_feed_refresh" android:textAllCaps="false" app:cornerRadius="12dp"/>
+            </LinearLayout>
+            <TextView android:id="@+id/feed_last_check" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/yomea_feed_no_check" android:textSize="12sp" android:textColor="@color/yomea_onSurfaceVariant"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="6dp" android:baselineAligned="false">
+            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/feed_filter" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" app:singleSelection="true" app:selectionRequired="true" app:checkedButton="@+id/feed_all">
+                <com.google.android.material.button.MaterialButton android:id="@+id/feed_all" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/collection_all" android:textAllCaps="false" android:textSize="12sp" android:insetLeft="0dp" android:insetRight="0dp"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/feed_unread" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_feed_unread" android:textAllCaps="false" android:textSize="12sp" android:insetLeft="0dp" android:insetRight="0dp"/>
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+            <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/feed_options" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:background="@drawable/amethyst_round" android:contentDescription="@string/collection_options" app:srcCompat="@drawable/ic_settings" app:tint="@color/yomea_primary"/>
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/feed_mark_all" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_feed_mark_all" android:textAllCaps="false" android:gravity="start|center_vertical"/>
+    </LinearLayout>
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/swipeRefreshLayout" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <org.koitharu.kotatsu.core.ui.list.fastscroll.FastScrollRecyclerView android:id="@+id/recyclerView" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:clipChildren="false"/>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+</LinearLayout>

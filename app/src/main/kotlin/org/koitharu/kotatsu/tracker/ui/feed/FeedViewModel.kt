@@ -23,7 +23,6 @@ import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.model.DateTimeAgo
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
-import org.koitharu.kotatsu.core.util.ext.calculateTimeAgo
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListMapper
@@ -39,6 +38,8 @@ import org.koitharu.kotatsu.tracker.domain.model.TrackingLogItem
 import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
 import org.koitharu.kotatsu.tracker.ui.feed.model.UpdatedMangaHeader
 import org.koitharu.kotatsu.tracker.work.TrackWorker
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
@@ -55,6 +56,19 @@ class FeedViewModel @Inject constructor(
 
 	private val limit = MutableStateFlow(PAGE_SIZE)
 	private val isReady = AtomicBoolean(false)
+	val unreadOnly = MutableStateFlow(false)
+	val unreadCount = repository.observeUnreadUpdatesCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+	val lastSuccessfulCheck = repository.observeLastSuccessfulCheck()
+	val lastFailedCheck = repository.observeLastFailedCheck()
+
+	fun setUnreadOnly(value: Boolean) {
+		if (unreadOnly.value == value) return
+		limit.value = PAGE_SIZE
+		unreadOnly.value = value
+	}
+
+	fun markAllSeen() = launchLoadingJob(Dispatchers.Default) { repository.markAllLogsRead() }
+	fun toggleSeen(item: FeedItem) = launchJob(Dispatchers.Default) { repository.setLogUnread(item.id, !item.isNew) }
 
 	val isRunning = scheduler.observeIsRunning()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, false)
@@ -71,8 +85,8 @@ class FeedViewModel @Inject constructor(
 	val content = combine(
 		observeHeader(),
 		quickFilter.appliedOptions,
-		combine(limit, quickFilter.appliedOptions.combineWithSettings(), ::Pair)
-			.flatMapLatest { repository.observeTrackingLog(it.first, it.second) },
+		combine(limit, quickFilter.appliedOptions.combineWithSettings(), unreadOnly, ::Triple)
+			.flatMapLatest { repository.observeTrackingLog(it.first, it.second, it.third) },
 	) { header, filters, list ->
 		val result = ArrayList<ListModel>((list.size * 1.4).toInt().coerceAtLeast(3))
 		quickFilter.filterItem(filters)?.let(result::add)
@@ -83,7 +97,7 @@ class FeedViewModel @Inject constructor(
 			result += EmptyState(
 				icon = R.drawable.ic_empty_feed,
 				textPrimary = R.string.text_empty_holder_primary,
-				textSecondary = R.string.text_feed_holder,
+				textSecondary = if (unreadOnly.value) R.string.yomea_feed_no_unread else R.string.text_feed_holder,
 				actionStringRes = 0,
 			)
 		} else {
@@ -143,15 +157,17 @@ class FeedViewModel @Inject constructor(
 	}
 
 	private suspend fun List<TrackingLogItem>.mapListTo(destination: MutableList<ListModel>) {
-		var prevDate: DateTimeAgo? = null
+		val zone = ZoneId.systemDefault()
+		val today = LocalDate.now(zone)
+		var prevDate: LocalDate? = null
 		for (item in this) {
-			val date = calculateTimeAgo(item.createdAt)
+			val date = item.createdAt.atZone(zone).toLocalDate()
 			if (prevDate != date) {
-				destination += if (date != null) {
-					ListHeader(date)
-				} else {
-					ListHeader(R.string.unknown)
-				}
+				destination += ListHeader(when (date) {
+					today -> DateTimeAgo.Today
+					today.minusDays(1) -> DateTimeAgo.Yesterday
+					else -> DateTimeAgo.Absolute(date)
+				})
 			}
 			prevDate = date
 			destination += mangaListMapper.toFeedItem(item)

@@ -9,6 +9,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegate
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.ui.list.AdapterDelegateClickListenerAdapter
+import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.core.ui.BaseListAdapter
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.util.ext.setTooltipCompat
@@ -41,6 +44,9 @@ fun discoverRankedAD(
 	binding.buttonDismiss.setOnClickListener { onDismissClick(item.manga) }
 	bind {
 		binding.textViewRank.text = item.rank.toString()
+		binding.textViewRank.isVisible = true
+		binding.discoverOverlay.text = item.manga.title
+		binding.discoverMeta.text = item.manga.source.getTitle(context)
 		binding.textViewTitle.text = item.manga.title
 		binding.imageViewCover.setImageAsync(item.manga.coverUrl, item.manga)
 	}
@@ -58,7 +64,7 @@ fun discoverRowAD(
 	{ inflater, parent -> ItemListGroupBinding.inflate(inflater, parent, false) },
 ) {
 	val adapter = BaseListAdapter<ListModel>()
-		.addDelegate(ListItemType.MANGA_GRID, mangaGridItemAD(sizeResolver, clickListener, onDismissClick))
+		.addDelegate(ListItemType.MANGA_GRID, discoverEditorialAD(sizeResolver, clickListener, onDismissClick))
 		.addDelegate(ListItemType.FOOTER_LOADING, discoverPlaceholderAD())
 	binding.recyclerView.adapter = adapter
 	// Every row shows the same size of cover, so what one has scrolled off is what the next needs
@@ -114,5 +120,25 @@ private class RowInsideSwipingPages(row: RecyclerView) : RecyclerView.SimpleOnIt
 			}
 		}
 		return false
+	}
+}
+
+fun discoverEditorialAD(
+	sizeResolver: ItemSizeResolver,
+	clickListener: OnListItemClickListener<MangaListModel>,
+	onDismissClick: (MangaListModel, View) -> Unit,
+) = adapterDelegateViewBinding<MangaGridModel, ListModel, ItemDiscoverRankedBinding>(
+	{ inflater, parent -> ItemDiscoverRankedBinding.inflate(inflater, parent, false) },
+) {
+	AdapterDelegateClickListenerAdapter(this, clickListener).attach(itemView)
+	sizeResolver.attachToView(itemView, null, null)
+	binding.buttonDismiss.setTooltipCompat(R.string.not_interested)
+	binding.buttonDismiss.setOnClickListener { onDismissClick(item, it) }
+	binding.textViewRank.isVisible = false
+	bind {
+		binding.textViewTitle.text = item.title
+		binding.discoverOverlay.text = item.title
+		binding.discoverMeta.text = item.manga.source.getTitle(context)
+		binding.imageViewCover.setImageAsync(item.coverUrl, item.manga)
 	}
 }

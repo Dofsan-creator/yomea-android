@@ -67,6 +67,7 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 private const val MAX_POOLED_COVERS = 24
+private object ResetDiscoverFilters
 
 /**
  * The Explore tab: what to read next, whichever source it happens to be on. Two screens to swipe between, and
@@ -113,6 +114,11 @@ class DiscoverFragment :
 				},
 			)
 		}
+		binding.discoverModes.addOnButtonCheckedListener { _, id, checked ->
+			if (checked) binding.pager.setCurrentItem(if (id == R.id.discover_top) DiscoverTab.TOP.ordinal else DiscoverTab.FOR_YOU.ordinal, true)
+		}
+		binding.discoverSources.setOnClickListener { startActivity(Intent(requireContext(), SourcesActivity::class.java)) }
+		binding.discoverRefresh.setOnClickListener { viewModel.refresh() }
 		binding.chips.onChipClickListener = this
 		viewModel.chips.observe(viewLifecycleOwner, ::showChips)
 		settings.observeAsFlow(AppSettings.KEY_GRID_SIZE_DISCOVER) { gridSizeDiscover }.observe(viewLifecycleOwner) {
@@ -177,6 +183,7 @@ class DiscoverFragment :
 
 	override fun onChipClick(chip: Chip, data: Any?) {
 		when (data) {
+			ResetDiscoverFilters -> viewModel.clearFilters()
 			is DiscoverTab -> viewBinding?.pager?.setCurrentItem(data.ordinal, true)
 			is DiscoverWindow -> viewModel.setWindow(data)
 			is ContentType -> viewModel.toggleType(data)
@@ -194,13 +201,14 @@ class DiscoverFragment :
 
 	private fun showChips(state: DiscoverChips) {
 		val chips = buildList {
-			DiscoverTab.entries.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleRes, isChecked = it == state.tab, data = it) }
+			add(ChipsView.ChipModel(titleResId = R.string.collection_all, isChecked = state.filter.genre == null && state.filter.type == null, data = ResetDiscoverFilters))
 			if (state.tab == DiscoverTab.TOP) {
 				DiscoverWindow.entries.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleRes, isChecked = it == state.window, data = it) }
 			}
 			state.genres.mapTo(this) { ChipsView.ChipModel(title = it, isChecked = it == state.filter.genre, data = it) }
 			state.types.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleResId, isChecked = it == state.filter.type, data = it) }
 		}
+		viewBinding?.discoverModes?.check(if (state.tab == DiscoverTab.TOP) R.id.discover_top else R.id.discover_for_you)
 		viewBinding?.chips?.setChips(chips)
 	}
 
@@ -221,7 +229,7 @@ class DiscoverFragment :
 			.addDelegate(ListItemType.DISCOVER_RANKED, discoverRankedAD({ router.openDetails(it) }, ::offerDismiss, ::dismissWithUndo))
 			.addDelegate(ListItemType.DISCOVER_ROW, discoverRowAD(rowSize, coverPool, { router.openSuggestions() }, this) { item, _ -> dismissWithUndo(item.manga) })
 			.addDelegate(ListItemType.FOOTER_LOADING, discoverPlaceholderAD())
-			.addDelegate(ListItemType.MANGA_GRID, mangaGridItemAD(gridSize, this) { item, _ -> dismissWithUndo(item.manga) })
+			.addDelegate(ListItemType.MANGA_GRID, discoverEditorialAD(gridSize, this) { item, _ -> dismissWithUndo(item.manga) })
 			.addDelegate(ListItemType.HEADER, listHeaderAD(this))
 			.addDelegate(ListItemType.HINT_EMPTY, emptyHintAD(this))
 			.addDelegate(ListItemType.TIP, tipAD(this))

@@ -5,6 +5,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import android.text.format.DateUtils
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.core.nav.ReaderIntent
+import org.koitharu.kotatsu.core.parser.MangaDataRepository
+import org.koitharu.kotatsu.reader.ui.ReaderState
+import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
+import org.koitharu.kotatsu.main.ui.MainActivity
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -27,7 +39,7 @@ import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.consumeAll
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.databinding.FragmentListBinding
+import org.koitharu.kotatsu.databinding.FragmentYomeaFeedBinding
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
@@ -42,7 +54,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class FeedFragment :
-	BaseFragment<FragmentListBinding>(),
+	BaseFragment<FragmentYomeaFeedBinding>(),
 	PaginationScrollListener.Callback,
 	RecyclerViewOwner,
 	MangaListListener,
@@ -50,6 +62,9 @@ class FeedFragment :
 
 	@Inject
 	lateinit var coil: ImageLoader
+
+	@Inject
+	lateinit var mangaData: MangaDataRepository
 
 	private val viewModel by viewModels<FeedViewModel>()
 
@@ -59,12 +74,15 @@ class FeedFragment :
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-	) = FragmentListBinding.inflate(inflater, container, false)
+	) = FragmentYomeaFeedBinding.inflate(inflater, container, false)
 
-	override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
+	override fun onViewBindingCreated(binding: FragmentYomeaFeedBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
 		val sizeResolver = StaticItemSizeResolver(resources.getDimensionPixelSize(R.dimen.smaller_grid_width))
-		val feedAdapter = FeedAdapter(this, sizeResolver) { item, v ->
+		val feedAdapter = FeedAdapter(this, sizeResolver, onSeen = { viewModel.toggleSeen(it) },
+			onRead = ::openNewChapter,
+			onDownload = { item, anchor -> router.showDownloadDialog(item.toMangaWithOverride(), anchor) },
+		) { item, _ ->
 			viewModel.onItemClick(item)
 			router.openDetails(item.toMangaWithOverride())
 		}
@@ -81,6 +99,30 @@ class FeedFragment :
 		ItemTouchHelper(FeedItemTouchCallback(viewModel::removeItem))
 			.attachToRecyclerView(binding.recyclerView)
 		binding.swipeRefreshLayout.setOnRefreshListener(this)
+		binding.feedRefresh.setOnClickListener { onRefresh() }
+		binding.feedOptions.setOnClickListener { (activity as? MainActivity)?.showCollectionOptions(it) }
+		binding.feedFilter.addOnButtonCheckedListener { _, id, checked -> if (checked) viewModel.setUnreadOnly(id == R.id.feed_unread) }
+		viewModel.unreadOnly.observe(viewLifecycleOwner) { binding.feedFilter.check(if (it) R.id.feed_unread else R.id.feed_all) }
+		binding.feedMarkAll.setOnClickListener {
+			MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_feed_mark_all)
+				.setMessage(R.string.yomea_feed_mark_all_confirm).setNegativeButton(android.R.string.cancel, null)
+				.setPositiveButton(android.R.string.ok) { _, _ -> viewModel.markAllSeen() }.show()
+		}
+		viewModel.unreadCount.observe(viewLifecycleOwner) { count ->
+			binding.feedCount.text = count.toString()
+			binding.feedMarkAll.isEnabled = count > 0
+		}
+		combine(viewModel.lastSuccessfulCheck, viewModel.lastFailedCheck, viewModel.isRunning) { success, failure, running -> Triple(success, failure, running) }
+			.observe(viewLifecycleOwner) { (success, failure, running) ->
+				binding.feedRefresh.isEnabled = !running
+				val latest = maxOf(success ?: 0L, failure ?: 0L)
+				binding.feedLastCheck.text = when {
+					running -> getString(R.string.yomea_feed_checking)
+					latest <= 0L -> getString(R.string.yomea_feed_no_check)
+					else -> getString(if ((failure ?: 0L) >= latest) R.string.yomea_feed_last_failed else R.string.yomea_feed_last_success,
+						DateUtils.formatDateTime(requireContext(), latest, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME))
+				}
+			}
 		addMenuProvider(FeedMenuProvider(binding.recyclerView, viewModel))
 
 		viewModel.isHeaderEnabled.drop(1).observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
@@ -94,6 +136,7 @@ class FeedFragment :
 		val typeMask = WindowInsetsCompat.Type.systemBars()
 		val barsInsets = insets.getInsets(typeMask)
 		val paddingVertical = resources.getDimensionPixelSize(R.dimen.list_spacing_normal)
+		viewBinding?.feedControls?.updatePadding(left = barsInsets.left + paddingVertical, right = barsInsets.right + paddingVertical)
 		viewBinding?.recyclerView?.setPadding(
 			left = barsInsets.left,
 			top = paddingVertical,
@@ -124,6 +167,28 @@ class FeedFragment :
 
 	override fun onListHeaderClick(item: ListHeader, view: View) {
 		router.openMangaUpdates()
+	}
+
+	private fun openNewChapter(item: FeedItem, anchor: View) {
+		viewLifecycleOwner.lifecycleScope.launch {
+			// Logs store names, not IDs. Only use a unique cached chapter identity; otherwise open the real chapter list.
+			val cached = try {
+				mangaData.findMangaById(item.manga.id, withChapters = true)
+			} catch (e: kotlinx.coroutines.CancellationException) {
+				throw e
+			} catch (_: Exception) {
+				null
+			}
+			val name = item.chapterNames.singleOrNull()
+			val chapter = cached?.chapters?.singleOrNull { name != null && it.name == name }
+			viewModel.onItemClick(item)
+			if (chapter != null && cached != null) {
+				router.openReader(ReaderIntent.Builder(requireContext()).manga(cached)
+					.state(ReaderState(chapterId = chapter.id, page = 0, scroll = 0)).build(), anchor)
+			} else {
+				router.openDetails(item.toMangaWithOverride())
+			}
+		}
 	}
 
 	private fun onIsTrackerRunningChanged(isRunning: Boolean) {

@@ -1,0 +1,20 @@
+<resources>
+    <string name="yomea_feed_count_label">Nouveautés non consultées (tout le suivi)</string>
+    <string name="yomea_feed_refresh">Actualiser</string>
+    <string name="yomea_feed_no_check">Aucune vérification enregistrée</string>
+    <string name="yomea_feed_checking">Vérification des œuvres suivies…</string>
+    <string name="yomea_feed_last_success">Dernière vérification réussie enregistrée : %1$s</string>
+    <string name="yomea_feed_last_failed">Dernière vérification enregistrée en échec : %1$s</string>
+    <string name="yomea_feed_unread">Non consultés</string>
+    <string name="yomea_feed_mark_all">Tout marquer vu</string>
+    <string name="yomea_feed_mark_all_confirm">Marquer toutes les entrées comme consultées, même hors des filtres actuels ? La progression de lecture reste inchangée.</string>
+    <string name="yomea_feed_no_unread">Aucune nouveauté non consultée avec ces filtres.</string>
+    <string name="yomea_feed_new">Nouveau</string>
+    <string name="yomea_feed_seen">Consulté</string>
+    <string name="yomea_feed_mark_seen">Marquer vu</string>
+    <string name="yomea_feed_mark_unseen">Non vu</string>
+    <string name="yomea_feed_read">Lire / chapitres</string>
+    <string name="yomea_feed_download">Téléchargement</string>
+    <string name="yomea_discover_filter">GENRES ET FORMATS</string>
+    <string name="yomea_discover_sources">Sources</string>
+</resources>

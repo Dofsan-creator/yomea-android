@@ -246,6 +246,8 @@ class DiscoverViewModel @Inject constructor(
 	}
 
 	/** Tapping the type already picked clears it. */
+	fun clearFilters() { filter.value = DiscoverFilter() }
+
 	fun toggleType(type: ContentType) = filter.update { it.copy(type = type.takeUnless { _ -> it.type == type }) }
 
 	/** Tapping the genre already picked clears it. */

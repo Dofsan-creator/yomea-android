@@ -20,11 +20,14 @@ import org.koitharu.kotatsu.tracker.ui.feed.model.FeedItem
 class FeedAdapter(
 	listener: MangaListListener,
 	sizeResolver: ItemSizeResolver,
+	onSeen: (FeedItem) -> Unit = {},
+	onRead: (FeedItem, android.view.View) -> Unit = { _, _ -> },
+	onDownload: (FeedItem, android.view.View) -> Unit = { _, _ -> },
 	feedClickListener: OnListItemClickListener<FeedItem>,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
 
 	init {
-		addDelegate(ListItemType.FEED, feedItemAD(feedClickListener))
+		addDelegate(ListItemType.FEED, feedItemAD(feedClickListener, onSeen, onRead, onDownload))
 		addDelegate(
 			ListItemType.MANGA_NESTED_GROUP,
 			updatedMangaAD(

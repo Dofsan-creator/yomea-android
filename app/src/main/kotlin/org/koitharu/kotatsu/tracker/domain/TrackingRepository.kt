@@ -204,8 +204,8 @@ class TrackingRepository @Inject constructor(
 		db.getTracksDao().delete(mangaId)
 	}
 
-	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>): Flow<List<TrackingLogItem>> {
-		return db.getTrackLogsDao().observeAll(limit, filterOptions)
+	fun observeTrackingLog(limit: Int, filterOptions: Set<ListFilterOption>, unreadOnly: Boolean = false): Flow<List<TrackingLogItem>> {
+		return db.getTrackLogsDao().observeAll(limit, filterOptions, unreadOnly)
 			.mapItems { it.toTrackingLogItem() }
 			.onStart { gcIfNotCalled() }
 	}
@@ -217,6 +217,11 @@ class TrackingRepository @Inject constructor(
 	suspend fun clearCounters() = db.getTracksDao().clearCounters()
 
 	suspend fun markAsRead(trackLogId: Long) = db.getTrackLogsDao().markAsRead(trackLogId)
+
+	fun observeLastSuccessfulCheck() = db.getTracksDao().observeLastSuccessfulCheck()
+	fun observeLastFailedCheck() = db.getTracksDao().observeLastFailedCheck()
+	suspend fun setLogUnread(id: Long, unread: Boolean) = db.getTrackLogsDao().setUnread(id, unread)
+	suspend fun markAllLogsRead() = db.getTrackLogsDao().markAllAsRead()
 
 	/**
 	 * Deletes a single feed entry and returns it, so the caller can offer to put it back.

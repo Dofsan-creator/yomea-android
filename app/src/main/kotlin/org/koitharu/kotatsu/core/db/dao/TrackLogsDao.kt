@@ -19,11 +19,13 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	fun observeAll(
 		limit: Int,
 		filterOptions: Set<ListFilterOption>,
+		unreadOnly: Boolean = false,
 	): Flow<List<TrackLogWithManga>> = observeAllImpl(
 		MangaQueryBuilder("track_logs", this)
+			.apply { if (unreadOnly) where("unread = 1") }
 			.filters(filterOptions)
 			.limit(limit)
-			.orderBy("created_at DESC")
+			.orderBy("created_at DESC, id DESC")
 			.build(),
 	)
 
@@ -38,6 +40,12 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 
 	@Query("UPDATE track_logs SET unread = 0 WHERE id = :id")
 	abstract suspend fun markAsRead(id: Long)
+
+	@Query("UPDATE track_logs SET unread = :unread WHERE id = :id")
+	abstract suspend fun setUnread(id: Long, unread: Boolean)
+
+	@Query("UPDATE track_logs SET unread = 0 WHERE unread = 1")
+	abstract suspend fun markAllAsRead()
 
 	@Query("SELECT * FROM track_logs WHERE id = :id")
 	abstract suspend fun find(id: Long): TrackLogEntity?

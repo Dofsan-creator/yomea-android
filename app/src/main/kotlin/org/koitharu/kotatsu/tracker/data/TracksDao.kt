@@ -65,6 +65,12 @@ abstract class TracksDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT COUNT(*) FROM tracks WHERE chapters_new > 0")
 	abstract fun observeUpdateMangaCount(): Flow<Int>
 
+	@Query("SELECT MAX(last_check_time) FROM tracks WHERE last_result IN (1, 2)")
+	abstract fun observeLastSuccessfulCheck(): Flow<Long?>
+
+	@Query("SELECT MAX(last_check_time) FROM tracks WHERE last_result = 3")
+	abstract fun observeLastFailedCheck(): Flow<Long?>
+
 	@Query("SELECT IFNULL(chapters_new, 0) FROM tracks WHERE manga_id = :mangaId")
 	abstract fun observeNewChapters(mangaId: Long): Flow<Int>
 
