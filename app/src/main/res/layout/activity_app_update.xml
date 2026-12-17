@@ -5,7 +5,7 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:orientation="vertical">
+	android:orientation="vertical" android:background="@color/yomea_background">
 
 	<TextView
 		android:id="@+id/textView_title"
@@ -18,7 +18,7 @@
 		android:text="@string/app_update_available"
 		android:textAppearance="?textAppearanceHeadline5"
 		app:drawableTint="?colorPrimary"
-		app:drawableTopCompat="@drawable/ic_app_update" />
+		app:drawableTopCompat="@drawable/ic_app_update"  android:fontFamily="serif" android:textSize="28sp" android:textColor="@color/yomea_onSurface"/>
 
 	<com.google.android.material.progressindicator.LinearProgressIndicator
 		android:id="@+id/progressBar"
@@ -55,7 +55,7 @@
 			android:paddingHorizontal="@dimen/screen_padding"
 			android:paddingBottom="@dimen/screen_padding"
 			android:textAppearance="?textAppearanceBodyMedium"
-			tools:text="@tools:sample/lorem/random" />
+			tools:text="@tools:sample/lorem/random"  android:background="@drawable/home_panel" android:layout_marginHorizontal="12dp" android:padding="16dp"/>
 
 	</ScrollView>
 
@@ -75,7 +75,7 @@
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
 				android:layout_gravity="center_vertical|start"
-				android:text="@android:string/cancel" />
+				android:text="@android:string/cancel"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 			<Button
 				android:id="@+id/button_update"
@@ -84,7 +84,7 @@
 				android:layout_height="wrap_content"
 				android:layout_gravity="center_vertical|end"
 				android:enabled="false"
-				android:text="@string/update" />
+				android:text="@string/update"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		</FrameLayout>
 	</com.google.android.material.dockedtoolbar.DockedToolbarLayout>

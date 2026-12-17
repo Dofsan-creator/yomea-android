@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="vertical"
-	android:paddingBottom="?dialogPreferredPadding">
+	android:paddingBottom="?dialogPreferredPadding" android:background="@color/yomea_background">
 
 	<ScrollView
 		android:layout_width="match_parent"
@@ -27,7 +27,7 @@
 				android:layout_marginTop="@dimen/margin_small"
 				android:paddingHorizontal="@dimen/margin_normal"
 				android:textAppearance="?textAppearanceBody2"
-				tools:text="@tools:sample/lorem[15]" />
+				tools:text="@tools:sample/lorem[15]"  android:fontFamily="serif" android:textSize="21sp" android:textColor="@color/yomea_onSurface" android:paddingVertical="8dp"/>
 
 			<org.koitharu.kotatsu.core.ui.widgets.TwoLinesItemView
 				android:id="@+id/option_whole_manga"
@@ -36,12 +36,12 @@
 				android:layout_marginTop="@dimen/margin_small"
 				android:checked="true"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
-				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:minHeight="64dp"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				app:icon="?android:listChoiceIndicatorSingle"
 				app:title="@string/download_option_whole_manga"
-				tools:subtitle="@string/no_chapters" />
+				tools:subtitle="@string/no_chapters"  android:layout_marginHorizontal="12dp" android:background="@drawable/home_panel" android:foreground="?selectableItemBackground"/>
 
 			<org.koitharu.kotatsu.core.ui.widgets.TwoLinesItemView
 				android:id="@+id/option_whole_branch"
@@ -49,14 +49,14 @@
 				android:layout_height="wrap_content"
 				android:button="?expandCollapseIndicator"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
-				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:minHeight="64dp"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
 				tools:subtitle="@string/no_chapters"
 				tools:title="@string/download_option_all_chapters"
-				tools:visibility="visible" />
+				tools:visibility="visible"  android:layout_marginHorizontal="12dp" android:background="@drawable/home_panel" android:foreground="?selectableItemBackground"/>
 
 			<org.koitharu.kotatsu.core.ui.widgets.TwoLinesItemView
 				android:id="@+id/option_first_chapters"
@@ -64,13 +64,13 @@
 				android:layout_height="wrap_content"
 				android:button="?expandCollapseIndicator"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
-				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:minHeight="64dp"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
 				tools:title="@string/download_option_first_n_chapters"
-				tools:visibility="visible" />
+				tools:visibility="visible"  android:layout_marginHorizontal="12dp" android:background="@drawable/home_panel" android:foreground="?selectableItemBackground"/>
 
 			<org.koitharu.kotatsu.core.ui.widgets.TwoLinesItemView
 				android:id="@+id/option_unread_chapters"
@@ -78,13 +78,13 @@
 				android:layout_height="wrap_content"
 				android:button="?expandCollapseIndicator"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
-				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:minHeight="64dp"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
 				android:visibility="gone"
 				app:icon="?android:listChoiceIndicatorSingle"
 				tools:title="@string/download_option_next_unread_n_chapters"
-				tools:visibility="visible" />
+				tools:visibility="visible"  android:layout_marginHorizontal="12dp" android:background="@drawable/home_panel" android:foreground="?selectableItemBackground"/>
 
 			<com.google.android.material.progressindicator.LinearProgressIndicator
 				android:id="@+id/progressBar"
@@ -122,19 +122,19 @@
 				android:id="@+id/textView_more"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:background="@drawable/list_selector"
+				android:background="@drawable/home_panel"
 				android:checked="false"
 				android:drawableEnd="?expandCollapseIndicator"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
 				android:ellipsize="end"
 				android:gravity="center_vertical"
-				android:minHeight="?android:listPreferredItemHeightSmall"
+				android:minHeight="48dp"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
-				android:singleLine="true"
+				android:singleLine="false"
 				android:text="@string/more_options"
 				android:textAppearance="?textAppearanceListItem"
-				android:textColor="?colorOnSurfaceVariant" />
+				android:textColor="?colorOnSurfaceVariant"  android:foreground="?selectableItemBackground" android:layout_marginHorizontal="12dp" android:maxLines="3"/>
 
 			<TextView
 				android:id="@+id/textView_destination"
@@ -215,14 +215,14 @@
 			style="?buttonBarButtonStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@android:string/cancel" />
+			android:text="@android:string/cancel"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<Button
 			android:id="@+id/button_confirm"
 			style="?buttonBarButtonStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@string/save" />
+			android:text="@string/save"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</LinearLayout>
 

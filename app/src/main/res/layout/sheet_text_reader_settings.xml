@@ -5,7 +5,7 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:orientation="vertical">
+	android:orientation="vertical" android:background="@color/yomea_background">
 
 	<org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
 		android:id="@+id/headerBar"
@@ -54,7 +54,7 @@
 				android:layout_marginHorizontal="24dp"
 				android:layout_marginTop="20dp"
 				android:text="@string/theme"
-				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle" />
+				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle"  android:fontFamily="serif" android:textSize="21sp" android:textColor="@color/yomea_onSurface"/>
 
 			<LinearLayout
 				android:id="@+id/row_themes"
@@ -72,7 +72,7 @@
 				android:layout_marginHorizontal="24dp"
 				android:layout_marginTop="20dp"
 				android:text="@string/text_reader_group_text"
-				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle" />
+				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle"  android:fontFamily="serif" android:textSize="21sp" android:textColor="@color/yomea_onSurface"/>
 
 			<com.google.android.material.card.MaterialCardView
 				style="@style/Widget.Kotatsu.TextReader.Group"
@@ -269,7 +269,7 @@
 				android:layout_marginHorizontal="24dp"
 				android:layout_marginTop="20dp"
 				android:text="@string/text_reader_group_layout"
-				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle" />
+				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle"  android:fontFamily="serif" android:textSize="21sp" android:textColor="@color/yomea_onSurface"/>
 
 			<com.google.android.material.card.MaterialCardView
 				style="@style/Widget.Kotatsu.TextReader.Group"
@@ -410,7 +410,7 @@
 				android:layout_marginHorizontal="24dp"
 				android:layout_marginTop="20dp"
 				android:text="@string/text_reader_flow"
-				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle" />
+				android:textAppearance="@style/TextAppearance.Kotatsu.TextReader.GroupTitle"  android:fontFamily="serif" android:textSize="21sp" android:textColor="@color/yomea_onSurface"/>
 
 			<com.google.android.material.card.MaterialCardView
 				style="@style/Widget.Kotatsu.TextReader.Group"

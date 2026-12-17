@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical" android:background="@color/yomea_background">
 
     <org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
         android:id="@+id/headerBar"
@@ -35,7 +35,7 @@
                 android:id="@+id/layout_order"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:title="@string/sort_order">
+                app:title="@string/sort_order" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:layout_marginTop="8dp" android:padding="10dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_order"
@@ -60,8 +60,8 @@
                 android:id="@+id/layout_saved_filters"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/saved_filters">
+                android:layout_marginTop="8dp"
+                app:title="@string/saved_filters" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_saved_filters"
@@ -77,8 +77,8 @@
                 android:id="@+id/layout_locale"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/language">
+                android:layout_marginTop="8dp"
+                app:title="@string/language" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_locale"
@@ -104,8 +104,8 @@
                 android:id="@+id/layout_original_locale"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/original_language">
+                android:layout_marginTop="8dp"
+                app:title="@string/original_language" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_original_locale"
@@ -131,9 +131,9 @@
                 android:id="@+id/layout_genres"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
+                android:layout_marginTop="8dp"
                 app:showMoreButton="true"
-                app:title="@string/genres">
+                app:title="@string/genres" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_genres"
@@ -149,9 +149,9 @@
                 android:id="@+id/layout_genresExclude"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
+                android:layout_marginTop="8dp"
                 app:showMoreButton="true"
-                app:title="@string/genres_exclude">
+                app:title="@string/genres_exclude" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_genresExclude"
@@ -167,9 +167,9 @@
                 android:id="@+id/layout_author"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
+                android:layout_marginTop="8dp"
                 app:showMoreButton="false"
-                app:title="@string/author">
+                app:title="@string/author" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_author"
@@ -185,8 +185,8 @@
                 android:id="@+id/layout_types"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/type">
+                android:layout_marginTop="8dp"
+                app:title="@string/type" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_types"
@@ -202,8 +202,8 @@
                 android:id="@+id/layout_state"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/state">
+                android:layout_marginTop="8dp"
+                app:title="@string/state" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_state"
@@ -219,8 +219,8 @@
                 android:id="@+id/layout_contentRating"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/content_rating">
+                android:layout_marginTop="8dp"
+                app:title="@string/content_rating" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_contentRating"
@@ -236,8 +236,8 @@
                 android:id="@+id/layout_demographics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/demographics">
+                android:layout_marginTop="8dp"
+                app:title="@string/demographics" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <org.koitharu.kotatsu.core.ui.widgets.ChipsView
                     android:id="@+id/chips_demographics"
@@ -253,8 +253,8 @@
                 android:id="@+id/layout_year"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/year">
+                android:layout_marginTop="8dp"
+                app:title="@string/year" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <com.google.android.material.slider.Slider
                     android:id="@+id/slider_year"
@@ -273,8 +273,8 @@
                 android:id="@+id/layout_yearsRange"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
-                app:title="@string/years">
+                android:layout_marginTop="8dp"
+                app:title="@string/years" android:background="@drawable/home_panel" android:layout_marginHorizontal="6dp" android:padding="10dp">
 
                 <com.google.android.material.slider.RangeSlider
                     android:id="@+id/slider_yearsRange"

@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:animateLayoutChanges="true"
-	android:orientation="vertical">
+	android:orientation="vertical" android:background="@color/yomea_background">
 
 	<org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
 		android:id="@+id/headerBar"
@@ -26,14 +26,14 @@
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
 			android:orientation="vertical"
-			android:paddingBottom="@dimen/margin_normal">
+			android:paddingBottom="@dimen/margin_normal" android:background="@drawable/home_panel" android:layout_margin="12dp" android:paddingTop="12dp">
 
 			<TextView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginHorizontal="@dimen/margin_normal"
 				android:text="@string/list_mode"
-				android:textAppearance="?textAppearanceTitleSmall" />
+				android:fontFamily="serif" android:textSize="20sp" android:textColor="@color/yomea_onSurface" />
 
 			<com.google.android.material.button.MaterialButtonToggleGroup
 				android:id="@+id/checkableGroup"
@@ -48,7 +48,7 @@
 
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/button_list"
-					style="@style/Widget.Kotatsu.ToggleButton.Vertical"
+					style="@style/Widget.Yomea.ReaderMode"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_weight="1"
@@ -57,7 +57,7 @@
 
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/button_list_detailed"
-					style="@style/Widget.Kotatsu.ToggleButton.Vertical"
+					style="@style/Widget.Yomea.ReaderMode"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_weight="1"
@@ -66,7 +66,7 @@
 
 				<com.google.android.material.button.MaterialButton
 					android:id="@+id/button_grid"
-					style="@style/Widget.Kotatsu.ToggleButton.Vertical"
+					style="@style/Widget.Yomea.ReaderMode"
 					android:layout_width="0dp"
 					android:layout_height="wrap_content"
 					android:layout_weight="1"
@@ -81,9 +81,9 @@
 				android:layout_height="wrap_content"
 				android:layout_marginHorizontal="@dimen/margin_normal"
 				android:layout_marginTop="@dimen/margin_normal"
-				android:singleLine="true"
+				android:maxLines="3"
 				android:text="@string/grid_size"
-				android:textAppearance="?textAppearanceTitleSmall"
+				android:fontFamily="serif" android:textSize="20sp" android:textColor="@color/yomea_onSurface"
 				android:visibility="gone"
 				tools:visibility="visible" />
 
@@ -106,9 +106,9 @@
 				android:layout_height="wrap_content"
 				android:layout_marginHorizontal="@dimen/margin_normal"
 				android:layout_marginTop="@dimen/margin_normal"
-				android:singleLine="true"
+				android:maxLines="3"
 				android:text="@string/sort_order"
-				android:textAppearance="?textAppearanceTitleSmall"
+				android:fontFamily="serif" android:textSize="20sp" android:textColor="@color/yomea_onSurface"
 				android:visibility="gone"
 				tools:visibility="visible" />
 
@@ -134,13 +134,13 @@
 			<com.google.android.material.materialswitch.MaterialSwitch
 				android:id="@+id/switch_grouping"
 				android:layout_width="match_parent"
-				android:layout_height="?android:listPreferredItemHeightSmall"
+				android:layout_height="wrap_content" android:minHeight="48dp"
 				android:layout_marginTop="@dimen/margin_normal"
 				android:drawablePadding="?android:listPreferredItemPaddingStart"
 				android:ellipsize="end"
 				android:paddingStart="?android:listPreferredItemPaddingStart"
 				android:paddingEnd="?android:listPreferredItemPaddingEnd"
-				android:singleLine="true"
+				android:maxLines="3"
 				android:text="@string/group"
 				android:textAppearance="?attr/textAppearanceListItem"
 				android:textColor="?colorOnSurfaceVariant"

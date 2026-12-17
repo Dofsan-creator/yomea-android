@@ -14,9 +14,9 @@
 		android:layout_toStartOf="@id/button_more"
 		android:gravity="center_vertical|start"
 		android:padding="@dimen/grid_spacing"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?textAppearanceTitleSmall"
-		tools:text="@string/genres" />
+		tools:text="@string/genres"  android:fontFamily="serif" android:textSize="19sp" android:textColor="@color/yomea_onSurface" android:maxLines="3"/>
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/button_more"
@@ -27,7 +27,7 @@
 		android:layout_alignParentEnd="true"
 		android:text="@string/more"
 		android:visibility="invisible"
-		tools:visibility="visible" />
+		tools:visibility="visible"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	<TextView
 		android:id="@+id/textView_value"

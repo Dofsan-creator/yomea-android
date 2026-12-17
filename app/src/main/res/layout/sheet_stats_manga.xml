@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="vertical"
-	android:paddingBottom="@dimen/screen_padding">
+	android:paddingBottom="@dimen/screen_padding" android:background="@color/yomea_background">
 
 	<org.koitharu.kotatsu.core.ui.sheet.AdaptiveSheetHeaderBar
 		android:id="@+id/headerBar"
@@ -39,7 +39,7 @@
 					android:layout_height="wrap_content"
 					android:layout_weight="1"
 					android:textAppearance="?textAppearanceTitleMedium"
-					tools:text="@tools:sample/lorem[4]" />
+					tools:text="@tools:sample/lorem[4]"  android:fontFamily="serif" android:textSize="23sp" android:textColor="@color/yomea_onSurface"/>
 
 				<ImageButton
 					android:id="@+id/button_open"
@@ -59,7 +59,7 @@
 				android:layout_width="match_parent"
 				android:layout_height="240dp"
 				android:layout_marginTop="12dp"
-				android:paddingHorizontal="@dimen/screen_padding" />
+				android:paddingHorizontal="@dimen/screen_padding"  android:background="@drawable/home_panel" android:layout_marginHorizontal="12dp" android:padding="12dp"/>
 
 			<TextView
 				android:id="@+id/textView_start"
@@ -78,7 +78,7 @@
 				android:layout_marginTop="12dp"
 				android:paddingHorizontal="@dimen/screen_padding"
 				android:textAppearance="?textAppearanceBodyMedium"
-				tools:text="Total pages read: 250" />
+				tools:text="Total pages read: 250"  android:background="@drawable/home_panel" android:layout_marginHorizontal="12dp" android:padding="14dp"/>
 
 		</LinearLayout>
 	</ScrollView>
