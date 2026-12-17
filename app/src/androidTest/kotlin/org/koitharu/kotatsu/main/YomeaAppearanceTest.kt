@@ -121,6 +121,19 @@ class YomeaAppearanceTest {
 			for (id in listOf(R.id.discover_sources, R.id.discover_pinned, R.id.discover_language, R.id.discover_genres, R.id.discover_formats, R.id.discover_refresh)) {
 				check(explorer.findViewById<View>(id) != null)
 			}
+			check(explorer.findViewById<View>(R.id.discover_refresh_progress) != null)
+			check(explorer.findViewById<View>(R.id.discover_refresh_status) != null)
+			val options = inflater.inflate(R.layout.sheet_reader_config, null)
+			options.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((640 * density).toInt(), View.MeasureSpec.AT_MOST))
+			options.layout(0, 0, options.measuredWidth, options.measuredHeight)
+			for (id in listOf(R.id.button_save_page, R.id.button_bookmark, R.id.button_standard, R.id.button_reversed,
+				R.id.button_vertical, R.id.button_webtoon, R.id.switch_double_reader, R.id.button_settings)) {
+				val action = options.findViewById<View>(id)
+				check(action != null && action.measuredHeight >= 48 * density - 1 && action.measuredWidth >= 48 * density - 1)
+			}
+			val card = inflater.inflate(R.layout.preference_yomea_card, null)
+			check(card.findViewById<View>(android.R.id.title) != null && card.findViewById<View>(android.R.id.widget_frame) != null)
 			val setup = inflater.inflate(R.layout.sheet_welcome, null)
 			val pages = listOf(R.id.setup_intro, R.id.setup_theme, R.id.setup_languages, R.id.setup_formats, R.id.setup_import)
 			for (id in pages) {

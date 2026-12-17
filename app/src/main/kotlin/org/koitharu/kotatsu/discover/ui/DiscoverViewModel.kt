@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.discover.ui
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -312,10 +313,17 @@ class DiscoverViewModel @Inject constructor(
 
 	@Synchronized
 	private fun invalidateContent(manual: Boolean) {
-		if (_refreshStatus.value.phase == DiscoverRefreshPhase.RUNNING) return
+		val previous = _refreshStatus.value
+		if (manual && previous.phase == DiscoverRefreshPhase.RUNNING) return
 		val generation = refreshes.value + 1
-		if (manual) {
-			_refreshStatus.value = DiscoverRefreshStatus(generation, tab.value, DiscoverRefreshPhase.RUNNING)
+		if (manual || previous.phase == DiscoverRefreshPhase.RUNNING) {
+			val target = if (manual) tab.value else previous.tab
+			_refreshStatus.value = DiscoverRefreshStatus(generation, target, DiscoverRefreshPhase.RUNNING)
+			// A collector may disappear when leaving Explore. Never leave its button disabled forever.
+			viewModelScope.launch {
+				delay(45_000L)
+				_refreshStatus.update { it.finish(generation, target, DiscoverRefreshOutcome.ERROR) }
+			}
 		}
 		repository.invalidate()
 		models.clear()

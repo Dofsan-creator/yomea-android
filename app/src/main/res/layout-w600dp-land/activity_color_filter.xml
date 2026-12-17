@@ -5,14 +5,14 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:orientation="vertical">
+	android:orientation="vertical" android:background="@color/yomea_background">
 
 	<com.google.android.material.appbar.MaterialToolbar
 		android:id="@+id/toolbar"
 		android:layout_width="match_parent"
 		android:layout_height="?attr/actionBarSize"
 		tools:navigationIcon="@drawable/abc_ic_clear_material"
-		tools:title="@string/color_correction">
+		tools:title="@string/color_correction" app:titleTextColor="@color/yomea_onSurface">
 
 		<Button
 			android:id="@+id/button_done"
@@ -20,7 +20,7 @@
 			android:layout_height="wrap_content"
 			android:layout_gravity="end"
 			android:layout_marginEnd="@dimen/toolbar_button_margin"
-			android:text="@string/done" />
+			android:text="@string/done"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<Button
 			android:id="@+id/button_reset"
@@ -29,7 +29,7 @@
 			android:layout_height="wrap_content"
 			android:layout_gravity="end"
 			android:layout_marginHorizontal="@dimen/toolbar_button_margin"
-			android:text="@string/reset" />
+			android:text="@string/reset"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</com.google.android.material.appbar.MaterialToolbar>
 
@@ -126,7 +126,7 @@
 				android:textAppearance="?textAppearanceTitleMedium"
 				app:layout_constraintEnd_toEndOf="parent"
 				app:layout_constraintStart_toEndOf="@id/guideline_vertical"
-				app:layout_constraintTop_toTopOf="parent" />
+				app:layout_constraintTop_toTopOf="parent"  android:minHeight="48dp" android:background="@drawable/home_panel" android:paddingHorizontal="12dp"/>
 
 			<com.google.android.material.materialswitch.MaterialSwitch
 				android:id="@+id/switch_grayscale"
@@ -138,7 +138,7 @@
 				android:textAppearance="?textAppearanceTitleMedium"
 				app:layout_constraintEnd_toEndOf="parent"
 				app:layout_constraintStart_toEndOf="@id/guideline_vertical"
-				app:layout_constraintTop_toBottomOf="@id/switch_invert" />
+				app:layout_constraintTop_toBottomOf="@id/switch_invert"  android:minHeight="48dp" android:background="@drawable/home_panel" android:paddingHorizontal="12dp"/>
 
 			<TextView
 				android:id="@+id/textView_brightness"
@@ -201,7 +201,7 @@
 				android:textAppearance="?textAppearanceTitleMedium"
 				app:layout_constraintEnd_toEndOf="parent"
 				app:layout_constraintStart_toEndOf="@id/guideline_vertical"
-				app:layout_constraintTop_toBottomOf="@id/slider_contrast" />
+				app:layout_constraintTop_toBottomOf="@id/slider_contrast"  android:minHeight="48dp" android:background="@drawable/home_panel" android:paddingHorizontal="12dp"/>
 
 		</androidx.constraintlayout.widget.ConstraintLayout>
 

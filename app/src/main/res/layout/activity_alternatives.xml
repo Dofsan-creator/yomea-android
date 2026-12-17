@@ -4,7 +4,7 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
-	android:layout_height="match_parent">
+	android:layout_height="match_parent" android:background="@color/yomea_background">
 
 	<com.google.android.material.appbar.AppBarLayout
 		android:id="@+id/appbar"
@@ -18,7 +18,7 @@
 			android:layout_height="?attr/actionBarSize"
 			app:subtitleCentered="true"
 			app:titleCentered="true"
-			tools:title="@string/replace_source" />
+			tools:title="@string/replace_source"  app:titleTextColor="@color/yomea_onSurface"/>
 
 		<com.google.android.material.progressindicator.LinearProgressIndicator
 			android:id="@+id/progressSources"

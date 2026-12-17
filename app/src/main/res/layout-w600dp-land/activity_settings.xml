@@ -4,7 +4,7 @@
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
-	android:layout_height="match_parent">
+	android:layout_height="match_parent" android:background="@color/yomea_background">
 
 	<com.google.android.material.appbar.AppBarLayout
 		android:id="@+id/appbar"
@@ -21,7 +21,7 @@
 		<com.google.android.material.appbar.MaterialToolbar
 			android:id="@id/toolbar"
 			android:layout_width="match_parent"
-			android:layout_height="?attr/actionBarSize" />
+			android:layout_height="?attr/actionBarSize"  app:titleTextColor="@color/yomea_onSurface"/>
 
 	</com.google.android.material.appbar.AppBarLayout>
 
@@ -46,12 +46,12 @@
 		android:layout_marginEnd="?listPreferredItemPaddingEnd"
 		android:gravity="center_vertical|start"
 		android:padding="8dp"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?textAppearanceTitleSmall"
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintStart_toEndOf="@id/container_master"
 		app:layout_constraintTop_toTopOf="parent"
-		tools:text="@string/appearance" />
+		tools:text="@string/appearance"  android:fontFamily="serif" android:textSize="24sp" android:maxLines="3" android:textColor="@color/yomea_onSurface"/>
 
 	<androidx.fragment.app.FragmentContainerView
 		android:id="@id/container"

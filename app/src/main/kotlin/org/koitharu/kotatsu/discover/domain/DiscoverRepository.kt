@@ -329,7 +329,7 @@ class DiscoverRepository @Inject constructor(
 		val showPartial = cached == null
 		val partials = Channel<List<Manga>>(Channel.CONFLATED)
 		val latest = java.util.concurrent.atomic.AtomicReference<List<Manga>>(emptyList())
-		val result = coroutineScope {
+		val fetched = runCatchingCancellable { coroutineScope {
 			val job = async {
 				try {
 					withTimeoutOrNull(SECTION_TIMEOUT_MS) {
@@ -345,13 +345,15 @@ class DiscoverRepository @Inject constructor(
 				}
 			}
 			job.await()
-		}
+		} }
+		fetched.exceptionOrNull()?.printStackTraceDebug()
+		val result = fetched.getOrNull()
 		if (!result.isNullOrEmpty()) {
 			cache.put(scopedKey, result)
 			emit(DiscoverSection(catalog.prefer(result.applyReaderFilters()), isFinal = true))
 		} else {
 			val fallback = latest.get().ifEmpty { cached?.manga.orEmpty() }
-			emit(DiscoverSection(catalog.prefer(fallback.applyReaderFilters()), isFinal = true, refreshOutcome = DiscoverRefreshOutcome.NO_NEW_RESULTS))
+			emit(DiscoverSection(catalog.prefer(fallback.applyReaderFilters()), isFinal = true, refreshOutcome = if (result == null) DiscoverRefreshOutcome.ERROR else DiscoverRefreshOutcome.NO_NEW_RESULTS))
 		}
 	}
 
