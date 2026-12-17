@@ -1,6 +1,12 @@
 package org.koitharu.kotatsu.favourites.ui.container
 
 import android.os.Bundle
+import android.widget.EditText
+import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.koitharu.kotatsu.search.domain.ScreenSearchQuery
+import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionScope
+import javax.inject.Inject
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +38,7 @@ import org.koitharu.kotatsu.main.ui.MainActivity
 class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBinding>(),
 	ActionModeListener, RecyclerViewOwner {
 
+	@Inject lateinit var screenSearch: ScreenSearchQuery
 	private val viewModel: FavouritesContainerViewModel by viewModels()
 	private var tabMediator: TabLayoutMediator? = null
 	private val pageCallback = object : ViewPager2.OnPageChangeCallback() {
@@ -61,11 +68,18 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 		).also { it.attach() }
 		binding.pager.registerOnPageChangeCallback(pageCallback)
 		binding.collectionSearch.setOnClickListener {
-			(activity as? MainActivity)?.openCollectionSearch()
+			showCollectionSearch()
 		}
 		binding.collectionOptions.setOnClickListener {
-			(activity as? MainActivity)?.showCollectionOptions(it)
+			val current = findCurrentFragment()
+			if (current is CollectionAllFragment) showAllOptions(it, current)
+			else (activity as? MainActivity)?.showCollectionOptions(it)
 		}
+		screenSearch.query(SearchSuggestionScope.FAVOURITES).observe(viewLifecycleOwner) { query ->
+			binding.collectionClearSearch.isVisible = query.isNotBlank()
+			binding.collectionSearch.contentDescription = if (query.isBlank()) getString(R.string.search_manga) else getString(R.string.yomea_collection_search) + ": " + query
+		}
+		binding.collectionClearSearch.setOnClickListener { screenSearch.clear(SearchSuggestionScope.FAVOURITES) }
 		actionModeDelegate.addListener(this)
 		viewModel.categories.observe(viewLifecycleOwner, pagerAdapter)
 		addMenuProvider(FavouritesContainerMenuProvider(router))
@@ -75,9 +89,46 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 	// Called by the actual child list after it submits new data; never count adapter headers.
 	fun refreshCollectionCount() {
 		val binding = viewBinding ?: return
-		val count = (findCurrentFragment() as? MangaListFragment)?.displayedMangaCount()
-		binding.collectionCount.text = if (count == null) "" else
-			resources.getQuantityString(R.plurals.collection_visible_count, count, count)
+		val current = findCurrentFragment()
+		val count = if (current is CollectionAllFragment) current.totalCount() else (current as? MangaListFragment)?.displayedMangaCount()
+		binding.collectionCount.text = if (count == null) "" else resources.getQuantityString(
+			if (current is CollectionAllFragment) R.plurals.yomea_collection_total else R.plurals.collection_visible_count, count, count)
+	}
+
+	private fun showCollectionSearch() {
+		val context = requireContext()
+		val input = EditText(context).apply {
+			isSingleLine = true
+			hint = getString(R.string.search_manga)
+			setText(screenSearch.query(SearchSuggestionScope.FAVOURITES).value)
+			setSelection(text.length)
+		}
+		val container = android.widget.FrameLayout(context).apply {
+			val padding = (20 * resources.displayMetrics.density).toInt()
+			setPadding(padding, 0, padding, 0)
+			addView(input)
+		}
+		MaterialAlertDialogBuilder(context).setTitle(R.string.yomea_collection_search)
+			.setView(container)
+			.setPositiveButton(R.string.search) { _, _ -> screenSearch.set(SearchSuggestionScope.FAVOURITES, input.text.toString()) }
+			.setNeutralButton(R.string.reset_filter) { _, _ -> screenSearch.clear(SearchSuggestionScope.FAVOURITES) }
+			.setNegativeButton(android.R.string.cancel, null).show()
+	}
+
+	private fun showAllOptions(anchor: View, current: CollectionAllFragment) {
+		val menu = androidx.appcompat.widget.PopupMenu(requireContext(), anchor)
+		menu.menu.add(0, 1, 0, R.string.by_name)
+		menu.menu.add(0, 2, 1, R.string.by_name_reverse)
+		menu.menu.add(0, 3, 2, R.string.yomea_collection_more_options)
+		menu.setOnMenuItemClickListener { item ->
+			when (item.itemId) {
+				1 -> current.sort(false)
+				2 -> current.sort(true)
+				3 -> (activity as? MainActivity)?.showCollectionOptions(anchor)
+			}
+			true
+		}
+		menu.show()
 	}
 
 	override fun onDestroyView() {
@@ -100,6 +151,7 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 			pager.isUserInputEnabled = enabled
 			tabs.setTabsEnabled(enabled)
 			collectionSearch.isEnabled = enabled
+			collectionClearSearch.isEnabled = enabled
 			collectionOptions.isEnabled = enabled
 		}
 	}

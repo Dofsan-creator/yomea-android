@@ -4,7 +4,6 @@ import dagger.assisted.Assisted
 import org.koitharu.kotatsu.core.model.BOOK_CONTENT_TYPE
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.MangaListQuickFilter
@@ -14,12 +13,9 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 	@Assisted private val categoryId: Long,
 	private val settings: AppSettings,
 	private val repository: FavouritesRepository,
-	networkState: NetworkState,
 ) : MangaListQuickFilter(settings) {
 
-	init {
-		setFilterOption(ListFilterOption.Downloaded, !networkState.value)
-	}
+	// Offline status does not silently turn Favorites into Downloaded; the chip remains explicit.
 
 	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = buildList {
 		add(ListFilterOption.Downloaded)

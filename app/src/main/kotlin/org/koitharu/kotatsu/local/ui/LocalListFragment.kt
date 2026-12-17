@@ -12,6 +12,12 @@ import androidx.appcompat.view.ActionMode
 import androidx.core.net.toFile
 import androidx.core.net.toUri
 import androidx.fragment.app.viewModels
+import org.koitharu.kotatsu.core.util.ext.observe
+import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
+import org.koitharu.kotatsu.search.domain.ScreenSearchQuery
+import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionScope
+import javax.inject.Inject
+import dagger.hilt.android.AndroidEntryPoint
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import org.koitharu.kotatsu.R
@@ -31,8 +37,10 @@ import org.koitharu.kotatsu.search.ui.MangaListActivity
 import org.koitharu.kotatsu.remotelist.ui.RemoteListFragment
 import org.koitharu.kotatsu.settings.storage.RequestStorageManagerPermissionContract
 
+@AndroidEntryPoint
 class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
 
+	@Inject lateinit var screenSearch: ScreenSearchQuery
 	private val permissionRequestLauncher = registerForActivityResult(
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 			RequestStorageManagerPermissionContract()
@@ -69,6 +77,11 @@ class LocalListFragment : MangaListFragment(), FilterCoordinator.Owner {
             },
         )
 		viewModel.onMangaRemoved.observeEvent(viewLifecycleOwner) { onItemRemoved() }
+		if (parentFragment is FavouritesContainerFragment) {
+			screenSearch.query(SearchSuggestionScope.FAVOURITES).observe(viewLifecycleOwner) { query ->
+				filterCoordinator.setQuery(query)
+			}
+		}
 	}
 
 	override fun onEmptyActionClick() {

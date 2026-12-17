@@ -54,6 +54,10 @@
 			app:srcCompat="@drawable/amethyst_browse"
 			app:tint="@color/yomea_onSurfaceVariant" />
 
+		<androidx.appcompat.widget.AppCompatImageButton android:id="@+id/collection_clear_search"
+			android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless"
+			android:padding="14dp" android:contentDescription="@string/reset_filter"
+			app:srcCompat="@drawable/ic_text_close" app:tint="@color/yomea_onSurfaceVariant" android:visibility="gone" />
 		<androidx.appcompat.widget.AppCompatImageButton
 			android:id="@+id/collection_options"
 			android:layout_width="48dp"
