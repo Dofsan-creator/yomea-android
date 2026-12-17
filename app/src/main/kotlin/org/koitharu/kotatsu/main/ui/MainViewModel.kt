@@ -62,11 +62,11 @@ class MainViewModel @Inject constructor(
 		.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
 	// Limit the Room query itself. Opening Home must not scan the full reading history.
-	val homeShelf = combine(historyRepository.observeAll(9), resumePreview, visibility) { recent, current, _ ->
+	val homeShelf = combine(historyRepository.observeAll(6), resumePreview, visibility) { recent, current, _ ->
 		recent.asSequence()
 			.filter { it.id != current?.manga?.id && mayShow(it) }
 			.distinctBy { it.id }
-			.take(8)
+			.take(5)
 			.toList()
 	}.distinctUntilChanged().flowOn(Dispatchers.Default).withErrorHandling()
 

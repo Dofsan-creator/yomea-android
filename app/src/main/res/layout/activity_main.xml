@@ -74,55 +74,7 @@
 			<TextView android:id="@+id/amethyst_caption" android:layout_width="match_parent" android:layout_height="wrap_content"
 				android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:text="@string/amethyst_caption_home"
 				android:textSize="14sp" android:textColor="@color/yomea_onSurfaceVariant" />
-			<LinearLayout android:id="@+id/amethyst_scene" android:orientation="vertical"
-				android:layout_width="match_parent" android:layout_height="wrap_content">
-			<com.google.android.material.button.MaterialButton android:id="@+id/amethyst_empty"
-				android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
-				android:text="@string/amethyst_import" android:visibility="gone" />
-			<com.google.android.material.card.MaterialCardView
-				android:id="@+id/yomea_card" android:layout_width="match_parent" android:layout_height="wrap_content"
-				android:visibility="gone" app:cardCornerRadius="28dp" app:cardElevation="0dp"
-				app:cardBackgroundColor="#302055" app:strokeColor="#45FFFFFF" app:strokeWidth="1dp">
-				<androidx.constraintlayout.widget.ConstraintLayout
-					android:layout_width="match_parent" android:layout_height="wrap_content">
-					<FrameLayout android:id="@+id/yomea_book_frame" android:layout_width="match_parent" android:layout_height="0dp"
-						app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent">
-					<org.koitharu.kotatsu.image.ui.CoverImageView
-						android:id="@+id/yomea_current_cover" android:layout_width="match_parent"
-						android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no" />
-					<View android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/amethyst_scrim" />
-				</FrameLayout>
-				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-					app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"
-					android:minHeight="276dp" android:clipToPadding="false" android:gravity="bottom" android:paddingStart="22dp" android:paddingEnd="84dp"
-					android:paddingTop="42dp" android:paddingBottom="18dp" android:orientation="vertical">
-						<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-							android:text="@string/yomea_reading" android:textSize="10sp" android:textColor="#DCD5FF"
-							android:letterSpacing="0.16" android:fontFamily="sans-serif-medium" android:gravity="center_vertical"
-							android:textAllCaps="true" />
-						<TextView android:id="@+id/yomea_current_book" android:maxLines="2" android:ellipsize="end"
-							android:layout_width="match_parent" android:layout_height="wrap_content"
-							android:layout_marginTop="7dp" android:textSize="27sp" android:fontFamily="serif" android:letterSpacing="-0.03"
-							android:includeFontPadding="false" android:textStyle="bold" android:textColor="#FFFFFF" />
-						<TextView android:id="@+id/yomea_position" android:layout_width="match_parent"
-							android:layout_height="wrap_content" android:layout_marginTop="5dp"
-							android:textColor="#E8E2FF" android:textSize="12sp" />
-						<com.google.android.material.progressindicator.LinearProgressIndicator
-							android:id="@+id/yomea_read_progress" android:layout_width="match_parent" android:layout_height="wrap_content"
-							android:layout_marginTop="8dp" android:max="100" app:trackThickness="3dp" app:trackCornerRadius="2dp"
-							app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp"
-							app:indicatorColor="#C0A8FF" app:trackColor="#44FFFFFF" />
-						<com.google.android.material.button.MaterialButton
-							android:id="@+id/yomea_resume" android:layout_width="wrap_content" android:layout_height="wrap_content"
-							android:minHeight="48dp" android:minWidth="0dp" android:layout_marginTop="17dp"
-							android:paddingStart="15dp" android:paddingEnd="17dp" android:textSize="13sp"
-							android:text="@string/yomea_resume_short" android:textColor="#FFFFFF"
-							app:backgroundTint="@color/amethyst_action" app:cornerRadius="14dp"
-							app:icon="@drawable/ic_play" app:iconTint="#FFFFFF" app:iconSize="18dp" app:iconPadding="5dp" />
-					</LinearLayout>
-				</androidx.constraintlayout.widget.ConstraintLayout>
-			</com.google.android.material.card.MaterialCardView>
-			</LinearLayout>
+
 		</LinearLayout>
 
 		<com.google.android.material.search.SearchBar

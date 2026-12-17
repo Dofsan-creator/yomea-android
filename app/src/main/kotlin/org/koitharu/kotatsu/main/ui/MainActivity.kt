@@ -177,12 +177,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityMainBinding.inflate(layoutInflater))
 		setSupportActionBar(viewBinding.searchBar)
-		findViewById<View>(R.id.yomea_resume)?.apply {
-			isEnabled = viewModel.isResumeEnabled.value
-		}
 		findViewById<View>(R.id.yomea_downloads)?.setOnClickListener { router.openDownloads() }
 		findViewById<View>(R.id.yomea_settings)?.setOnClickListener { AmethystSheet.open(this, true) }
-		findViewById<View>(R.id.amethyst_empty)?.setOnClickListener { chooseBackup() }
 		// What the floating bar covers reaches the lists as part of the bottom inset. See updateContainerBottomMargin
 		ViewCompat.setOnApplyWindowInsetsListener(viewBinding.container) { _, insets -> insets.withFloatingNavCover() }
 
@@ -229,32 +225,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.container, null))
 		viewModel.isLoading.observe(this, this::onLoadingStateChanged)
 		viewModel.isResumeEnabled.observe(this, this::onResumeEnabledChanged)
-		findViewById<android.widget.TextView>(R.id.yomea_current_book)?.let { title ->
-			val bar = requireNotNull(findViewById<android.widget.ProgressBar>(R.id.yomea_read_progress))
-			val cover = requireNotNull(findViewById<org.koitharu.kotatsu.image.ui.CoverImageView>(R.id.yomea_current_cover))
-			val card = requireNotNull(findViewById<View>(R.id.yomea_card))
-			val frame = requireNotNull(findViewById<View>(R.id.yomea_book_frame))
-			val position = requireNotNull(findViewById<android.widget.TextView>(R.id.yomea_position))
-			viewModel.resumePreview.observe(this) { item ->
-				card.isVisible = item != null
-				card.setOnClickListener { item?.let { router.openDetails(it.manga) } }
-				findViewById<View>(R.id.yomea_resume)?.setOnClickListener { item?.let { router.openReader(it.manga) } }
-				findViewById<View>(R.id.amethyst_empty)?.isVisible = item == null
-				adjustFabVisibility()
-				title.text = item?.manga?.title ?: getString(R.string.yomea_resume_title)
-				val url = item?.manga?.coverUrl
-				frame.isVisible = !url.isNullOrBlank()
-				if (cover.tag != url) {
-					cover.tag = url
-					cover.setImageAsync(url, item?.manga)
-				}
-				val fraction = item?.history?.percent?.takeIf { it.isFinite() && it >= 0f }
-				bar.isVisible = fraction != null
-				bar.progress = ((fraction ?: 0f).coerceAtMost(1f) * 100).toInt()
-				position.isVisible = fraction != null
-				position.text = getString(R.string.yomea_position, (item?.history?.page ?: 0) + 1, bar.progress)
-			}
-		}
 		viewModel.feedCounter.observe(this, ::onFeedCounterChanged)
 		viewModel.appUpdate.observe(this, MenuInvalidator(this))
 		viewModel.appUpdate.observe(this) { version ->
@@ -323,7 +293,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private fun bindEditorialHeader(fragment: Fragment?, searching: Boolean) {
 		val header = findViewById<View>(R.id.yomea_home_header) ?: return
 		val labels = when (fragment) {
-			is YomeaHomeFragment, is HistoryListFragment -> Triple(R.string.amethyst_eyebrow, R.string.amethyst_intro, R.string.amethyst_caption_home)
+			is HistoryListFragment -> Triple(R.string.amethyst_eyebrow, R.string.history, R.string.yomea_history_caption)
 			is DiscoverFragment -> Triple(R.string.amethyst_tag_explore, R.string.amethyst_title_explore, R.string.amethyst_caption_explore)
 			is FavouritesContainerFragment -> Triple(R.string.amethyst_tag_collection, R.string.amethyst_title_collection, R.string.amethyst_caption_collection)
 			is FeedFragment -> Triple(R.string.amethyst_tag_feed, R.string.amethyst_title_feed, R.string.amethyst_caption_feed)
@@ -332,7 +302,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		}
 		header.isVisible = !searching && labels != null
 		if (labels == null || searching) return
-		header.findViewById<View>(R.id.amethyst_scene).isVisible = fragment is YomeaHomeFragment || fragment is HistoryListFragment
 		header.findViewById<android.widget.TextView>(R.id.amethyst_tag).setText(labels.first)
 		header.findViewById<android.widget.TextView>(R.id.amethyst_title).apply {
 			setText(labels.second)
@@ -345,6 +314,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		bindEditorialHeader(fragment, viewBinding.searchView.isShowing)
 		adjustFabVisibility(topFragment = fragment)
 		adjustAppbar(topFragment = fragment)
+		viewBinding.layoutSearch?.isVisible = fragment !is YomeaHomeFragment
 		viewBinding.searchBar.isVisible = fragment !is YomeaHomeFragment && fragment !is FavouritesContainerFragment
 		// The search bar is shared by every section, so tell it which one it now belongs to: on History
 		// and Favourites it narrows to that screen instead of suggesting across the whole library.
@@ -499,7 +469,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	}
 
 	private fun onResumeEnabledChanged(isEnabled: Boolean) {
-		findViewById<View>(R.id.yomea_resume)?.isEnabled = isEnabled
 		adjustFabVisibility(isResumeEnabled = isEnabled)
 	}
 
@@ -539,7 +508,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		topFragment: Fragment? = navigationDelegate.primaryFragment,
 		isSearchOpened: Boolean = viewBinding.searchView.isShowing,
 	) {
-		navigationDelegate.navRailHeader?.railFab?.isVisible = isResumeEnabled
+		navigationDelegate.navRailHeader?.railFab?.isVisible = isResumeEnabled && topFragment !is YomeaHomeFragment
 		val shouldShowResume = isResumeEnabled &&
 			!actionModeDelegate.isActionModeStarted &&
 			!isSearchOpened &&
@@ -555,6 +524,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			if (fab.isVisible) {
 				fab.hide()
 			}
+		}
+	}
+
+	internal fun openHomeDestination(itemId: Int) {
+		val nav = bottomNav ?: viewBinding.navRail
+		if (nav?.menu?.findItem(itemId)?.isVisible == true) {
+			nav.selectedItemId = itemId
 		}
 	}
 

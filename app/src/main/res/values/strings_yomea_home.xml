@@ -1,0 +1,13 @@
+<resources>
+    <string name="yomea_history_caption">Return to the stories you have read.</string>
+    <string name="yomea_home_eyebrow">YOUR SPACE · AMETHYST</string>
+    <string name="yomea_home_resume_pill">Continue reading</string>
+    <string name="yomea_home_position">Page %1$d · %2$d%% read</string>
+    <string name="yomea_home_page">Page %1$d</string>
+    <string name="yomea_home_empty_title">Your next story awaits.</string>
+    <string name="yomea_home_empty_copy">Explore the sources or restore a library to start your reading journey.</string>
+    <string name="yomea_home_shelf_caption">Your recent reads, excluding the story above.</string>
+    <string name="yomea_home_publications">NEW RELEASES</string>
+    <string name="yomea_home_rhythm_action">Your reading activity</string>
+    <string name="yomea_home_explore_title">A new escape</string>
+</resources>

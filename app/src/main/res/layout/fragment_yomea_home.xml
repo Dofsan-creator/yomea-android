@@ -1,88 +1,112 @@
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/home_scroll"
-	android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false">
-	<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-		<LinearLayout android:id="@+id/home_shelf_group" android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:orientation="vertical" android:visibility="gone">
-		<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:gravity="center_vertical" android:paddingHorizontal="16dp" android:layout_marginTop="10dp">
-			<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-				android:text="@string/home_shelf" android:textColor="@color/yomea_onSurface"
-				android:textSize="20sp" android:letterSpacing="-0.035" android:textStyle="bold" />
-			<com.google.android.material.button.MaterialButton android:id="@+id/home_all"
-				style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:maxWidth="135dp"
-				android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/amethyst_all"
-				android:textColor="@color/yomea_primary" />
-		</LinearLayout>
-			<HorizontalScrollView android:id="@+id/home_strip" android:layout_width="match_parent" android:layout_height="wrap_content"
-				android:paddingHorizontal="16dp" android:clipToPadding="false" android:scrollbars="none">
-				<LinearLayout android:id="@+id/home_books" android:layout_width="wrap_content" android:layout_height="wrap_content"
-					android:orientation="horizontal" />
-			</HorizontalScrollView>
-		</LinearLayout>
-		<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:gravity="center_vertical" android:paddingHorizontal="16dp" android:layout_marginTop="10dp">
-			<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-				android:text="@string/home_feed" android:textColor="@color/yomea_onSurface"
-				android:textSize="20sp" android:letterSpacing="-0.035" android:textStyle="bold" />
-			<com.google.android.material.button.MaterialButton android:id="@+id/home_journal"
-				style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:maxWidth="135dp"
-				android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/history"
-				android:textColor="@color/yomea_primary" />
-		</LinearLayout>
-		<LinearLayout android:id="@+id/home_releases" android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:minHeight="76dp" android:layout_marginHorizontal="16dp" android:layout_marginBottom="10dp"
-			android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/home_panel"
-			android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/amethyst_updates" app:tint="@color/yomea_primary" />
-			<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1"
-				android:layout_marginHorizontal="14dp" android:layout_height="wrap_content">
-				<TextView android:id="@+id/home_releases_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-					android:text="@string/home_none" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
-				<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
-					android:text="@string/home_updates" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
-			</LinearLayout>
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
-		</LinearLayout>
-		<LinearLayout android:id="@+id/home_rhythm" android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:minHeight="76dp" android:layout_marginHorizontal="16dp" android:layout_marginBottom="10dp"
-			android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/home_panel"
-			android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/ic_chart" app:tint="@color/yomea_primary" />
-			<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1"
-				android:layout_marginHorizontal="14dp" android:layout_height="wrap_content">
-				<TextView android:id="@+id/home_rhythm_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-					android:text="@string/home_rhythm" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
-				<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
-					android:text="@string/home_stats" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
-			</LinearLayout>
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
-		</LinearLayout>
-		<LinearLayout android:id="@+id/home_discover" android:layout_width="match_parent" android:layout_height="wrap_content"
-			android:minHeight="76dp" android:layout_marginHorizontal="16dp" android:layout_marginBottom="10dp"
-			android:padding="16dp" android:gravity="center_vertical" android:background="@drawable/home_panel"
-			android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/amethyst_browse" app:tint="@color/yomea_primary" />
-			<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1"
-				android:layout_marginHorizontal="14dp" android:layout_height="wrap_content">
-				<TextView android:id="@+id/home_discover_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-					android:text="@string/home_browse" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
-				<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
-					android:text="@string/home_browse_hint" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
-			</LinearLayout>
-			<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp"
-				android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
-		</LinearLayout>
-		<com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/home_private"
-			android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-			android:layout_marginHorizontal="20dp" android:text="@string/incognito_mode" />
-		<com.google.android.material.button.MaterialButton android:id="@+id/home_upgrade"
-			android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
-			android:layout_marginHorizontal="16dp" android:visibility="gone" android:text="@string/app_update_available" />
-	</LinearLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/home_scroll" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipToPadding="false" android:fillViewport="true" android:scrollbars="none" android:background="@color/yomea_background">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingHorizontal="22dp" android:paddingTop="6dp" android:paddingBottom="22dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="10dp">
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/yomea_wordmark"
+        android:textColor="@color/yomea_onSurface" android:drawableStart="@drawable/yomea_glyph" android:drawablePadding="1dp"
+        android:gravity="center_vertical" android:textSize="25sp" android:letterSpacing="-0.06" android:textStyle="bold"/>
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/home_downloads" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@drawable/amethyst_round" android:foreground="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
+        android:contentDescription="@string/downloads" app:srcCompat="@drawable/ic_download" app:tint="@color/yomea_onSurface"/>
+    <Space android:layout_width="10dp" android:layout_height="1dp"/>
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/home_profile" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@drawable/amethyst_round" android:foreground="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
+        android:contentDescription="@string/amethyst_profile" app:srcCompat="@drawable/amethyst_profile" app:tint="@color/yomea_onSurface"/>
+</LinearLayout>
+<View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/yomea_rim" android:layout_marginBottom="20dp"/>
+<TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_eyebrow" android:textSize="11sp" android:textColor="@color/yomea_primary" android:letterSpacing="0.12" android:textStyle="bold"/>
+<TextView android:id="@+id/home_heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/amethyst_intro" android:textSize="32sp" android:textColor="@color/yomea_onSurface" android:layout_marginTop="6dp" android:textStyle="bold" android:letterSpacing="-0.045"/>
+<TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/amethyst_caption_home" android:textSize="15sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="8dp"/>
+<FrameLayout android:id="@+id/home_loading" android:layout_width="match_parent" android:layout_height="100dp">
+    <ProgressBar android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center"/>
+</FrameLayout>
+<com.google.android.material.card.MaterialCardView android:id="@+id/yomea_card"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:visibility="gone"
+    android:clickable="true" android:focusable="true" app:cardCornerRadius="26dp" app:cardElevation="0dp" app:cardBackgroundColor="#191027" app:strokeColor="#45FFFFFF" app:strokeWidth="1dp">
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <androidx.constraintlayout.widget.Guideline android:id="@+id/home_hero_start" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" app:layout_constraintGuide_percent="0.25"/>
+        <org.koitharu.kotatsu.image.ui.CoverImageView android:id="@+id/yomea_current_cover" android:layout_width="0dp" android:layout_height="0dp"
+            android:scaleType="centerCrop" android:importantForAccessibility="no"
+            app:layout_constraintStart_toEndOf="@id/home_hero_start" app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"/>
+        <View android:layout_width="0dp" android:layout_height="0dp" android:background="@drawable/home_hero_gradient"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"/>
+        <View android:layout_width="0dp" android:layout_height="0dp" android:background="@drawable/home_hero_bottom"
+            app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="315dp"
+            android:gravity="bottom" android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="22dp" android:paddingTop="44dp" android:paddingBottom="24dp"
+            app:layout_constraintWidth_percent="0.83" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:paddingVertical="6dp"
+                android:background="@drawable/home_hero_pill" android:text="@string/yomea_home_resume_pill" android:textColor="#E2D2FF" android:textSize="11sp"/>
+            <TextView android:id="@+id/yomea_current_book" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="13dp"
+                android:textSize="30sp" android:fontFamily="serif" android:letterSpacing="-0.035" android:includeFontPadding="false"
+                android:textColor="#FFFFFF" android:maxLines="3" android:ellipsize="end"/>
+            <TextView android:id="@+id/yomea_position" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:textColor="#E8E2FF" android:textSize="13sp"/>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/yomea_read_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="13dp" android:max="100"
+                app:trackThickness="4dp" app:trackCornerRadius="2dp" app:trackStopIndicatorSize="0dp" app:indicatorTrackGapSize="0dp" app:indicatorColor="#BDA4FF" app:trackColor="#44FFFFFF"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/yomea_resume" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:minWidth="0dp" android:layout_marginTop="16dp" android:text="@string/yomea_resume_short" android:textAllCaps="false" android:textColor="#FFFFFF"
+                app:backgroundTint="@color/amethyst_action" app:cornerRadius="14dp" app:icon="@drawable/ic_play" app:iconTint="#FFFFFF" app:iconSize="18dp"/>
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</com.google.android.material.card.MaterialCardView>
+<LinearLayout android:id="@+id/home_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:visibility="gone" android:orientation="vertical" android:padding="22dp" android:background="@drawable/home_panel">
+    <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/yomea_glyph" android:importantForAccessibility="no"/>
+    <TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_empty_title" android:textSize="25sp" android:textColor="@color/yomea_onSurface" android:fontFamily="serif" android:layout_marginTop="14dp"/>
+    <TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_empty_copy" android:textSize="14sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="10dp"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/home_empty_browse" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="@string/amethyst_browse" android:textAllCaps="false" android:textColor="#FFFFFF" app:cornerRadius="14dp" app:backgroundTint="@color/amethyst_action"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/home_empty_import" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/amethyst_import" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/home_shelf_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="24dp">
+<TextView android:id="@+id/home_shelf_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/home_shelf" android:textColor="@color/yomea_onSurface" android:textSize="22sp" android:letterSpacing="-0.035" android:textStyle="bold"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/home_all" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:maxWidth="135dp" android:text="@string/amethyst_all" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+</LinearLayout>
+    <TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_shelf_caption" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginBottom="14dp"/>
+    <LinearLayout android:id="@+id/home_books" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="24dp">
+<TextView android:id="@+id/home_feed_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/home_feed" android:textColor="@color/yomea_onSurface" android:textSize="22sp" android:letterSpacing="-0.035" android:textStyle="bold"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/home_journal" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:maxWidth="135dp" android:text="@string/history" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="10dp">
+<FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+<View android:layout_width="1dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:background="@color/yomea_rim"/>
+<View android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|center_horizontal" android:layout_marginTop="6dp" android:background="@drawable/home_timeline_dot"/>
+</FrameLayout>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="6dp">
+<TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_publications" android:textSize="11sp" android:textColor="@color/yomea_primary" android:letterSpacing="0.10" android:textStyle="bold" android:layout_marginBottom="8dp"/>
+<LinearLayout android:id="@+id/home_releases" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="76dp" android:padding="14dp" android:gravity="center_vertical" android:background="@drawable/home_panel" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:background="@drawable/amethyst_round" android:importantForAccessibility="no" app:srcCompat="@drawable/amethyst_updates" app:tint="@color/yomea_primary"/>
+<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:layout_height="wrap_content"><TextView android:id="@+id/home_releases_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_none" android:textSize="16sp" android:textColor="@color/yomea_onSurface" android:textStyle="bold"/><TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_updates" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="4dp"/></LinearLayout>
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
+</LinearLayout>
+</LinearLayout></LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="10dp">
+<FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+
+<View android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|center_horizontal" android:layout_marginTop="6dp" android:background="@drawable/home_timeline_dot"/>
+</FrameLayout>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="6dp">
+<TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_rhythm" android:textSize="11sp" android:textColor="@color/yomea_primary" android:letterSpacing="0.10" android:textStyle="bold" android:layout_marginBottom="8dp"/>
+<LinearLayout android:id="@+id/home_rhythm" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="76dp" android:padding="14dp" android:gravity="center_vertical" android:background="@drawable/home_panel" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:background="@drawable/amethyst_round" android:importantForAccessibility="no" app:srcCompat="@drawable/ic_chart" app:tint="@color/yomea_primary"/>
+<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:layout_height="wrap_content"><TextView android:id="@+id/home_rhythm_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_rhythm_action" android:textSize="16sp" android:textColor="@color/yomea_onSurface" android:textStyle="bold"/><TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_stats" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="4dp"/></LinearLayout>
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
+</LinearLayout>
+</LinearLayout></LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="vertical">
+<TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_explore_title" android:textSize="20sp" android:textColor="@color/yomea_onSurface" android:textStyle="bold" android:layout_marginBottom="12dp"/>
+<LinearLayout android:id="@+id/home_discover" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="76dp" android:padding="14dp" android:gravity="center_vertical" android:background="@drawable/home_panel" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="40dp" android:layout_height="40dp" android:padding="9dp" android:background="@drawable/amethyst_round" android:importantForAccessibility="no" app:srcCompat="@drawable/amethyst_browse" app:tint="@color/yomea_primary"/>
+<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:layout_height="wrap_content"><TextView android:id="@+id/home_discover_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_browse" android:textSize="16sp" android:textColor="@color/yomea_onSurface" android:textStyle="bold"/><TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_browse_hint" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginTop="4dp"/></LinearLayout>
+<androidx.appcompat.widget.AppCompatImageView android:layout_width="18dp" android:layout_height="18dp" android:importantForAccessibility="no" app:srcCompat="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant"/>
+</LinearLayout>
+</LinearLayout>
+<com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/home_private" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="12dp" android:text="@string/incognito_mode"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/home_upgrade" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:visibility="gone" android:text="@string/app_update_available"/>
+</LinearLayout>
 </androidx.core.widget.NestedScrollView>
