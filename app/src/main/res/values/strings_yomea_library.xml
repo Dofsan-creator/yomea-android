@@ -4,4 +4,19 @@
     <string name="yomea_collection_search">Search your collection</string>
     <string name="yomea_collection_more_options">More options</string>
     <plurals name="yomea_collection_total"><item quantity="one">%d work</item><item quantity="other">%d works</item></plurals>
+    <string name="yomea_index_eyebrow">YOUR READING SPACE</string>
+    <string name="yomea_profile_eyebrow">DOFSAN STUDIO</string>
+    <string name="yomea_index_intro">Six shortcuts to your reading tools.</string>
+    <string name="yomea_index_history_hint">Return to your reading journal</string>
+    <string name="yomea_index_sources_hint">Manage sources and languages</string>
+    <string name="yomea_index_stats_hint">See your reading rhythm</string>
+    <string name="yomea_index_settings_hint">Make Yomea your own</string>
+    <string name="yomea_index_import_hint">Restore your library backup</string>
+    <string name="yomea_index_backup_hint">Keep a copy of your data</string>
+    <string name="yomea_profile_reader">Yomea reader</string>
+    <string name="yomea_profile_private">Stored on this device</string>
+    <string name="yomea_profile_library">Reading library</string>
+    <string name="yomea_profile_data">Tools and data</string>
+    <string name="yomea_profile_download_hint">Manage your download queue</string>
+    <string name="yomea_profile_bookmark_hint">Find your saved pages</string>
 </resources>
