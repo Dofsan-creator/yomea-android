@@ -19,4 +19,7 @@
     <string name="yomea_profile_data">Tools and data</string>
     <string name="yomea_profile_download_hint">Manage your download queue</string>
     <string name="yomea_profile_bookmark_hint">Find your saved pages</string>
+    <string name="yomea_history_journal">Reading journal</string>
+    <string name="yomea_history_position">Page %1$d · %2$s%% read</string>
+    <string name="yomea_history_page">Page %1$d</string>
 </resources>

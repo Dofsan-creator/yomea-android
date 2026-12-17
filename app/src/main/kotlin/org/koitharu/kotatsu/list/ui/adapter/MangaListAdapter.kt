@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.list.ui.adapter
 
 import org.koitharu.kotatsu.core.ui.BaseListAdapter
+import org.koitharu.kotatsu.history.ui.historyRowAD
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.size.ItemSizeResolver
 
@@ -8,11 +9,12 @@ open class MangaListAdapter(
 	listener: MangaListListener,
 	sizeResolver: ItemSizeResolver,
 	editorialCollection: Boolean = false,
+	editorialHistory: Boolean = false,
 ) : BaseListAdapter<ListModel>() {
 
 	init {
-		addDelegate(ListItemType.MANGA_LIST, mangaListItemAD(listener))
-		addDelegate(ListItemType.MANGA_LIST_DETAILED, mangaListDetailedItemAD(listener))
+		addDelegate(ListItemType.MANGA_LIST, if (editorialHistory) historyRowAD(listener, true) else mangaListItemAD(listener))
+		addDelegate(ListItemType.MANGA_LIST_DETAILED, if (editorialHistory) historyRowAD(listener, false) else mangaListDetailedItemAD(listener))
 		addDelegate(ListItemType.MANGA_GRID, if (editorialCollection) collectionGridItemAD(sizeResolver, listener) else mangaGridItemAD(sizeResolver, listener))
 		addDelegate(ListItemType.FOOTER_LOADING, loadingFooterAD())
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())

@@ -9,7 +9,7 @@ import org.koitharu.kotatsu.list.ui.size.ItemSizeResolver
 class HistoryListAdapter(
 	listener: MangaListListener,
 	sizeResolver: ItemSizeResolver,
-) : MangaListAdapter(listener, sizeResolver), FastScroller.SectionIndexer {
+) : MangaListAdapter(listener, sizeResolver, editorialCollection = true, editorialHistory = true), FastScroller.SectionIndexer {
 
 	override fun getSectionText(context: Context, position: Int): CharSequence? {
 		return findHeader(position)?.getText(context)

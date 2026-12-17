@@ -1,6 +1,10 @@
 package org.koitharu.kotatsu.history.ui
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
+import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
+import org.koitharu.kotatsu.list.ui.model.MangaDetailedListModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +60,7 @@ private const val GENRES_PICKER_LIMIT = 200
 @HiltViewModel
 class HistoryListViewModel @Inject constructor(
 	private val repository: HistoryRepository,
+	@ApplicationContext private val context: Context,
 	settings: AppSettings,
 	private val mangaListMapper: MangaListMapper,
 	private val markAsReadUseCase: MarkAsReadUseCase,
@@ -216,7 +221,15 @@ class HistoryListViewModel @Inject constructor(
 					prevHeader = header
 				}
 			}
-			result += mangaListMapper.toListModel(manga, mode)
+			val position = if (ReadingProgress.isValid(history.percent)) {
+				context.getString(R.string.yomea_history_position, (history.page + 1).coerceAtLeast(1),
+					ReadingProgress.percentToString(history.percent))
+			} else context.getString(R.string.yomea_history_page, (history.page + 1).coerceAtLeast(1))
+			result += when (val model = mangaListMapper.toListModel(manga, mode)) {
+				is MangaCompactListModel -> model.copy(subtitle = position)
+				is MangaDetailedListModel -> model.copy(subtitle = position)
+				else -> model
+			}
 		}
 		if (filters.isNotEmpty() && isEmpty) {
 			result += getEmptyState(hasFilters = true)

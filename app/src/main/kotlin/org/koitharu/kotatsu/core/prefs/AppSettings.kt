@@ -141,7 +141,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = !prefs.getBoolean(KEY_COLLAPSE_DESCRIPTION, true)
 
 	var historyListMode: ListMode
-		get() = prefs.getEnumValue(KEY_LIST_MODE_HISTORY, listMode)
+		get() = prefs.getEnumValue(KEY_LIST_MODE_HISTORY, ListMode.DETAILED_LIST)
 		set(value) = prefs.edit { putEnumValue(KEY_LIST_MODE_HISTORY, value) }
 
 	var suggestionsListMode: ListMode
