@@ -1,0 +1,102 @@
+name: Yomea Android CI
+
+on:
+  push:
+    branches: [main, 'chatgpt/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
+    steps:
+      - name: Checkout Yomea Android
+        uses: actions/checkout@v4
+        with:
+          path: yomea-android
+          persist-credentials: false
+      - name: Require read-only parser repository access
+        env:
+          PARSERS_TOKEN: ${{ secrets.YOMEA_PARSERS_READ_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$PARSERS_TOKEN" ]; then
+            echo "::error::Configure the repository secret YOMEA_PARSERS_READ_TOKEN with read-only Contents access to yomea-parsers."
+            exit 1
+          fi
+      - name: Checkout the pinned Yomea parsers
+        uses: actions/checkout@v4
+        with:
+          repository: Dofsan-creator/yomea-parsers
+          ref: ${{ env.PARSERS_REF }}
+          token: ${{ secrets.YOMEA_PARSERS_READ_TOKEN }}
+          path: yomea-parsers
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install matching Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-37.0' 'build-tools;35.0.0'
+      - name: Confirm local composite dependency
+        working-directory: yomea-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew ../yomea-parsers/gradlew
+          mkdir -p ci-reports
+          ./gradlew :app:dependencyInsight --configuration debugRuntimeClasspath --dependency kotatsu-parsers-redo -PparsersVersion=1797365500 --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process | tee ci-reports/dependency-insight.txt
+          grep -E 'project :yomea-parsers|project :kotatsu-parsers-redo' ci-reports/dependency-insight.txt
+      - name: Build debug APK and run unit tests
+        working-directory: yomea-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest -PyomeaBundleTest --no-daemon --max-workers=2 -PparsersVersion=1797365500 -Pkotlin.compiler.execution.strategy=in-process
+      - name: Verify DEX and debug signature
+        working-directory: yomea-android
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$apk"
+          python3 check-apk.py "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          sha256sum "$apk" > ci-reports/apk-sha256.txt
+          git rev-parse HEAD > ci-reports/android-revision.txt
+          git -C ../yomea-parsers rev-parse HEAD > ci-reports/parsers-revision.txt
+      - name: Preserve verified debug APKs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yomea-debug-ci
+          path: |
+            yomea-android/app/build/outputs/apk/debug/*.apk
+            yomea-android/app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve diagnostic and unit-test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yomea-android-reports
+          path: |
+            yomea-android/ci-reports/
+            yomea-android/app/build/test-results/testDebugUnitTest/
+            yomea-android/app/build/reports/tests/testDebugUnitTest/
+            yomea-android/build/reports/problems/
+          if-no-files-found: warn
+          retention-days: 14
