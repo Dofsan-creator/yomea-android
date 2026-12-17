@@ -1,0 +1,7 @@
+# Validation sur téléphone — 0.1.6
+
+Le propriétaire confirme l'installation de l'APK officiel signé, le démarrage, l'import de sa bibliothèque et la lecture. Les captures montrent cependant l'assistant communautaire hérité de Kotatsu-Redo (commentaires, télémétrie de fiabilité, pseudonyme, dons), en anglais malgré la langue française. La version testée n'est pas encore publiée.
+
+Correctif de la prochaine version : ne pas ouvrir cet assistant ni les rappels de don Redo; désactiver les options communautaires héritées et leur client HTTP dédié, annuler le worker de synchronisation, retirer les entrées de paramètres correspondantes. Les notifications locales, la lecture, l'import, les trackers externes explicitement connectés et le canal des mises à jour restent distincts. Ce correctif ne supprime ni les données locales de bibliothèque ni les éventuelles données déjà envoyées au serveur Redo. Les fonctionnalités communautaires restent indisponibles tant qu'un service Yomea indépendant, conforme et explicitement activable n'est pas défini. Les autres liens et fonctionnalités hérités nécessitent un audit séparé. Ne pas supprimer les mentions de licence et d'attribution GPL. Le tutoriel du geste d'effacement dans le lecteur est une fonctionnalité distincte, conservée pour l'instant.
+
+Validation à refaire: build, lancement sans fenêtre Redo, sauvegarde/restauration, lecture, suggestions locales, absence d'appels du client communautaire, mise à jour de 0.1.6 vers la prochaine version signée. Aucune publication ni fusion main effectuée.

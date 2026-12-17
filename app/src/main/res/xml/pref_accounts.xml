@@ -103,13 +103,6 @@
 
 	</PreferenceCategory>
 
-	<PreferenceScreen
-		android:fragment="org.koitharu.kotatsu.sourcescore.ui.CommunitySettingsFragment"
-		android:icon="@drawable/ic_trending_small"
-		android:key="community_settings"
-		android:summary="@string/community_summary"
-		android:title="@string/community"
-		app:allowDividerAbove="true" />
 
 	<Preference
 		android:fragment="org.koitharu.kotatsu.settings.discord.DiscordSettingsFragment"

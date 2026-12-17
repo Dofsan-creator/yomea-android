@@ -45,6 +45,9 @@ object SourceScoreModule {
 	fun provideCommunityHttpClient(
 		@BaseHttpClient baseClient: OkHttpClient,
 	): OkHttpClient = baseClient.newBuilder()
+		// This is the dedicated community client, not the manga or update client.
+		// Fail locally before DNS, identity registration, or any third-party request.
+		.addInterceptor { throw java.io.IOException("Yomea community service is unavailable") }
 		.connectTimeout(10, TimeUnit.SECONDS)
 		.readTimeout(20, TimeUnit.SECONDS)
 		.writeTimeout(20, TimeUnit.SECONDS)

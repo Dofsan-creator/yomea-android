@@ -90,12 +90,6 @@ import org.koitharu.kotatsu.search.ui.suggestion.SearchSuggestionViewModel
 import org.koitharu.kotatsu.search.ui.suggestion.adapter.SearchSuggestionAdapter
 import javax.inject.Inject
 import com.google.android.material.R as materialR
-import org.koitharu.kotatsu.sourcescore.data.CommunitySettings
-import org.koitharu.kotatsu.sourcescore.ui.CommunityCommentsSheet
-import org.koitharu.kotatsu.sourcescore.ui.CommunityOnboardingDialog
-import org.koitharu.kotatsu.sourcescore.domain.CommunityReplyNotifier
-import org.koitharu.kotatsu.sourcescore.domain.DonationReminder
-import org.koitharu.kotatsu.sourcescore.ui.DonationReminderDialog
 import org.koitharu.kotatsu.sourcescore.ui.SourceScoreSyncWorker
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.TrackerBackfillPlanner
@@ -112,16 +106,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	SearchView.TransitionListener {
 
 	@Inject
-	lateinit var communitySettings: CommunitySettings
-
-	@Inject
 	lateinit var sourceScoreSyncScheduler: SourceScoreSyncWorker.Scheduler
-
-	@Inject
-	lateinit var communityReplyNotifier: CommunityReplyNotifier
-
-	@Inject
-	lateinit var donationReminder: DonationReminder
 
 	@Inject
 	lateinit var db: MangaDatabase
@@ -220,23 +205,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 
 		addMenuProvider(MainMenuProvider(router, viewModel))
 
-		// The community features introduce themselves once, on the first launch that reaches the main
-		// screen. Nothing is created before the user answers: the identity is generated lazily, so
-		// declining means no request is ever made and no row exists anywhere.
-		CommunityOnboardingDialog.showIfNeeded(this, communitySettings, supportFragmentManager)
-		// Idempotent, and reads the toggles - so it also cancels the job when the feature is off.
-		sourceScoreSyncScheduler.schedule()
-		// Polled while the app is open rather than pushed: push would mean a device token and a third
-		// party learning when this user opens a manga app, to save a request that costs nothing.
-		communityReplyNotifier.watchWhileOpen(this)
+		// Yomea has no independent community service yet. Cancel any inherited periodic work.
+		sourceScoreSyncScheduler.unschedule()
 		if (savedInstanceState == null) {
-			// One thing at a time: not over the introduction, or a thread the reader came here to see
-			if (!CommunityOnboardingDialog.isNeeded(communitySettings)
-				&& intent?.action != CommunityReplyNotifier.ACTION_OPEN_COMMENTS
-			) {
-				showDonationReminderIfDue()
-			}
-			openCommentsFromNotification(intent)
+			showLocalPromptsIfDue()
 		}
 
 		val exitCallback = ExitCallback(this, viewBinding.container)
@@ -298,11 +270,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		initSearch()
 	}
 
-	private fun showDonationReminderIfDue() {
+	private fun showLocalPromptsIfDue() {
 		lifecycleScope.launch {
-			if (donationReminder.takeIfDue()) {
-				withResumed { DonationReminderDialog.show(supportFragmentManager) }
-			} else if (
+			if (
 				WrapAvailability.isAvailable() &&
 				settings.wrapPopupSeenYear < WrapAvailability.WRAP_YEAR &&
 				WrapAvailability.shouldShowPopup(
@@ -332,26 +302,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 				}
 			}
 		}
-	}
-
-	override fun onNewIntent(intent: Intent) {
-		super.onNewIntent(intent)
-		openCommentsFromNotification(intent)
-	}
-
-	/** A tapped reply notification: open that thread over whatever screen is showing. */
-	private fun openCommentsFromNotification(intent: Intent?) {
-		if (intent?.action != CommunityReplyNotifier.ACTION_OPEN_COMMENTS) return
-		val workId = intent.getStringExtra(CommunityReplyNotifier.EXTRA_WORK_ID) ?: return
-		val chapterId = intent.getLongExtra(CommunityReplyNotifier.EXTRA_CHAPTER_ID, 0L).takeIf { it != 0L }
-		CommunityCommentsSheet.show(
-			fm = supportFragmentManager,
-			workId = workId,
-			chapterId = chapterId,
-			focusCommentId = intent.getStringExtra(CommunityReplyNotifier.EXTRA_COMMENT_ID),
-		)
-		// Consumed: a configuration change re-delivers the same intent, which must not reopen the sheet.
-		intent.action = null
 	}
 
 	override fun onRestoreInstanceState(savedInstanceState: Bundle) {

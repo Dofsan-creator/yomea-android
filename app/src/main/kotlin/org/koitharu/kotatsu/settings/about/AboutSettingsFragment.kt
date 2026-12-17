@@ -22,7 +22,6 @@ import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
-import org.koitharu.kotatsu.sourcescore.ui.CommunityOnboardingDialog
 
 @AndroidEntryPoint
 class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
@@ -90,11 +89,6 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 				true
 			}
 
-			KEY_SPONSOR -> {
-				router.openExternalBrowser(CommunityOnboardingDialog.SPONSOR_URL, preference.title)
-				true
-			}
-
 			else -> super.onPreferenceTreeClick(preference)
 		}
 	}
@@ -148,7 +142,6 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 	}
 
 	private companion object {
-		const val KEY_SPONSOR = "sponsor"
 		const val KEY_PARSERS_VERSION = "parsers_version"
 	}
 }

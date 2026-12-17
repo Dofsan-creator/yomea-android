@@ -32,7 +32,7 @@ class CommunitySettings @Inject constructor(
 	 * a public, identity-free fetch that every user benefits from.
 	 */
 	var isEnabled: Boolean
-		get() = prefs.getBoolean(KEY_ENABLED, false)
+		get() = false // Disabled until Yomea has its own reviewed community service.
 		set(value) = prefs.edit { putBoolean(KEY_ENABLED, value) }
 
 	/**
@@ -41,7 +41,7 @@ class CommunitySettings @Inject constructor(
 	 * vice versa.
 	 */
 	var isTelemetryEnabled: Boolean
-		get() = prefs.getBoolean(KEY_TELEMETRY, false)
+		get() = false // Never upload telemetry to the inherited service.
 		set(value) = prefs.edit { putBoolean(KEY_TELEMETRY, value) }
 
 	/**
@@ -71,7 +71,7 @@ class CommunitySettings @Inject constructor(
 	 * "declined" and "never asked" are different states: only the second should show the dialog.
 	 */
 	var hasSeenOnboarding: Boolean
-		get() = prefs.getBoolean(KEY_ONBOARDED, false)
+		get() = true // Do not show the inherited onboarding.
 		set(value) = prefs.edit { putBoolean(KEY_ONBOARDED, value) }
 
 	var nickname: String?

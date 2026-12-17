@@ -514,38 +514,17 @@ class CommunityOnboardingDialog : DialogFragment() {
 
 		const val SPONSOR_URL = "https://github.com/sponsors/Kotatsu-Redo"
 
-		fun showIfNeeded(context: Context, settings: CommunitySettings, fm: FragmentManager) {
-			if (fm.findFragmentByTag(TAG) != null) return
-			// Opted in but never named: the app was closed between the opt-in and the nickname step,
-			// which used to leave the dialog gone for good and the account anonymous. Pick up there.
-			// Going back from that step still leads to the opt-in, where declining is a real choice.
-			if (settings.isEnabled && settings.nickname.isNullOrEmpty()) {
-				showNicknameStep(fm)
-				return
-			}
-			if (!isNeeded(settings)) return
-			CommunityOnboardingDialog().show(fm, TAG)
-		}
+		@Suppress("UNUSED_PARAMETER")
+		fun showIfNeeded(context: Context, settings: CommunitySettings, fm: FragmentManager) = Unit
 
-		/** Whether [showIfNeeded] has something to put up. */
-		fun isNeeded(settings: CommunitySettings): Boolean {
-			if (settings.isEnabled && settings.nickname.isNullOrEmpty()) return true
-			// Either flag is proof the question has been put. `isEnabled` is set the moment somebody
-			// opts in, so it covers anyone who answered on a build that only recorded the answer at
-			// the last step - they would otherwise be asked again on every single launch, forever.
-			return !settings.hasSeenOnboarding && !settings.isEnabled
-		}
+		@Suppress("UNUSED_PARAMETER")
+		fun isNeeded(settings: CommunitySettings): Boolean = false
 
-		/** The nickname step on its own - see [isNameOnly]. */
-		fun showNicknameStep(fm: FragmentManager) {
-			if (fm.findFragmentByTag(TAG) != null) return
-			CommunityOnboardingDialog().apply {
-				arguments = Bundle(1).apply { putBoolean(ARG_NAME_ONLY, true) }
-			}.show(fm, TAG)
-		}
+		@Suppress("UNUSED_PARAMETER")
+		fun showNicknameStep(fm: FragmentManager) = Unit
 
-		fun show(fm: FragmentManager) {
-			if (fm.findFragmentByTag(TAG) == null) CommunityOnboardingDialog().show(fm, TAG)
-		}
+		@Suppress("UNUSED_PARAMETER")
+		fun show(fm: FragmentManager) = Unit
+
 	}
 }

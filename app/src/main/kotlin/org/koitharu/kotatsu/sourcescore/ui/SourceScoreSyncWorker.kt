@@ -2,19 +2,12 @@ package org.koitharu.kotatsu.sourcescore.ui
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dagger.Reusable
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import org.koitharu.kotatsu.sourcescore.domain.SourceScoreSyncUseCase
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /**
@@ -27,14 +20,11 @@ import javax.inject.Inject
 class SourceScoreSyncWorker @AssistedInject constructor(
 	@Assisted context: Context,
 	@Assisted params: WorkerParameters,
-	private val syncUseCase: SourceScoreSyncUseCase,
 ) : CoroutineWorker(context, params) {
 
 	override suspend fun doWork(): Result {
-		val synced = syncUseCase()
-		// Retry rather than fail: the next window is a day away, and a transient outage should not
-		// cost a day of ranking freshness.
-		return if (synced) Result.success() else Result.retry()
+		// Older installations may still have a scheduled worker.
+		return Result.success()
 	}
 
 	@Reusable
@@ -48,17 +38,7 @@ class SourceScoreSyncWorker @AssistedInject constructor(
 		 * a reschedule.
 		 */
 		fun schedule() {
-			val constraints = Constraints.Builder()
-				// Unmetered only: this is a background nicety, and nobody should pay for it.
-				.setRequiredNetworkType(NetworkType.UNMETERED)
-				.setRequiresBatteryNotLow(true)
-				.build()
-			val request = PeriodicWorkRequestBuilder<SourceScoreSyncWorker>(1, TimeUnit.DAYS)
-				.setConstraints(constraints)
-				.setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.HOURS)
-				.addTag(TAG)
-				.build()
-			workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.KEEP, request)
+			unschedule() // No independent community service; do not queue recurring requests.
 		}
 
 		fun unschedule() {
