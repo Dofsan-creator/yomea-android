@@ -12,12 +12,13 @@ class HistoryActivity : FragmentContainerActivity(HistoryListFragment::class.jav
 		title = getString(R.string.yomea_history_journal)
 		viewBinding.root.setBackgroundColor(getColor(R.color.yomea_background))
 		viewBinding.appbar.setBackgroundColor(getColor(R.color.yomea_background))
-		viewBinding.collapsingToolbarLayout.apply {
+		viewBinding.collapsingToolbarLayout?.apply {
 			setExpandedTitleTypeface(Typeface.SERIF)
 			setExpandedTitleColor(getColor(R.color.yomea_onSurface))
 			setCollapsedTitleTextColor(getColor(R.color.yomea_onSurface))
-			layoutParams = (layoutParams as AppBarLayout.LayoutParams).apply {
-				scrollFlags = AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL or AppBarLayout.LayoutParams.SCROLL_FLAG_EXIT_UNTIL_COLLAPSED
+			(layoutParams as? AppBarLayout.LayoutParams)?.let { params ->
+				params.scrollFlags = AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL or AppBarLayout.LayoutParams.SCROLL_FLAG_EXIT_UNTIL_COLLAPSED
+				layoutParams = params
 			}
 		}
 	}
