@@ -1,0 +1,7 @@
+<resources>
+    <string name="yomea_collection_empty">Votre collection est vide</string>
+    <string name="yomea_collection_empty_hint">Ajoutez un favori ou importez une œuvre pour commencer.</string>
+    <string name="yomea_collection_search">Rechercher dans la collection</string>
+    <string name="yomea_collection_more_options">Autres options</string>
+    <plurals name="yomea_collection_total"><item quantity="one">%d œuvre</item><item quantity="other">%d œuvres</item></plurals>
+</resources>

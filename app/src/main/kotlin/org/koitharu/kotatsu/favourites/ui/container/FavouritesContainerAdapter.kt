@@ -40,7 +40,7 @@ class FavouritesContainerAdapter(fragment: Fragment) : FragmentStateAdapter(frag
 	override fun createFragment(position: Int): Fragment {
 		val item = differ.currentList[position]
 		return when (item.id) {
-			FavouriteTabModel.ALL -> FavouritesListFragment.newInstance(FavouritesListFragment.NO_ID)
+			FavouriteTabModel.ALL -> CollectionAllFragment()
 			FavouriteTabModel.OFFLINE -> LocalListFragment().apply {
 				arguments = Bundle().apply { putBoolean(AppRouter.KEY_IS_BOTTOMTAB, true) }
 			}

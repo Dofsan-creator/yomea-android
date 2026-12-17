@@ -50,7 +50,7 @@ class FavouritesContainerViewModel @Inject constructor(
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, false)
 
 	private fun List<FavouriteCategory>.toUi(showAll: Boolean): List<FavouriteTabModel> {
-		// The prototype's Tout and Favoris both refer to the favourites collection.
+		// All combines visible favourites with the indexed offline library.
 		// Keep the old visibility preference for the optional second tab and custom categories.
 		val result = ArrayList<FavouriteTabModel>(size + 3)
 		result.add(FavouriteTabModel(FavouriteTabModel.ALL, null))

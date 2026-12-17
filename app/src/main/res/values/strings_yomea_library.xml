@@ -1,0 +1,7 @@
+<resources>
+    <string name="yomea_collection_empty">Your collection is empty</string>
+    <string name="yomea_collection_empty_hint">Add a favourite or import a work to begin.</string>
+    <string name="yomea_collection_search">Search your collection</string>
+    <string name="yomea_collection_more_options">More options</string>
+    <plurals name="yomea_collection_total"><item quantity="one">%d work</item><item quantity="other">%d works</item></plurals>
+</resources>

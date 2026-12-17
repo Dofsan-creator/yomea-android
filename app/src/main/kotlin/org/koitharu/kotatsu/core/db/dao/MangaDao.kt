@@ -8,14 +8,40 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.core.db.entity.MangaEntity
 import org.koitharu.kotatsu.core.db.entity.MangaTagsEntity
 import org.koitharu.kotatsu.core.db.entity.MangaWithTags
 import org.koitharu.kotatsu.core.db.entity.TagEntity
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
 
+// Visible favourites and indexed offline works, one row per stable manga ID.
+private const val COLLECTION_WHERE = """
+    FROM manga
+    WHERE (EXISTS(SELECT 1 FROM local_index l WHERE l.manga_id = manga.manga_id)
+      OR EXISTS(SELECT 1 FROM favourites f JOIN favourite_categories c ON c.category_id = f.category_id
+        WHERE f.manga_id = manga.manga_id AND f.deleted_at = 0 AND c.deleted_at = 0 AND c.show_in_lib = 1))
+    AND (:hideNsfw = 0 OR manga.nsfw = 0)
+    AND (:query = '' OR instr(lower(manga.title), lower(:query)) > 0
+      OR instr(lower(coalesce(manga.alt_title, '')), lower(:query)) > 0
+      OR instr(lower(coalesce(manga.author, '')), lower(:query)) > 0
+      OR instr(lower(manga.source), lower(:query)) > 0
+      OR EXISTS(SELECT 1 FROM manga_tags mt JOIN tags t ON t.tag_id = mt.tag_id
+        WHERE mt.manga_id = manga.manga_id AND instr(lower(t.title), lower(:query)) > 0)
+      OR EXISTS(SELECT 1 FROM favourites f JOIN favourite_categories c ON c.category_id = f.category_id
+        WHERE f.manga_id = manga.manga_id AND f.deleted_at = 0 AND c.deleted_at = 0 AND c.show_in_lib = 1
+        AND instr(lower(c.title), lower(:query)) > 0))
+"""
+
 @Dao
 abstract class MangaDao {
+
+	@Transaction
+	@Query("SELECT manga.* " + COLLECTION_WHERE + " ORDER BY CASE WHEN :reverse = 0 THEN manga.title END COLLATE NOCASE ASC, CASE WHEN :reverse = 1 THEN manga.title END COLLATE NOCASE DESC, manga.manga_id LIMIT :limit")
+	abstract fun observeCollection(query: String, hideNsfw: Boolean, reverse: Boolean, limit: Int): Flow<List<MangaWithTags>>
+
+	@Query("SELECT COUNT(*) " + COLLECTION_WHERE)
+	abstract fun observeCollectionCount(query: String, hideNsfw: Boolean): Flow<Int>
 
 	@Transaction
 	@Query("SELECT * FROM manga WHERE manga_id = :id")
