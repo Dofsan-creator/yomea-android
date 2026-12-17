@@ -47,14 +47,14 @@ class RestoreViewModel @Inject constructor(
 
 	private suspend fun loadBackupInfo() {
 		val sections = runInterruptible(Dispatchers.IO) {
-			if (uri == null) throw FileNotFoundException()
+			val backupUri = uri ?: throw FileNotFoundException()
 			fileName.value = runCatching {
-				contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+				contentResolver.query(backupUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
 					if (cursor.moveToFirst()) cursor.getString(0) else null
 				}
 			}.getOrNull()
 			try {
-				ZipInputStream(contentResolver.openInputStream(uri)).use { stream ->
+				ZipInputStream(contentResolver.openInputStream(backupUri) ?: throw FileNotFoundException()).use { stream ->
 					val result = EnumSet.noneOf(BackupSection::class.java)
 					var entry = stream.nextEntry
 					while (entry != null) {
