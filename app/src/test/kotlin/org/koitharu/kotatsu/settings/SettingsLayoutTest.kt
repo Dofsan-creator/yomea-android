@@ -62,6 +62,12 @@ class SettingsLayoutTest {
 	}
 
 	@Test
+	fun `inherited community and sponsorship are not reachable in Yomea settings`() {
+		assertTrue(entries.none { it.key == "community_settings" || it.key == "sponsor" })
+		assertTrue(entries.none { it.fragment?.endsWith(".CommunitySettingsFragment") == true })
+	}
+
+	@Test
 	fun `what a setting depends on is on the same screen`() {
 		val broken = entries.filter { it.dependency != null }.filter { entry ->
 			entries.none { it.file == entry.file && it.key == entry.dependency }
@@ -90,7 +96,7 @@ class SettingsLayoutTest {
 		/** What the screens held before they were reorganised, less the links between them. */
 		val EVERY_SETTING = setOf(
 			"app_version", "updates_unstable", "changelog", "about_help", "about_github", "about_app_translation",
-			"about_discord", "sponsor",
+			"about_discord",
 			"color_theme", "theme", "amoled_theme", "app_locale", "list_mode_2", "grid_size", "quick_filter",
 			"progress_indicators", "manga_list_badges", "description_collapse", "pages_tab", "details_tab",
 			"search_suggest_types", "nav_main", "main_fab", "nav_labels", "floating_nav", "nav_pinned", "exit_confirm",
@@ -115,7 +121,7 @@ class SettingsLayoutTest {
 			"eink_flash_every", "eink_flash_color", "reader_fullscreen", "reader_orientation", "reader_screen_on",
 			"reader_multitask", "reader_bar", "reader_bar_transparent", "reader_chapter_toast", "reader_background",
 			"pages_numbers",
-			"sync_settings", "community_settings", "suggestions", "related_manga", "stats_on", "reading_time", "anilist",
+			"sync_settings", "suggestions", "related_manga", "stats_on", "reading_time", "anilist",
 			"kitsu", "mal", "shikimori",
 			"sources_sort_order", "sources_grid", "remote_sources", "sources_enabled_all", "sources_catalog", "no_nsfw",
 			"incognito_nsfw", "mirror_switching", "handle_links",
