@@ -2,7 +2,7 @@ name: Yomea release candidate
 
 on:
   push:
-    branches: ['chatgpt/amethyst-v3', 'chatgpt/amethyst-v3-finalization']
+    branches: ['chatgpt/amethyst-v3-completion']
     paths:
       - '.github/workflows/release-candidate.yml'
       - 'app/**'
@@ -15,11 +15,11 @@ on:
       version_name:
         description: 'Version X.Y.Z (new unique release)'
         required: true
-        default: '0.2.4'
+        default: '0.2.5'
       version_code:
         description: 'Increasing Android integer version code'
         required: true
-        default: '16'
+        default: '17'
       sign:
         description: 'Sign candidate (main only; no public publication)'
         type: boolean
@@ -39,8 +39,8 @@ jobs:
     env:
       PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
       PARSERS_BUNDLE_KEY: ${{ vars.YOMEA_PARSERS_PUBLIC_KEY }}
-      VERSION_NAME: ${{ inputs.version_name || '0.2.4' }}
-      VERSION_CODE: ${{ inputs.version_code || '16' }}
+      VERSION_NAME: ${{ inputs.version_name || '0.2.5' }}
+      VERSION_CODE: ${{ inputs.version_code || '17' }}
       SIGN_REQUESTED: ${{ inputs.sign || false }}
     steps:
       - uses: actions/checkout@v5
