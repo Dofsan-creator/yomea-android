@@ -37,4 +37,16 @@
     <string name="amethyst_caption_home">One story at a time.</string>
     <string name="amethyst_shelf">Reading journal</string>
     <string name="amethyst_all">See all</string>
+    <string name="home_shelf">In the spotlight</string>
+    <string name="home_feed">Reading journal</string>
+    <string name="home_updates">From your collection</string>
+    <string name="home_rhythm">Your reading rhythm</string>
+    <string name="home_stats">View reading statistics</string>
+    <string name="home_browse">Find your next read</string>
+    <string name="home_browse_hint">Search across sources</string>
+    <string name="home_none">No new chapters</string>
+    <plurals name="home_unseen">
+        <item quantity="one">%d new update</item>
+        <item quantity="other">%d new updates</item>
+    </plurals>
 </resources>

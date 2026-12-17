@@ -4,7 +4,13 @@
 
 Lecteur de mangas et de bandes dessinées par **Dofsan Studio**. Yomea conserve la progression et les favoris de Kotatsu Redo, permet la lecture locale des archives et donne la priorité aux sources dans la langue de l’application.
 
-**Version de développement 0.1.2** · Android 6 et plus · Kotlin · GPL-3.0
+**Version de développement 0.1.5** · Android 6 et plus · Kotlin · GPL-3.0
+
+## Nouveautés de la version 0.1.5
+
+L’accueil mobile permet de reprendre une lecture, de retrouver jusqu’à huit autres titres récents et de consulter les nouveautés du suivi. Explorer regroupe la recherche, les filtres de genre et une première grille de six recommandations.
+
+Le 16 décembre, 1 079 tests unitaires et 11 tests sur appareil ont réussi. Seize tests unitaires ont été ignorés. Le démarrage à froid reste à optimiser. Le [scénario de contrôle de l’accueil](verification/Accueil-Yomea.ps1) produit des captures locales à conserver hors du dépôt.
 
 ## Compiler
 

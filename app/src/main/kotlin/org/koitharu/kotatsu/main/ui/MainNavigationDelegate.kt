@@ -77,7 +77,8 @@ class MainNavigationDelegate(
 	private var switching = false
 	private var queued: Class<out Fragment>? = null
 
-	private fun isFrequentTab(fragment: Fragment) = fragment is HistoryListFragment ||
+	private fun isFrequentTab(fragment: Fragment) = fragment is YomeaHomeFragment ||
+		fragment is HistoryListFragment ||
 		fragment is FavouritesContainerFragment || fragment is DiscoverFragment
 
 	init {
@@ -129,7 +130,9 @@ class MainNavigationDelegate(
 		}
 		observeSettings(lifecycleOwner)
 		val fragment = primaryFragment
-		if (fragment != null) {
+		if (fragment != null && getItemId(fragment) == R.id.nav_history && (fragment is YomeaHomeFragment) != amethyst) {
+			onNavigationItemSelected(if (navBar.menu.findItem(R.id.nav_history) != null) R.id.nav_history else firstItem()?.itemId ?: return)
+		} else if (fragment != null) {
 			onFragmentChanged(fragment, fromUser = false)
 			val itemId = getItemId(fragment)
 			if (navBar.selectedItemId != itemId) {
@@ -202,7 +205,7 @@ class MainNavigationDelegate(
 
 	private fun onNavigationItemSelected(@IdRes itemId: Int): Boolean {
 		val newFragment = when (itemId) {
-			R.id.nav_history -> HistoryListFragment::class.java
+			R.id.nav_history -> if (amethyst) YomeaHomeFragment::class.java else HistoryListFragment::class.java
 			R.id.nav_favorites -> FavouritesContainerFragment::class.java
 			R.id.nav_explore -> DiscoverFragment::class.java
 			R.id.nav_sources -> ExploreFragment::class.java
@@ -223,7 +226,7 @@ class MainNavigationDelegate(
 	}
 
 	private fun getItemId(fragment: Fragment) = when (fragment) {
-		is HistoryListFragment -> R.id.nav_history
+		is YomeaHomeFragment, is HistoryListFragment -> R.id.nav_history
 		is FavouritesContainerFragment -> R.id.nav_favorites
 		is DiscoverFragment -> R.id.nav_explore
 		is ExploreFragment -> R.id.nav_sources
@@ -278,6 +281,7 @@ class MainNavigationDelegate(
 	}
 
 	private fun onNavigationItemReselected() {
+		(primaryFragment as? YomeaHomeFragment)?.returnToStart()
 		val recyclerView = (primaryFragment as? RecyclerViewOwner)?.recyclerView ?: return
 		recyclerView.smoothScrollToTop()
 	}
@@ -317,7 +321,7 @@ class MainNavigationDelegate(
 					val id = active?.takeIf { navBar.menu.findItem(it) != null } ?: firstItem()?.itemId
 					if (id != null) {
 						navBar.selectedItemId = id
-						if (id != active) onNavigationItemSelected(id)
+						if (id != active || id == R.id.nav_history) onNavigationItemSelected(id)
 					}
 				}
 				setItemVisibility(R.id.nav_suggestions, settings.isSuggestionsEnabled)

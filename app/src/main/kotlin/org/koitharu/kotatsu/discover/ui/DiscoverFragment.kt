@@ -47,6 +47,8 @@ import org.koitharu.kotatsu.core.util.progress.IntPercentLabelFormatter
 import org.koitharu.kotatsu.databinding.FragmentDiscoverBinding
 import org.koitharu.kotatsu.discover.domain.DiscoverWindow
 import org.koitharu.kotatsu.explore.ui.SourcesActivity
+import org.koitharu.kotatsu.list.ui.adapter.ListHeaderClickListener
+import org.koitharu.kotatsu.list.ui.model.ListHeader
 import org.koitharu.kotatsu.list.ui.adapter.ListItemType
 import org.koitharu.kotatsu.list.ui.adapter.ListStateHolderListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
@@ -75,6 +77,7 @@ class DiscoverFragment :
 	BaseFragment<FragmentDiscoverBinding>(),
 	RecyclerViewOwner,
 	ListStateHolderListener,
+	ListHeaderClickListener,
 	OnListItemClickListener<MangaListModel>,
 	ChipsView.OnChipClickListener,
 	TipView.OnButtonClickListener {
@@ -139,6 +142,10 @@ class DiscoverFragment :
 		viewModel.onScreenResumed()
 	}
 
+	override fun onListHeaderClick(item: ListHeader, view: View) {
+		if (item.buttonTextRes == R.string.show_all) router.openSuggestions()
+	}
+
 	override fun onItemClick(item: MangaListModel, view: View) {
 		viewModel.onOpened(item.manga)
 		router.openDetails(item.toMangaWithOverride())
@@ -191,8 +198,8 @@ class DiscoverFragment :
 			if (state.tab == DiscoverTab.TOP) {
 				DiscoverWindow.entries.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleRes, isChecked = it == state.window, data = it) }
 			}
-			state.types.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleResId, isChecked = it == state.filter.type, data = it) }
 			state.genres.mapTo(this) { ChipsView.ChipModel(title = it, isChecked = it == state.filter.genre, data = it) }
+			state.types.mapTo(this) { ChipsView.ChipModel(titleResId = it.titleResId, isChecked = it == state.filter.type, data = it) }
 		}
 		viewBinding?.chips?.setChips(chips)
 	}
@@ -215,7 +222,7 @@ class DiscoverFragment :
 			.addDelegate(ListItemType.DISCOVER_ROW, discoverRowAD(rowSize, coverPool, { router.openSuggestions() }, this) { item, _ -> dismissWithUndo(item.manga) })
 			.addDelegate(ListItemType.FOOTER_LOADING, discoverPlaceholderAD())
 			.addDelegate(ListItemType.MANGA_GRID, mangaGridItemAD(gridSize, this) { item, _ -> dismissWithUndo(item.manga) })
-			.addDelegate(ListItemType.HEADER, listHeaderAD(null))
+			.addDelegate(ListItemType.HEADER, listHeaderAD(this))
 			.addDelegate(ListItemType.HINT_EMPTY, emptyHintAD(this))
 			.addDelegate(ListItemType.TIP, tipAD(this))
 			.addDelegate(ListItemType.STATE_LOADING, loadingStateAD())

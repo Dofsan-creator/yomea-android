@@ -11,6 +11,7 @@ import org.koitharu.kotatsu.R
 
 class YomeaAppearanceTest {
 	@Test fun smallScreenDay() = verify(Configuration.UI_MODE_NIGHT_NO, 320, 1f)
+	@Test fun tabletPortrait() = verify(Configuration.UI_MODE_NIGHT_YES, 768, 1f)
 	@Test fun standardDay() = verify(Configuration.UI_MODE_NIGHT_NO, 390, 1f)
 	@Test fun nightLargeText() = verify(Configuration.UI_MODE_NIGHT_YES, 360, 1.3f)
 
@@ -57,6 +58,18 @@ class YomeaAppearanceTest {
 				check(view.height >= 48 * density - 1 && view.width >= 48 * density - 1)
 				check(view.isClickable)
 			}
+			val home = inflater.inflate(R.layout.fragment_yomea_home, null)
+			home.findViewById<View>(R.id.home_shelf_group).visibility = View.VISIBLE
+			val shelf = home.findViewById<android.widget.LinearLayout>(R.id.home_books)
+			repeat(4) { inflater.inflate(R.layout.item_home_book, shelf, true) }
+			home.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((800 * density).toInt(), View.MeasureSpec.EXACTLY))
+			home.layout(0, 0, home.measuredWidth, home.measuredHeight)
+			for (id in listOf(R.id.home_journal, R.id.home_all, R.id.home_releases, R.id.home_rhythm, R.id.home_discover)) {
+				val action = home.findViewById<View>(id)
+				check(action.isClickable && action.height >= 48 * density - 1 && action.width >= 48 * density - 1)
+			}
+			check(shelf.childCount == 4 && shelf.getChildAt(0).width >= 96 * density)
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
 			}

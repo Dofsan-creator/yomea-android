@@ -5,8 +5,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import org.koitharu.kotatsu.core.model.isNsfw
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.core.exceptions.EmptyHistoryException
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
@@ -44,9 +47,26 @@ class MainViewModel @Inject constructor(
 			initialValue = false,
 		)
 
-	val resumePreview = combine(isResumeEnabled, historyRepository.observeLastWithProgress()) { enabled, item ->
-		item?.takeIf { enabled && !historyRepository.shouldSkip(it.manga) }
+	private val visibility = settings.observe(
+		AppSettings.KEY_INCOGNITO_MODE, AppSettings.KEY_INCOGNITO_NSFW, AppSettings.KEY_DISABLE_NSFW,
+	)
+
+	private fun mayShow(manga: Manga) = !historyRepository.shouldSkip(manga) &&
+		!(settings.isNsfwContentDisabled && manga.isNsfw())
+
+	val resumePreview = combine(isResumeEnabled, historyRepository.observeLastWithProgress(), visibility) { enabled, item, _ ->
+		item?.takeIf { enabled && mayShow(it.manga) }
 	}.flowOn(Dispatchers.Default).withErrorHandling()
+		.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+
+	// Limit the Room query itself. Opening Home must not scan the full reading history.
+	val homeShelf = combine(historyRepository.observeAll(9), resumePreview, visibility) { recent, current, _ ->
+		recent.asSequence()
+			.filter { it.id != current?.manga?.id && mayShow(it) }
+			.distinctBy { it.id }
+			.take(8)
+			.toList()
+	}.distinctUntilChanged().flowOn(Dispatchers.Default).withErrorHandling()
 
 	val appUpdate = appUpdateRepository.observeAvailableUpdate()
 

@@ -13,8 +13,8 @@ Décision du 16 décembre 2026. La marque affichée est uniquement Yomea. Le nom
 
 | Référence | Point d’entrée Android | Travail visé |
 |---|---|---|
-| home | MainActivity et HistoryListFragment | Scène de reprise et rayons personnalisés |
-| discover | DiscoverFragment | Recherche et filtres multisources |
+| home | MainActivity et YomeaHomeFragment | Scène de reprise, rayon local et fil des lectures |
+| discover | DiscoverFragment | Recherche multisource, filtres de genres et de formats, grille puis sélections thématiques |
 | library | FavouritesContainerFragment et LocalListFragment | Collections et fichiers locaux |
 | detail | Fiche de l’œuvre | Couverture, synopsis et liste de chapitres |
 | reader | ReaderActivity et TextReaderActivity | Pupitre immersif et progression précise |

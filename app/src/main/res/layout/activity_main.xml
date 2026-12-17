@@ -93,7 +93,7 @@
 				</FrameLayout>
 				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
 					app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"
-					android:minHeight="264dp" android:clipToPadding="false" android:gravity="bottom" android:paddingStart="22dp" android:paddingEnd="84dp"
+					android:minHeight="276dp" android:clipToPadding="false" android:gravity="bottom" android:paddingStart="22dp" android:paddingEnd="84dp"
 					android:paddingTop="42dp" android:paddingBottom="18dp" android:orientation="vertical">
 						<TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
 							android:text="@string/yomea_reading" android:textSize="10sp" android:textColor="#DCD5FF"
@@ -121,16 +121,6 @@
 					</LinearLayout>
 				</androidx.constraintlayout.widget.ConstraintLayout>
 			</com.google.android.material.card.MaterialCardView>
-				<LinearLayout android:id="@+id/amethyst_journal" android:layout_width="match_parent"
-					android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="10dp">
-					<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-						android:text="@string/amethyst_shelf" android:textColor="@color/yomea_onSurface"
-						android:textSize="20sp" android:textStyle="bold" android:letterSpacing="-0.035" />
-					<com.google.android.material.button.MaterialButton android:id="@+id/amethyst_see_all"
-						style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
-						android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/amethyst_all"
-						android:textColor="@color/yomea_primary" />
-				</LinearLayout>
 			</LinearLayout>
 		</LinearLayout>
 

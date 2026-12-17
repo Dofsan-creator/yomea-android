@@ -306,19 +306,6 @@ class DiscoverViewModel @Inject constructor(
 		// Each row leaves out what a row above has already shown: repeating a cover wastes the space
 		val shown = HashSet<String>()
 		val dismissed = snapshot.setting.dismissed
-		// Told once, where the reader will see it, and never after they have passed on anything
-		if (snapshot.setting.showTip && dismissed.isEmpty) {
-			add(
-				TipModel(
-					key = AppSettings.TIP_DISCOVER_DISMISS,
-					title = R.string.not_interested,
-					text = R.string.not_interested_tip,
-					icon = R.drawable.ic_tap,
-					primaryButtonText = R.string.got_it,
-					secondaryButtonText = 0,
-				),
-			)
-		}
 		val readerProfile = snapshot.setting.profile
 		val known = readerProfile?.knownTitles.orEmpty()
 		fun List<Manga>.available() = this.asSequence()
@@ -360,14 +347,19 @@ class DiscoverViewModel @Inject constructor(
 			// Built again whenever another row answers, so the log keeps one line a day for each title
 			val items = recommended.mapIndexed { pos, manga -> ShownItem(manga.id, manga.title, pos) }
 			viewModelScope.launch(Dispatchers.Default) { suggestionLog.logShown(SuggestionSurface.FOR_YOU, items) }
-			add(
-				DiscoverRowItem(
-					title = R.string.for_you,
-					items = recommended.toModels(),
-					isLoading = false,
-					opensSuggestions = forYou.isNotEmpty(),
-				),
-			)
+			if (forYou.isNotEmpty()) add(ListHeader(R.string.for_you, R.string.show_all))
+			addAll(recommended.take(FEATURED_COUNT).toModels())
+		}
+		// Keep the first screen for books. The dismissal hint follows the initial grid.
+		if (recommended.isNotEmpty() && snapshot.setting.showTip && dismissed.isEmpty) {
+			add(TipModel(
+				key = AppSettings.TIP_DISCOVER_DISMISS,
+				title = R.string.not_interested,
+				text = R.string.not_interested_tip,
+				icon = R.drawable.ic_tap,
+				primaryButtonText = R.string.got_it,
+				secondaryButtonText = 0,
+			))
 		}
 		for ((category, section) in rows) {
 			val row = section.manga.rotatedRow()
@@ -408,7 +400,7 @@ class DiscoverViewModel @Inject constructor(
 				),
 			)
 		}
-		val more = (forYou + rowManga + finds.manga).notShownYet(MAX_GRID)
+		val more = recommended.drop(FEATURED_COUNT) + (forYou + rowManga + finds.manga).notShownYet(MAX_GRID)
 		if (more.isNotEmpty()) {
 			add(ListHeader(R.string.more_for_you))
 			addAll(more.toModels())
@@ -500,6 +492,7 @@ class DiscoverViewModel @Inject constructor(
 	}
 
 	private companion object {
+		const val FEATURED_COUNT = 6
 		const val ROW_SIZE = 15
 		const val MAX_GRID = 60
 		const val PLACEHOLDERS = 9
