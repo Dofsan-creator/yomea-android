@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
-	android:paddingBottom="16dp">
+	android:paddingBottom="16dp" android:background="@color/yomea_background">
 
 	<com.google.android.material.bottomsheet.BottomSheetDragHandleView
 		android:layout_width="match_parent"
@@ -34,7 +34,7 @@
 				android:maxLines="3"
 				android:textAppearance="?textAppearanceHeadlineSmall"
 				android:textIsSelectable="true"
-				tools:text="ephemeral" />
+				tools:text="ephemeral"  android:fontFamily="serif" android:textSize="24sp" android:textColor="@color/yomea_onSurface" android:singleLine="false"/>
 
 			<TextView
 				android:id="@+id/text_phonetic"
@@ -57,7 +57,7 @@
 			android:layout_width="48dp"
 			android:layout_height="48dp"
 			android:contentDescription="@android:string/copy"
-			app:icon="@drawable/ic_text_copy" />
+			app:icon="@drawable/ic_text_copy"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</LinearLayout>
 
@@ -77,7 +77,7 @@
 			android:layout_height="wrap_content"
 			android:layout_weight="1"
 			android:text="@string/text_reader_define"
-			app:icon="@drawable/ic_text_define" />
+			app:icon="@drawable/ic_text_define"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<com.google.android.material.button.MaterialButton
 			android:id="@+id/button_mode_translate"
@@ -86,7 +86,7 @@
 			android:layout_height="wrap_content"
 			android:layout_weight="1"
 			android:text="@string/text_reader_translate"
-			app:icon="@drawable/ic_text_translate" />
+			app:icon="@drawable/ic_text_translate"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -169,6 +169,6 @@
 		android:layout_marginTop="16dp"
 		android:text="@string/text_reader_open_external_lookup"
 		app:icon="@drawable/ic_open_external"
-		app:iconGravity="textStart" />
+		app:iconGravity="textStart"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 </LinearLayout>

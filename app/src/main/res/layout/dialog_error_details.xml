@@ -3,7 +3,7 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
-	android:layout_height="wrap_content">
+	android:layout_height="wrap_content" android:background="@color/yomea_background">
 
 	<LinearLayout
 		android:layout_width="match_parent"
@@ -17,7 +17,7 @@
 			style="?textAppearanceBodyMedium"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			tools:text="@tools:sample/lorem[14]" />
+			tools:text="@tools:sample/lorem[14]"  android:fontFamily="serif" android:textSize="20sp" android:textColor="@color/yomea_onSurface"/>
 
 		<TextView
 			android:id="@+id/textView_browser"
@@ -35,7 +35,7 @@
 			android:layout_gravity="center_horizontal"
 			android:layout_marginBottom="2dp"
 			android:layout_marginTop="10dp"
-			android:text="@string/open_in_browser" />
+			android:text="@string/open_in_browser"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<TextView
 			android:id="@+id/textView_description"

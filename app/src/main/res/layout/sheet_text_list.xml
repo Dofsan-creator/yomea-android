@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
-	android:paddingBottom="12dp">
+	android:paddingBottom="12dp" android:background="@color/yomea_background">
 
 	<com.google.android.material.bottomsheet.BottomSheetDragHandleView
 		android:layout_width="match_parent"
@@ -17,9 +17,9 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="24dp"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?textAppearanceTitleLarge"
-		tools:text="@string/text_reader_contents" />
+		tools:text="@string/text_reader_contents"  android:fontFamily="serif" android:textSize="24sp" android:textColor="@color/yomea_onSurface" android:maxLines="3"/>
 
 	<TextView
 		android:id="@+id/text_subtitle"

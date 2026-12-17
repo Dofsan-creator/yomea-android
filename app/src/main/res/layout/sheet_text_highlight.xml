@@ -7,16 +7,16 @@
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
 	android:paddingTop="20dp"
-	android:paddingBottom="16dp">
+	android:paddingBottom="16dp" android:background="@color/yomea_background">
 
 	<TextView
 		android:id="@+id/text_title"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="24dp"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?textAppearanceTitleLarge"
-		tools:text="@string/text_reader_highlight" />
+		tools:text="@string/text_reader_highlight"  android:fontFamily="serif" android:textSize="24sp" android:textColor="@color/yomea_onSurface" android:maxLines="3"/>
 
 	<!-- The words that are highlighted, tinted with the colour they have -->
 	<com.google.android.material.card.MaterialCardView
@@ -26,7 +26,7 @@
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="16dp"
 		android:layout_marginTop="16dp"
-		app:cardCornerRadius="16dp">
+		app:cardCornerRadius="16dp" app:cardBackgroundColor="@color/yomea_surfaceContainer">
 
 		<LinearLayout
 			android:layout_width="match_parent"
@@ -79,7 +79,7 @@
 		android:layout_marginStart="12dp"
 		android:layout_marginTop="8dp"
 		android:text="@string/text_reader_add_note"
-		app:icon="@drawable/ic_text_note" />
+		app:icon="@drawable/ic_text_note"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	<com.google.android.material.textfield.TextInputLayout
 		android:id="@+id/layout_note"
@@ -126,7 +126,7 @@
 			android:visibility="gone"
 			app:icon="@drawable/ic_delete"
 			app:iconTint="?colorError"
-			tools:visibility="visible" />
+			tools:visibility="visible"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<Space
 			android:layout_width="0dp"
@@ -137,7 +137,7 @@
 			android:id="@+id/button_save"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
-			android:text="@string/save" />
+			android:text="@string/save"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</LinearLayout>
 

@@ -7,7 +7,7 @@
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
 	android:paddingHorizontal="?dialogPreferredPadding"
-	android:paddingTop="?dialogPreferredPadding">
+	android:paddingTop="?dialogPreferredPadding" android:background="@color/yomea_background">
 
 	<TextView
 		android:id="@+id/textView_path_label"
@@ -15,7 +15,7 @@
 		android:layout_height="wrap_content"
 		android:singleLine="true"
 		android:text="@string/location"
-		android:textAppearance="?textAppearanceLabelMedium" />
+		android:textAppearance="?textAppearanceLabelMedium"  android:fontFamily="serif" android:textSize="20sp" android:textColor="@color/yomea_onSurface"/>
 
 	<org.koitharu.kotatsu.core.ui.widgets.SelectableTextView
 		android:id="@+id/textView_path"

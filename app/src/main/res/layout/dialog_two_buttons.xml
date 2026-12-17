@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
-	android:padding="?dialogPreferredPadding">
+	android:padding="?dialogPreferredPadding" android:background="@color/yomea_background">
 
 	<ImageView
 		android:id="@android:id/icon"
@@ -25,43 +25,43 @@
 		android:gravity="center_horizontal"
 		android:textAlignment="center"
 		android:textAppearance="?textAppearanceLabelLarge"
-		android:textSize="18sp"
-		tools:text="@string/suggestions_summary" />
+		android:textSize="20sp"
+		tools:text="@string/suggestions_summary"  android:fontFamily="serif" android:textColor="@color/yomea_onSurface"/>
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@android:id/button1"
 		style="?materialButtonTonalStyle"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:minHeight="62dp"
+		android:minHeight="48dp"
 		android:visibility="gone"
 		app:shapeAppearance="?shapeAppearanceCornerMedium"
 		tools:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Material3.Corner.Top"
 		tools:text="Enable"
-		tools:visibility="visible" />
+		tools:visibility="visible"  android:textAllCaps="false"/>
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@android:id/button2"
 		style="?materialButtonTonalStyle"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:minHeight="62dp"
+		android:minHeight="48dp"
 		android:visibility="gone"
 		app:shapeAppearance="?shapeAppearanceCornerMedium"
 		tools:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Material3.Corner.None"
 		tools:text="Ask every time"
-		tools:visibility="visible" />
+		tools:visibility="visible"  android:textAllCaps="false"/>
 
 	<com.google.android.material.button.MaterialButton
 		android:id="@android:id/button3"
 		style="?materialButtonTonalStyle"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:minHeight="62dp"
+		android:minHeight="48dp"
 		android:visibility="gone"
 		app:shapeAppearance="?shapeAppearanceCornerMedium"
 		tools:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Material3.Corner.Bottom"
 		tools:text="No thanks"
-		tools:visibility="visible" />
+		tools:visibility="visible"  android:textAllCaps="false"/>
 
 </LinearLayout>

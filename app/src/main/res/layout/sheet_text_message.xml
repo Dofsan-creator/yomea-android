@@ -6,7 +6,7 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
-	android:paddingBottom="16dp">
+	android:paddingBottom="16dp" android:background="@color/yomea_background">
 
 	<com.google.android.material.bottomsheet.BottomSheetDragHandleView
 		android:layout_width="match_parent"
@@ -17,9 +17,9 @@
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:layout_marginHorizontal="24dp"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?textAppearanceTitleLarge"
-		tools:text="@string/text_reader_sleep_timer" />
+		tools:text="@string/text_reader_sleep_timer"  android:fontFamily="serif" android:textSize="24sp" android:textColor="@color/yomea_onSurface" android:maxLines="3"/>
 
 	<TextView
 		android:id="@+id/text_subtitle"
@@ -84,7 +84,7 @@
 			android:layout_height="wrap_content"
 			android:visibility="gone"
 			tools:text="@string/close"
-			tools:visibility="visible" />
+			tools:visibility="visible"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 		<com.google.android.material.button.MaterialButton
 			android:id="@+id/button_primary"
@@ -93,7 +93,7 @@
 			android:layout_marginStart="8dp"
 			android:visibility="gone"
 			tools:text="@string/text_reader_go_to_note"
-			tools:visibility="visible" />
+			tools:visibility="visible"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</LinearLayout>
 

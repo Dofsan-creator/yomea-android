@@ -6,15 +6,15 @@
 	android:layout_height="wrap_content"
 	android:gravity="center_vertical"
 	android:orientation="vertical"
-	android:padding="?attr/dialogPreferredPadding">
+	android:padding="?attr/dialogPreferredPadding" android:background="@color/yomea_background">
 
 	<TextView
 		android:id="@+id/textView_title"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:textAppearance="?attr/textAppearanceBodyLarge"
-		android:textColor="?android:textColorPrimary"
-		tools:text="Title" />
+		android:textColor="@color/yomea_onSurface"
+		tools:text="Title"  android:fontFamily="serif" android:textSize="20sp"/>
 
 	<com.google.android.material.progressindicator.LinearProgressIndicator
 		android:id="@+id/progressBar"

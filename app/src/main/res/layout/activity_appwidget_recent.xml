@@ -5,7 +5,7 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
-	android:orientation="vertical">
+	android:orientation="vertical" android:background="@color/yomea_background">
 
 	<com.google.android.material.appbar.MaterialToolbar
 		android:id="@id/toolbar"
@@ -20,7 +20,7 @@
 			android:layout_height="wrap_content"
 			android:layout_gravity="end"
 			android:layout_marginHorizontal="@dimen/toolbar_button_margin"
-			android:text="@string/done" />
+			android:text="@string/done"  android:minHeight="48dp" android:textAllCaps="false"/>
 
 	</com.google.android.material.appbar.MaterialToolbar>
 

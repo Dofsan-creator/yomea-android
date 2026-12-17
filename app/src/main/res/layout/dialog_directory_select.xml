@@ -10,4 +10,4 @@
 	android:scrollIndicators="top|bottom"
 	android:scrollbars="vertical"
 	app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-	tools:ignore="UnusedAttribute" />
+	tools:ignore="UnusedAttribute"  android:background="@color/yomea_background"/>

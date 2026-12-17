@@ -5,10 +5,10 @@
 	xmlns:tools="http://schemas.android.com/tools"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content"
-	android:background="@drawable/list_selector"
+	android:background="@drawable/home_panel"
 	android:paddingVertical="4dp"
 	android:paddingStart="?android:listPreferredItemPaddingStart"
-	tools:ignore="RtlSymmetry">
+	tools:ignore="RtlSymmetry" android:foreground="?selectableItemBackground" android:layout_marginHorizontal="8dp" android:layout_marginVertical="4dp">
 
 	<org.koitharu.kotatsu.image.ui.CoverStackView
 		android:id="@+id/coversView"
@@ -27,14 +27,14 @@
 		android:layout_marginStart="@dimen/margin_normal"
 		android:layout_marginEnd="?listPreferredItemPaddingEnd"
 		android:ellipsize="end"
-		android:singleLine="true"
+		android:singleLine="false"
 		android:textAppearance="?attr/textAppearanceBodyLarge"
 		app:layout_constraintBottom_toTopOf="@id/textView_subtitle"
 		app:layout_constraintEnd_toStartOf="@id/imageView_edit"
 		app:layout_constraintStart_toEndOf="@id/coversView"
 		app:layout_constraintTop_toTopOf="parent"
 		app:layout_constraintVertical_chainStyle="packed"
-		tools:text="@tools:sample/lorem[1]" />
+		tools:text="@tools:sample/lorem[1]"  android:fontFamily="serif" android:textSize="18sp" android:maxLines="2" android:textColor="@color/yomea_onSurface"/>
 
 	<TextView
 		android:id="@+id/textView_subtitle"
