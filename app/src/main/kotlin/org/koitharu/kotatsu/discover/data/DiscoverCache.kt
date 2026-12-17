@@ -15,7 +15,7 @@ import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
+import org.koitharu.kotatsu.core.util.ext.isLowRamDevice
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,7 +32,7 @@ class DiscoverCache @Inject constructor(
 	class Entry(val manga: List<Manga>, val savedAt: Long)
 
 	private val directory = File(context.cacheDir, "discover")
-	private val memory = ConcurrentHashMap<String, Entry>()
+	private val memory = DiscoverMemoryCache<String, Entry>(if (context.isLowRamDevice()) 8 else 24)
 	private val json = Json { ignoreUnknownKeys = true }
 
 	suspend fun get(key: String): Entry? {
@@ -59,10 +59,14 @@ class DiscoverCache @Inject constructor(
 				directory.mkdirs()
 				val text = json.encodeToString(StoredList(entry.savedAt, manga.map { StoredManga(it) }))
 				val file = fileOf(key)
-				val temporary = File(directory, file.name + ".tmp")
-				temporary.writeText(text)
-				temporary.renameTo(file)
-				trim()
+				val temporary = File.createTempFile("discover-", ".tmp", directory)
+				try {
+					temporary.writeText(text)
+					check(temporary.renameTo(file)) { "Cannot replace catalogue cache" }
+					trim()
+				} finally {
+					temporary.delete()
+				}
 			}
 		}.onFailure {
 			it.printStackTraceDebug()
@@ -71,7 +75,7 @@ class DiscoverCache @Inject constructor(
 
 	/** Lists come and go with what the reader looks at, and a list that has gone quiet is not worth keeping. */
 	private fun trim() {
-		val files = directory.listFiles() ?: return
+		val files = directory.listFiles { file -> file.isFile && file.extension == "json" } ?: return
 		if (files.size > MAX_FILES) {
 			files.sortedBy { it.lastModified() }.take(files.size - KEPT_AFTER_TRIM).forEach { it.delete() }
 		}

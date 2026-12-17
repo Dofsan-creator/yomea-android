@@ -58,7 +58,11 @@ class MemoryContentCache @Inject constructor(application: Application) : Compone
 
 	override fun onConfigurationChanged(newConfig: Configuration) = Unit
 
-	override fun onLowMemory() = Unit
+	override fun onLowMemory() {
+		detailsCache.clear()
+		pagesCache.clear()
+		relatedMangaCache.clear()
+	}
 
 	override fun onTrimMemory(level: Int) {
 		trimCache(detailsCache, level)

@@ -81,6 +81,7 @@
 		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_trending_small"
 			android:key="telemetry"
+			app:isPreferenceVisible="false"
 			android:persistent="false"
 			android:summary="@string/community_telemetry_summary"
 			android:title="@string/community_telemetry" />

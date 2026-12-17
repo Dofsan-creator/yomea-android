@@ -30,7 +30,6 @@ import org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.BackupsSettingsFragment
 import org.koitharu.kotatsu.settings.userdata.storage.DataCleanupSettingsFragment
-import org.koitharu.kotatsu.sourcescore.ui.CommunitySettingsFragment
 import javax.inject.Inject
 
 @Reusable

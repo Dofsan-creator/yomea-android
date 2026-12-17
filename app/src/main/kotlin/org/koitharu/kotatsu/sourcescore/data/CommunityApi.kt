@@ -2,7 +2,6 @@ package org.koitharu.kotatsu.sourcescore.data
 
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -16,7 +15,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.koitharu.kotatsu.core.network.CommonHeaders
-import org.koitharu.kotatsu.core.util.ext.processLifecycleScope
 import org.koitharu.kotatsu.parsers.util.await
 import kotlin.concurrent.withLock
 import java.util.Locale
@@ -344,10 +342,7 @@ class CommunityApi @Inject constructor(
 	 */
 	private val okHttpClient: OkHttpClient by lazy { okHttpClientLazy.get() }
 
-	init {
-		// Ahead of the first call, which may come from the main thread as well
-		processLifecycleScope.launch(Dispatchers.Default) { okHttpClient }
-	}
+	// The inherited service is disabled. Do not warm up its client at application startup.
 
 	private val json = communityJson
 
@@ -782,11 +777,14 @@ class CommunityApi @Inject constructor(
 			.getOrDefault(NicknamePush.Failed)
 	}
 
-	private fun request(path: String) = Request.Builder()
-		.url(settings.serverUrl + path)
-		// The secret *is* the credential. It travels only over TLS and is never logged.
-		.header(CommonHeaders.AUTHORIZATION, "Bearer ${settings.requireSecret()}")
-		.header("X-Redo-Region", currentRegion())
+	private fun request(path: String): Request.Builder {
+		// Do not even create a local community identity while the service is disabled.
+		if (!settings.isEnabled) throw java.io.IOException("Yomea community service is unavailable")
+		return Request.Builder()
+			.url(settings.serverUrl + path)
+			.header(CommonHeaders.AUTHORIZATION, "Bearer ${settings.requireSecret()}")
+			.header("X-Redo-Region", currentRegion())
+	}
 
 	private fun publicRequest(path: String) = Request.Builder()
 		.url(settings.serverUrl + path)
