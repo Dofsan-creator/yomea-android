@@ -49,4 +49,9 @@
         <item quantity="one">%d new update</item>
         <item quantity="other">%d new updates</item>
     </plurals>
+    <string name="collection_offline">Downloaded works</string>
+    <plurals name="collection_favourites_total">
+        <item quantity="one">%d favourite work in total</item>
+        <item quantity="other">%d favourite works in total</item>
+    </plurals>
 </resources>

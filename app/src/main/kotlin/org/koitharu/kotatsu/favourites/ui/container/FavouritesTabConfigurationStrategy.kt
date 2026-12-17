@@ -14,7 +14,7 @@ class FavouritesTabConfigurationStrategy(
 
 	override fun onConfigureTab(tab: TabLayout.Tab, position: Int) {
 		val item = adapter.getItem(position)
-		tab.text = item.title ?: tab.view.context.getString(R.string.all_favourites)
+		tab.text = item.title ?: tab.view.context.getString(R.string.favourites)
 		tab.tag = item
 		PopupMenuMediator(
 			FavouriteTabPopupMenuProvider(tab.view.context, router, viewModel, item.id)

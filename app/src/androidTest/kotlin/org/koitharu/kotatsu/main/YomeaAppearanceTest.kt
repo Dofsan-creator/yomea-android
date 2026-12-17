@@ -70,6 +70,22 @@ class YomeaAppearanceTest {
 				check(action.isClickable && action.height >= 48 * density - 1 && action.width >= 48 * density - 1)
 			}
 			check(shelf.childCount == 4 && shelf.getChildAt(0).width >= 96 * density)
+			val collection = inflater.inflate(R.layout.fragment_favourites_container, null)
+			val tabs = collection.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs)
+			listOf("Favoris", "À lire", "Mes séries").forEach { label ->
+				tabs.addTab(tabs.newTab().setText(label))
+			}
+			val total = collection.findViewById<TextView>(R.id.collection_count)
+			total.visibility = View.VISIBLE
+			total.text = context.resources.getQuantityString(R.plurals.collection_favourites_total, 12, 12)
+			collection.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((600 * density).toInt(), View.MeasureSpec.EXACTLY))
+			collection.layout(0, 0, collection.measuredWidth, collection.measuredHeight)
+			val offline = collection.findViewById<View>(R.id.collection_offline)
+			check(offline.isClickable && offline.height >= 48 * density - 1 && offline.width >= 48 * density - 1)
+			check(tabs.height >= 48 * density - 1 && tabs.tabCount == 3)
+			check(total.lineCount >= 1 && total.bottom <= collection.measuredHeight)
+			check(collection.findViewById<View>(R.id.pager).height > 0)
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
 			}

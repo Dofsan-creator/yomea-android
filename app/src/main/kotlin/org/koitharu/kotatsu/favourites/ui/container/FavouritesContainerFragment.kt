@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseFragment
 import org.koitharu.kotatsu.core.ui.util.ActionModeListener
@@ -38,6 +39,7 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 	View.OnClickListener {
 
 	private val viewModel: FavouritesContainerViewModel by viewModels()
+	private var tabMediator: TabLayoutMediator? = null
 
 	override val recyclerView: RecyclerView?
 		get() = (findCurrentFragment() as? RecyclerViewOwner)?.recyclerView
@@ -51,13 +53,19 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 		super.onViewBindingCreated(binding, savedInstanceState)
 		val pagerAdapter = FavouritesContainerAdapter(this)
 		binding.pager.adapter = pagerAdapter
-		binding.pager.offscreenPageLimit = 1
 		binding.pager.recyclerView?.isNestedScrollingEnabled = false
-		TabLayoutMediator(
+		tabMediator = TabLayoutMediator(
 			binding.tabs,
 			binding.pager,
 			FavouritesTabConfigurationStrategy(pagerAdapter, viewModel, router),
-		).attach()
+		).also { it.attach() }
+		binding.collectionOffline.setOnClickListener { router.openList(LocalMangaSource, null, null) }
+		viewModel.favouriteCount.observe(viewLifecycleOwner) { count ->
+			binding.collectionCount.isVisible = count != null
+			if (count != null) {
+				binding.collectionCount.text = resources.getQuantityString(R.plurals.collection_favourites_total, count, count)
+			}
+		}
 		binding.stubEmpty.setOnInflateListener(this)
 		actionModeDelegate.addListener(this)
 		viewModel.categories.observe(viewLifecycleOwner, pagerAdapter)
@@ -68,6 +76,9 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 
 	override fun onDestroyView() {
 		actionModeDelegate.removeListener(this)
+		tabMediator?.detach()
+		tabMediator = null
+		viewBinding?.pager?.adapter = null
 		super.onDestroyView()
 	}
 
@@ -77,6 +88,7 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 		viewBinding?.run {
 			pager.isUserInputEnabled = false
 			tabs.setTabsEnabled(false)
+			collectionOffline.isEnabled = false
 		}
 	}
 
@@ -84,6 +96,7 @@ class FavouritesContainerFragment : BaseFragment<FragmentFavouritesContainerBind
 		viewBinding?.run {
 			pager.isUserInputEnabled = true
 			tabs.setTabsEnabled(true)
+			collectionOffline.isEnabled = true
 		}
 	}
 

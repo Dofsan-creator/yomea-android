@@ -49,4 +49,9 @@
         <item quantity="one">%d nouveauté</item>
         <item quantity="other">%d nouveautés</item>
     </plurals>
+    <string name="collection_offline">Œuvres téléchargées</string>
+    <plurals name="collection_favourites_total">
+        <item quantity="one">%d œuvre favorite au total</item>
+        <item quantity="other">%d œuvres favorites au total</item>
+    </plurals>
 </resources>

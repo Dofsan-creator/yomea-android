@@ -11,21 +11,69 @@
 		android:id="@+id/tabs"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
+		android:minHeight="48dp"
 		android:background="@null"
+		app:tabContentStart="12dp"
 		app:tabGravity="start"
-		app:tabMode="scrollable" />
+		app:tabMode="scrollable"
+		app:tabMinWidth="64dp"
+		app:tabPaddingStart="16dp"
+		app:tabPaddingEnd="16dp"
+		app:tabBackground="@drawable/yomea_collection_tab"
+		app:tabIndicatorHeight="0dp"
+		app:tabTextColor="@color/yomea_onSurfaceVariant"
+		app:tabSelectedTextColor="@color/yomea_primary" />
 
-	<androidx.viewpager2.widget.ViewPager2
-		android:id="@+id/pager"
+	<LinearLayout
 		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		tools:visibility="gone" />
+		android:layout_height="wrap_content"
+		android:layout_marginHorizontal="16dp"
+		android:orientation="vertical">
 
-	<ViewStub
-		android:id="@+id/stub_empty"
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/collection_offline"
+			style="@style/Widget.Material3.Button.OutlinedButton"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:minHeight="48dp"
+			android:layout_marginTop="4dp"
+			android:text="@string/collection_offline"
+			android:textAllCaps="false"
+			android:textColor="@color/yomea_onSurface"
+			app:icon="@drawable/ic_download"
+			app:iconTint="@color/yomea_primary"
+			app:cornerRadius="24dp"
+			app:strokeColor="@color/yomea_rim" />
+
+		<TextView
+			android:id="@+id/collection_count"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:layout_marginBottom="6dp"
+			android:textColor="@color/yomea_onSurfaceVariant"
+			android:textSize="13sp"
+			android:visibility="gone"
+			tools:text="12 œuvres favorites au total"
+			tools:visibility="visible" />
+	</LinearLayout>
+
+	<FrameLayout
 		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:layout="@layout/item_empty_state"
-		tools:visibility="visible" />
+		android:layout_height="0dp"
+		android:layout_weight="1">
+
+		<androidx.viewpager2.widget.ViewPager2
+			android:id="@+id/pager"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
+
+		<ViewStub
+			android:id="@+id/stub_empty"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent"
+			android:layout="@layout/item_empty_state"
+			tools:visibility="gone" />
+	</FrameLayout>
 
 </LinearLayout>

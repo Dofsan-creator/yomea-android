@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<style name="ThemeOverlay.Yomea.Collection" parent="">
+		<item name="gridTitleTextAppearance">@style/TextAppearance.Yomea.CollectionTitle</item>
+		<item name="gridTitleTextAppearanceSmall">@style/TextAppearance.Yomea.CollectionTitle.Small</item>
+	</style>
+	<style name="TextAppearance.Yomea.CollectionTitle" parent="TextAppearance.Kotatsu.GridTitle">
+		<item name="android:fontFamily">serif</item>
+		<item name="fontFamily">serif</item>
+	</style>
+	<style name="TextAppearance.Yomea.CollectionTitle.Small" parent="TextAppearance.Kotatsu.GridTitle.Small">
+		<item name="android:fontFamily">serif</item>
+		<item name="fontFamily">serif</item>
+	</style>
+</resources>

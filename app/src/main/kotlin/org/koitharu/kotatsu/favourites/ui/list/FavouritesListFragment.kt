@@ -1,10 +1,13 @@
 package org.koitharu.kotatsu.favourites.ui.list
 
 import android.os.Bundle
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.viewModels
@@ -32,6 +35,11 @@ class FavouritesListFragment : MangaListFragment(), PopupMenu.OnMenuItemClickLis
 
 	val categoryId
 		get() = viewModel.categoryId
+
+	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?): FragmentListBinding {
+		val themed = ContextThemeWrapper(inflater.context, R.style.ThemeOverlay_Yomea_Collection)
+		return FragmentListBinding.inflate(inflater.cloneInContext(themed), container, false)
+	}
 
 	override fun onViewBindingCreated(binding: FragmentListBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
