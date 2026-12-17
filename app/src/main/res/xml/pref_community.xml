@@ -3,51 +3,51 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	android:title="@string/community">
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:key="enabled"
 		android:summary="@string/community_enabled_summary"
 		android:title="@string/community_enabled" />
 
-	<PreferenceCategory
+	<PreferenceCategory android:layout="@layout/preference_yomea_category"
 		android:key="account"
 		android:title="@string/community"
 		app:isPreferenceVisible="false"
 		xmlns:app="http://schemas.android.com/apk/res-auto">
 
-		<EditTextPreference
+		<EditTextPreference android:layout="@layout/preference_yomea_card"
 			android:dependency="enabled"
 			android:key="nickname"
 			android:summary="@string/community_nickname_summary"
 			android:title="@string/community_nickname"
 			app:useSimpleSummaryProvider="false" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="enabled"
 			android:key="server"
 			android:summary="@string/community_server"
 			android:title="@string/community_server" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="enabled"
 			android:key="recovery"
 			android:summary="@string/community_recovery_summary"
 			android:title="@string/community_recovery" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="enabled"
 			android:key="export"
 			android:summary="@string/community_export_summary"
 			android:title="@string/community_export" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="enabled"
 			android:key="delete"
 			android:summary="@string/community_delete_summary"
 			android:title="@string/community_delete" />
 	</PreferenceCategory>
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:key="intro"
 		android:summary="@string/community_intro_replay_summary"
 		android:title="@string/community_intro_replay" />

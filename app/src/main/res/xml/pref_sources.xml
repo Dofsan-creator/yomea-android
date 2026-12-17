@@ -3,19 +3,19 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto"
 	android:title="@string/remote_sources">
-	<ListPreference
+	<ListPreference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_sort_asc"
 		android:key="sources_sort_order"
 		android:title="@string/sort_order"
 		app:useSimpleSummaryProvider="true" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="true"
 		android:icon="@drawable/ic_grid"
 		android:key="sources_grid"
 		android:title="@string/show_in_grid_view" />
 
-	<PreferenceScreen
+	<PreferenceScreen android:layout="@layout/preference_yomea_card"
 		android:fragment="org.koitharu.kotatsu.settings.sources.manage.SourcesManageFragment"
 		android:icon="@drawable/ic_manga_source"
 		android:key="remote_sources"
@@ -23,20 +23,20 @@
 		android:title="@string/manage_sources"
 		app:allowDividerAbove="true" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_list"
 		android:key="sources_catalog"
 		android:persistent="false"
 		android:title="@string/sources_catalog" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:icon="@drawable/ic_check"
 		android:key="sources_enabled_all"
 		android:summary="@string/enable_all_sources_summary"
 		android:title="@string/enable_all_sources" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="true"
 		android:icon="@drawable/ic_app_update"
 		android:key="parsers_auto_update"
@@ -44,14 +44,14 @@
 		android:title="@string/sources_auto_update"
 		app:allowDividerAbove="true" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:icon="@drawable/ic_replace"
 		android:key="mirror_switching"
 		android:summary="@string/mirror_switching_summary"
 		android:title="@string/mirror_switching" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_open_external"
 		android:key="handle_links"
 		android:persistent="false"

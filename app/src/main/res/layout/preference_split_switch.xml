@@ -9,7 +9,10 @@
 	android:gravity="center_vertical"
 	android:orientation="horizontal"
 	android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
-	tools:ignore="RtlSymmetry">
+	tools:ignore="RtlSymmetry"
+	android:background="@drawable/home_panel"
+	android:layout_marginHorizontal="12dp"
+	android:layout_marginVertical="4dp">
 
 	<LinearLayout
 		android:id="@+id/press_container"
@@ -36,8 +39,8 @@
 				android:id="@android:id/title"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:ellipsize="marquee"
-				android:singleLine="true"
+				android:ellipsize="end"
+				android:maxLines="3"
 				android:textAppearance="?android:attr/textAppearanceListItem" />
 
 			<TextView
@@ -50,7 +53,7 @@
 				android:layout_gravity="start"
 				android:maxLines="10"
 				android:textAlignment="viewStart"
-				android:textColor="?android:attr/textColorSecondary" />
+				android:textColor="@color/yomea_onSurfaceVariant" />
 
 		</RelativeLayout>
 	</LinearLayout>

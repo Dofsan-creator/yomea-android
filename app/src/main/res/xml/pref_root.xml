@@ -3,7 +3,7 @@
 	xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 	<Preference android:key="yomea_settings_intro" android:persistent="false" android:selectable="false" android:layout="@layout/preference_yomea_intro" android:title="@string/yomea_settings_heading" android:summary="@string/yomea_settings_subheading" app:iconSpaceReserved="false" />
-	<PreferenceCategory android:title="@string/settings_group_reading">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/settings_group_reading">
 
 		<Preference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_wrap"
@@ -26,7 +26,7 @@
 
 	</PreferenceCategory>
 
-	<PreferenceCategory android:title="@string/settings_group_finding">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/settings_group_finding">
 
 		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment"
@@ -48,7 +48,7 @@
 
 	</PreferenceCategory>
 
-	<PreferenceCategory android:title="@string/settings_group_data">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/settings_group_data">
 
 		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.DownloadsSettingsFragment"
@@ -70,7 +70,7 @@
 
 	</PreferenceCategory>
 
-	<PreferenceCategory android:title="@string/settings_group_app">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/settings_group_app">
 
 		<PreferenceScreen android:layout="@layout/preference_yomea_card"
 			android:fragment="org.koitharu.kotatsu.settings.NotificationsSettingsFragment"

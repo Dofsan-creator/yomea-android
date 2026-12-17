@@ -10,7 +10,7 @@
 		android:layout="@layout/preference_toggle_header"
 		android:title="@string/suggestions_enable" />
 
-	<SwitchPreferenceCompat
+	<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 		android:defaultValue="false"
 		android:dependency="suggestions"
 		android:icon="@drawable/ic_manga_source"
@@ -18,14 +18,14 @@
 		android:summary="@string/suggestions_disabled_sources_summary"
 		android:title="@string/include_disabled_sources" />
 
-	<org.koitharu.kotatsu.settings.utils.MultiAutoCompleteTextViewPreference
+	<org.koitharu.kotatsu.settings.utils.MultiAutoCompleteTextViewPreference android:layout="@layout/preference_yomea_card"
 		android:dependency="suggestions"
 		android:icon="@drawable/ic_tag"
 		android:key="suggestions_exclude_tags"
 		android:summary="@string/suggestions_excluded_genres_summary"
 		android:title="@string/suggestions_excluded_genres" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_info_outline"
 		android:key="track_warning"
 		android:persistent="false"

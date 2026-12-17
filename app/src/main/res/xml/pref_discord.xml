@@ -9,7 +9,7 @@
 		android:layout="@layout/preference_toggle_header"
 		android:title="@string/discord_share_reading" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:key="discord_status"
 		android:selectable="false" />
 

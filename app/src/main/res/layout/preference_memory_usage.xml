@@ -7,7 +7,10 @@
 	android:layout_height="wrap_content"
 	android:orientation="vertical"
 	android:paddingBottom="4dp"
-	tools:ignore="RtlSymmetry">
+	tools:ignore="RtlSymmetry"
+	android:background="@drawable/home_panel"
+	android:layout_marginHorizontal="12dp"
+	android:layout_marginVertical="4dp">
 
 	<org.koitharu.kotatsu.core.ui.widgets.SegmentedBarView
 		android:id="@+id/bar"

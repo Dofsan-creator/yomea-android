@@ -10,7 +10,7 @@
 		android:layout="@layout/preference_toggle_header"
 		android:title="@string/check_new_chapters_title" />
 
-	<ListPreference
+	<ListPreference android:layout="@layout/preference_yomea_card"
 		android:defaultValue="1"
 		android:dependency="tracker_enabled"
 		android:entries="@array/tracker_frequency"
@@ -20,7 +20,7 @@
 		android:title="@string/frequency_of_check"
 		app:useSimpleSummaryProvider="true" />
 
-	<MultiSelectListPreference
+	<MultiSelectListPreference android:layout="@layout/preference_yomea_card"
 		android:defaultValue="@array/values_track_sources_default"
 		android:dependency="tracker_enabled"
 		android:entries="@array/track_sources"
@@ -29,12 +29,12 @@
 		android:key="track_sources"
 		android:title="@string/track_sources" />
 
-	<Preference
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_heart"
 		android:key="track_categories"
 		android:title="@string/favourites_categories" />
 
-	<ListPreference
+	<ListPreference android:layout="@layout/preference_yomea_card"
 		android:dependency="tracker_enabled"
 		android:entries="@array/tracker_download_strategies"
 		android:icon="@drawable/ic_download"
@@ -42,9 +42,9 @@
 		android:title="@string/download_new_chapters"
 		app:useSimpleSummaryProvider="true" />
 
-	<PreferenceCategory android:title="@string/troubleshooting">
+	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/troubleshooting">
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="tracker_enabled"
 			android:icon="@drawable/ic_script"
 			android:key="tracker_debug"
@@ -52,7 +52,7 @@
 			android:summary="@string/tracker_debug_info_summary"
 			android:title="@string/tracker_debug_info" />
 
-		<Preference
+		<Preference android:layout="@layout/preference_yomea_card"
 			android:dependency="tracker_enabled"
 			android:icon="@drawable/ic_battery_outline"
 			android:key="ignore_dose"
@@ -61,7 +61,7 @@
 			android:title="@string/disable_battery_optimization"
 			app:isPreferenceVisible="false" />
 
-		<org.koitharu.kotatsu.settings.utils.LinksPreference
+		<org.koitharu.kotatsu.settings.utils.LinksPreference android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_info_outline"
 			android:key="track_warning"
 			android:persistent="false"

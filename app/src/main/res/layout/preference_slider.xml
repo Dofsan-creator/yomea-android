@@ -13,7 +13,10 @@
 	android:orientation="horizontal"
 	android:paddingStart="?android:attr/listPreferredItemPaddingStart"
 	android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
-	tools:ignore="PrivateResource">
+	tools:ignore="PrivateResource"
+	android:background="@drawable/home_panel"
+	android:layout_marginHorizontal="12dp"
+	android:layout_marginVertical="4dp">
 
 	<include layout="@layout/image_frame" />
 
@@ -38,9 +41,9 @@
 				android:layout_width="0dp"
 				android:layout_weight="1"
 				android:layout_height="wrap_content"
-				android:ellipsize="marquee"
+				android:ellipsize="end"
 				android:labelFor="@id/seekbar"
-				android:singleLine="true"
+				android:maxLines="3"
 				android:textAppearance="?android:attr/textAppearanceListItem"
 				tools:ignore="LabelFor" />
 
@@ -49,9 +52,9 @@
 				style="@style/PreferenceSummaryTextStyle"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:singleLine="true"
+				android:maxLines="3"
 				android:textAlignment="viewStart"
-				android:textColor="?android:attr/textColorSecondary" />
+				android:textColor="@color/yomea_onSurfaceVariant" />
 
 		</LinearLayout>
 
