@@ -29,3 +29,6 @@ La CI ordinaire utilise désormais les parseurs publics épinglés sans token pe
 
 ## Clé publique de Yomea
 La clé publique EC générée par le propriétaire le 17 décembre 2026 est enregistrée dans `config/parsers-public-key.txt`. Les builds Yomea font confiance à cette clé et utilisent par défaut le répertoire GitHub Releases des parseurs. `PARSERS_BUNDLE_KEY=none` reste possible pour désactiver les mises à jour dans un build local. La CI release refuse une variable publique divergente. La clé privée reste uniquement chez le propriétaire; aucun secret de signature ni empreinte APK n'a été configuré ici. La distribution effective nécessite des bundles signés et une première version APK signée.
+
+## Certificat APK officiel et maintenance CI
+Empreinte SHA-256 du certificat public fournie par le propriétaire : `config/apk-certificate-sha256.txt`. Le candidat de distribution transporte cette empreinte et la signature finale est refusée si son certificat diverge. Une éventuelle variable YOMEA_APK_CERT_SHA256 doit être identique, mais n'est plus indispensable. Les workflows utilisent des actions dont les manifestes déclarent Node.js 24 (checkout v5, setup-java v5, Gradle v5, Android v4, upload-artifact v6, download-artifact v7). Java 17, Gradle 9 et le SDK du projet restent inchangés. Vérification sur CI requise. Les secrets privés restent à configurer.

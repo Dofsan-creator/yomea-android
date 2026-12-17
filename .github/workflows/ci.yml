@@ -20,23 +20,23 @@ jobs:
       PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
     steps:
       - name: Checkout Yomea Android
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           path: yomea-android
           persist-credentials: false
       - name: Checkout the pinned Yomea parsers
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: Dofsan-creator/yomea-parsers
           ref: ${{ env.PARSERS_REF }}
           path: yomea-parsers
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
       - name: Install matching Android SDK
@@ -73,7 +73,7 @@ jobs:
           git -C ../yomea-parsers rev-parse HEAD > ci-reports/parsers-revision.txt
       - name: Preserve verified debug APKs
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: yomea-debug-ci
           path: |
@@ -83,7 +83,7 @@ jobs:
           retention-days: 14
       - name: Preserve diagnostic and unit-test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: yomea-android-reports
           path: |
