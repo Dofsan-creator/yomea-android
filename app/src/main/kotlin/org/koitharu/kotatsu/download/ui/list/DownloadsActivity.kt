@@ -61,6 +61,16 @@ class DownloadsActivity : BaseActivity<ActivityDownloadsBinding>(),
 		}
 		addMenuProvider(DownloadsMenuProvider(this, viewModel))
 		viewModel.items.observe(this, downloadsAdapter)
+		viewModel.summary.observe(this) { summary ->
+			viewBinding.downloadsPending.text = summary?.pending?.toString() ?: "—"
+			viewBinding.downloadsFinished.text = summary?.finished?.toString() ?: "—"
+			viewBinding.downloadsErrors.text = summary?.errors?.toString() ?: "—"
+		}
+		viewBinding.downloadsPauseAll.setOnClickListener { viewModel.pauseAll() }
+		viewBinding.downloadsResumeAll.setOnClickListener { viewModel.resumeAll() }
+		viewBinding.downloadsSettings.setOnClickListener { router.openDownloadsSetting() }
+		viewModel.hasActiveWorks.observe(this) { viewBinding.downloadsPauseAll.isEnabled = it }
+		viewModel.hasPausedWorks.observe(this) { viewBinding.downloadsResumeAll.isEnabled = it }
 		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.recyclerView))
 		val menuInvalidator = MenuInvalidator(this)
 		viewModel.hasActiveWorks.observe(this, menuInvalidator)

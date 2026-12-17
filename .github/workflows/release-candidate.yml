@@ -19,7 +19,7 @@ on:
       version_code:
         description: 'Increasing Android integer version code'
         required: true
-        default: '14'
+        default: '15'
       sign:
         description: 'Sign candidate (main only; no public publication)'
         type: boolean
@@ -40,7 +40,7 @@ jobs:
       PARSERS_REF: a02e9af9702ed6e32ca8616a12dbc045e2ccf166
       PARSERS_BUNDLE_KEY: ${{ vars.YOMEA_PARSERS_PUBLIC_KEY }}
       VERSION_NAME: ${{ inputs.version_name || '0.2.3' }}
-      VERSION_CODE: ${{ inputs.version_code || '14' }}
+      VERSION_CODE: ${{ inputs.version_code || '15' }}
       SIGN_REQUESTED: ${{ inputs.sign || false }}
     steps:
       - uses: actions/checkout@v5

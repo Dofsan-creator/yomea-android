@@ -22,4 +22,12 @@
     <string name="yomea_history_journal">Reading journal</string>
     <string name="yomea_history_position">Page %1$d · %2$s%% read</string>
     <string name="yomea_history_page">Page %1$d</string>
+    <string name="yomea_downloads_eyebrow">OFFLINE WORKSPACE</string>
+    <string name="yomea_downloads_title">Download queue</string>
+    <string name="yomea_downloads_hint">Track your download tasks and their progress.</string>
+    <string name="yomea_downloads_pending">Pending</string>
+    <string name="yomea_downloads_finished">Completed</string>
+    <string name="yomea_downloads_errors">Failed / cancelled</string>
+    <string name="yomea_downloads_pause_all">Pause all</string>
+    <string name="yomea_downloads_resume_all">Resume all</string>
 </resources>

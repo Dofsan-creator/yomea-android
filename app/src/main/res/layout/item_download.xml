@@ -8,13 +8,13 @@
 	app:cardElevation="0dp"
 	app:strokeColor="@color/yomea_rim"
 	app:strokeWidth="1dp"
-	app:cardBackgroundColor="@color/yomea_glass_top"
+	app:cardBackgroundColor="@color/yomea_surfaceContainer"
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content">
 
 	<androidx.constraintlayout.widget.ConstraintLayout
 		android:id="@+id/constraintLayout"
-		android:background="@drawable/yomea_glass"
+		android:background="@color/yomea_surfaceContainer"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
 		android:paddingBottom="12dp">
@@ -22,7 +22,9 @@
 		<org.koitharu.kotatsu.image.ui.CoverImageView
 			android:id="@+id/imageView_cover"
 			android:layout_width="64dp"
-			android:layout_height="64dp"
+			android:layout_height="96dp"
+			android:scaleType="centerCrop"
+			app:aspectRationWidth="0" app:aspectRationHeight="0"
 			android:layout_marginStart="12dp"
 			android:layout_marginTop="12dp"
 			app:layout_constraintStart_toStartOf="parent"
@@ -38,8 +40,10 @@
 			android:layout_marginTop="12dp"
 			android:ellipsize="end"
 			android:gravity="center_vertical"
-			android:singleLine="true"
-			android:textAppearance="?attr/textAppearanceTitleSmall"
+			android:maxLines="3"
+			android:fontFamily="serif"
+			android:textSize="17sp"
+			android:textColor="@color/yomea_onSurface"
 			app:layout_constraintEnd_toStartOf="@id/button_expand"
 			app:layout_constraintStart_toEndOf="@id/imageView_cover"
 			app:layout_constraintTop_toTopOf="parent"
@@ -157,6 +161,7 @@
 			style="?materialButtonOutlinedStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
+			android:minHeight="48dp"
 			android:text="@string/pause"
 			android:visibility="gone"
 			tools:visibility="visible" />
@@ -166,6 +171,7 @@
 			style="?materialButtonOutlinedStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
+			android:minHeight="48dp"
 			android:text="@string/resume"
 			android:visibility="gone"
 			tools:visibility="visible" />
@@ -175,6 +181,7 @@
 			style="?materialButtonOutlinedStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
+			android:minHeight="48dp"
 			android:text="@string/skip"
 			android:visibility="gone"
 			tools:visibility="visible" />
@@ -184,6 +191,7 @@
 			style="?materialButtonOutlinedStyle"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
+			android:minHeight="48dp"
 			android:text="@string/skip_all"
 			android:visibility="gone"
 			tools:visibility="visible" />

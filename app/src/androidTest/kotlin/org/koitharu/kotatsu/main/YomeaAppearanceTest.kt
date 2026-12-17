@@ -172,6 +172,15 @@ class YomeaAppearanceTest {
 			for (id in listOf(R.id.button_prev, R.id.button_next, R.id.button_save, R.id.button_bookmark, R.id.button_options)) {
 				check(readerActions.findViewById<View>(id).width >= 48 * density - 1)
 			}
+			val historyRow = inflater.inflate(R.layout.item_yomea_history, null)
+			historyRow.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			historyRow.layout(0, 0, historyRow.measuredWidth, historyRow.measuredHeight)
+			check(historyRow.findViewById<View>(R.id.history_read).width >= 48 * density - 1)
+			val downloads = inflater.inflate(R.layout.activity_downloads, null)
+			for (id in listOf(R.id.downloads_pending, R.id.downloads_finished, R.id.downloads_errors, R.id.downloads_pause_all, R.id.downloads_resume_all)) {
+				check(downloads.findViewById<View>(id) != null)
+			}
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header, R.layout.item_chapter)) {
 				inflater.inflate(screen, null)
 			}

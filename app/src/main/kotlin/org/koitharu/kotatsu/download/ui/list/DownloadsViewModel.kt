@@ -70,6 +70,9 @@ class DownloadsViewModel @Inject constructor(
 	}.withErrorHandling()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 
+	internal val summary = works.map { list -> list?.let { DownloadQueueSummary.from(it.map { work -> work.workState }) } }
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(5_000), null)
+
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 
 	val items = works.map {
