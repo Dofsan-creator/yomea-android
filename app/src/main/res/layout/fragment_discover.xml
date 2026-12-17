@@ -24,6 +24,8 @@
 			<com.google.android.material.button.MaterialButton android:id="@+id/discover_formats" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_discover_formats" android:maxLines="2" android:textAllCaps="false"/>
 			<androidx.appcompat.widget.AppCompatImageButton android:id="@+id/discover_refresh" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/amethyst_round" android:contentDescription="@string/yomea_feed_refresh" app:srcCompat="@drawable/ic_app_update" app:tint="@color/yomea_primary"/>
 		</LinearLayout>
+		<com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/discover_refresh_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:indeterminate="true" android:visibility="gone" app:indicatorColor="@color/yomea_primary"/>
+		<TextView android:id="@+id/discover_refresh_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:textSize="12sp" android:textColor="@color/yomea_onSurfaceVariant" android:accessibilityLiveRegion="polite" android:layout_marginBottom="4dp"/>
 		<TextView android:id="@+id/discover_top_note" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/yomea_discover_chart_note" android:textSize="12sp" android:textColor="@color/yomea_onSurfaceVariant"/>
 
 	</LinearLayout>

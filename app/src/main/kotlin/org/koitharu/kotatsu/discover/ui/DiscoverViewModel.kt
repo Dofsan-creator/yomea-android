@@ -37,6 +37,7 @@ import org.koitharu.kotatsu.core.model.unwrap
 import org.koitharu.kotatsu.discover.domain.DiscoverRanking
 import org.koitharu.kotatsu.discover.domain.DiscoverRepository
 import org.koitharu.kotatsu.discover.domain.DiscoverSection
+import org.koitharu.kotatsu.discover.domain.DiscoverRefreshOutcome
 import org.koitharu.kotatsu.discover.domain.DiscoverWindow
 import org.koitharu.kotatsu.discover.domain.MangaDismisser
 import org.koitharu.kotatsu.discover.domain.ReaderCategory
@@ -78,6 +79,10 @@ class DiscoverViewModel @Inject constructor(
 
 	/** Bumping it asks for everything again. Zero is the first load, which may use the cache. */
 	private val refreshes = MutableStateFlow(0)
+	private val lastTopRefresh = java.util.concurrent.atomic.AtomicInteger(0)
+	private val lastFindsRefresh = java.util.concurrent.atomic.AtomicInteger(0)
+	private val _refreshStatus = MutableStateFlow(DiscoverRefreshStatus())
+	val refreshStatus: kotlinx.coroutines.flow.StateFlow<DiscoverRefreshStatus> = _refreshStatus
 
 	/**
 	 * On how many of the last days each title was shown on the row without being opened. The log can be several
@@ -122,16 +127,28 @@ class DiscoverViewModel @Inject constructor(
 		.distinctUntilChanged { old, new -> old === new }
 		.shared()
 
-	private val isNewTopRefresh = refreshGate()
-
 	private val top: Flow<DiscoverSection> = combine(window, filter, refreshes, ::Triple)
-		.flatMapLatest { (window, filter, refresh) -> repository.observeTop(window, filter, isNewTopRefresh(refresh)).loading() }
+		.flatMapLatest { (window, filter, refresh) ->
+			repository.observeTop(window, filter, refresh > lastTopRefresh.get()).loading()
+				.onEach { section ->
+					if (section.isFinal) {
+						lastTopRefresh.set(refresh)
+						finishRefresh(refresh, DiscoverTab.TOP, section)
+					}
+				}
+		}
 		.shared()
 
-	private val isNewFindsRefresh = refreshGate()
-
 	private val newFinds: Flow<DiscoverSection> = combine(filter, refreshes, ::Pair)
-		.flatMapLatest { (filter, refresh) -> repository.observeNewFinds(filter, isNewFindsRefresh(refresh)).loading() }
+		.flatMapLatest { (filter, refresh) ->
+			repository.observeNewFinds(filter, refresh > lastFindsRefresh.get()).loading()
+				.onEach { section ->
+					if (section.isFinal) {
+						lastFindsRefresh.set(refresh)
+						finishRefresh(refresh, DiscoverTab.FOR_YOU, section)
+					}
+				}
+		}
 		.shared()
 
 	private val forYou: Flow<List<Manga>> = combine(filter, refreshes, ::Pair)
@@ -283,7 +300,7 @@ class DiscoverViewModel @Inject constructor(
 			val next = repository.catalog()
 			val previous = catalog.value
 			catalog.value = next
-			if (previous != null && previous.key != next.key) refresh()
+			if (previous != null && previous.key != next.key) invalidateContent(manual = false)
 		}
 	}
 
@@ -291,11 +308,23 @@ class DiscoverViewModel @Inject constructor(
 		loadPassedOver()
 	}
 
-	fun refresh() {
+	fun refresh() = invalidateContent(manual = true)
+
+	@Synchronized
+	private fun invalidateContent(manual: Boolean) {
+		if (_refreshStatus.value.phase == DiscoverRefreshPhase.RUNNING) return
+		val generation = refreshes.value + 1
+		if (manual) {
+			_refreshStatus.value = DiscoverRefreshStatus(generation, tab.value, DiscoverRefreshPhase.RUNNING)
+		}
 		repository.invalidate()
 		models.clear()
-		refreshes.update { it + 1 }
+		refreshes.value = generation
 		loadPassedOver()
+	}
+
+	private fun finishRefresh(generation: Int, tab: DiscoverTab, section: DiscoverSection) {
+		_refreshStatus.update { it.finish(generation, tab, section.refreshOutcome) }
 	}
 
 	private fun loadPassedOver() {
@@ -491,7 +520,7 @@ class DiscoverViewModel @Inject constructor(
 	/** So that changing a filter shows a list loading at once, not the previous answer until the new one. */
 	private fun Flow<DiscoverSection>.loading(): Flow<DiscoverSection> =
 		onStart { emit(DiscoverSection(emptyList(), isFinal = false)) }
-			.catch { e -> Log.w("Discover", "Source section failed", e); emit(DiscoverSection(emptyList(), isFinal = true)) }
+			.catch { e -> Log.w("Discover", "Source section failed", e); emit(DiscoverSection(emptyList(), isFinal = true, refreshOutcome = DiscoverRefreshOutcome.ERROR)) }
 
 	private fun <T> Flow<T>.shared(): Flow<T> =
 		shareIn(viewModelScope + Dispatchers.Default, SharingStarted.WhileSubscribed(KEEP_RUNNING_MS), replay = 1)

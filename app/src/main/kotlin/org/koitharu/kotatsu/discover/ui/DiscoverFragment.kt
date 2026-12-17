@@ -133,6 +133,23 @@ class DiscoverFragment :
 		binding.discoverFormats.setOnClickListener { chooseFormat() }
 		viewModel.catalog.observe(viewLifecycleOwner) { if (it != null) showCatalogue(it) }
 		binding.discoverRefresh.setOnClickListener { viewModel.refresh() }
+		viewModel.refreshStatus.observe(viewLifecycleOwner) { status ->
+			val running = status.phase == DiscoverRefreshPhase.RUNNING
+			binding.discoverRefresh.isEnabled = !running
+			binding.discoverRefresh.contentDescription = getString(if (running) R.string.yomea_discover_refresh_running else R.string.yomea_feed_refresh)
+			binding.discoverRefreshProgress.isVisible = running
+			binding.discoverRefreshStatus.isVisible = status.phase != DiscoverRefreshPhase.IDLE
+			binding.discoverRefreshStatus.setText(when (status.phase) {
+				DiscoverRefreshPhase.IDLE -> R.string.yomea_feed_refresh
+				DiscoverRefreshPhase.RUNNING -> R.string.yomea_discover_refresh_running
+				DiscoverRefreshPhase.UPDATED -> R.string.yomea_discover_refresh_updated
+				DiscoverRefreshPhase.NO_NEW_RESULTS -> R.string.yomea_discover_refresh_no_new
+				DiscoverRefreshPhase.ERROR -> R.string.yomea_discover_refresh_error
+			})
+			binding.discoverRefresh.animate().cancel()
+			if (running) binding.discoverRefresh.animate().rotationBy(360f).setDuration(400L).start()
+			else binding.discoverRefresh.rotation = 0f
+		}
 		binding.chips.onChipClickListener = this
 		viewModel.chips.observe(viewLifecycleOwner, ::showChips)
 		settings.observeAsFlow(AppSettings.KEY_GRID_SIZE_DISCOVER) { gridSizeDiscover }.observe(viewLifecycleOwner) {

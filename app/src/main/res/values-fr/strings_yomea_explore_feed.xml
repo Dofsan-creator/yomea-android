@@ -56,4 +56,14 @@
     <string name="yomea_feed_source_date">%1$s · Détecté le %2$s</string>
     <string name="yomea_feed_download_confirm">Télécharger uniquement les %1$d nouveaux chapitres annoncés pour %2$s ? Aucun autre chapitre ne sera sélectionné.</string>
     <string name="yomea_feed_download_unavailable">Impossible d’identifier tous les chapitres annoncés sans ambiguïté, ou téléchargement indisponible pour cette source. Aucun téléchargement ajouté.</string>
+    <string name="yomea_reader_menu_eyebrow">YOMEA · LECTURE</string>
+    <string name="yomea_reader_menu_title">Options de lecture</string>
+    <string name="yomea_reader_quick">Actions rapides</string>
+    <string name="yomea_reader_pages">Disposition des pages</string>
+    <string name="yomea_reader_display">Affichage et défilement</string>
+    <string name="yomea_reader_advanced">Options avancées</string>
+    <string name="yomea_discover_refresh_running">Actualisation du catalogue…</string>
+    <string name="yomea_discover_refresh_updated">Catalogue actualisé. Les recommandations peuvent encore évoluer.</string>
+    <string name="yomea_discover_refresh_no_new">Aucun nouveau résultat. Les résultats précédents sont conservés si disponibles.</string>
+    <string name="yomea_discover_refresh_error">Actualisation impossible. Vérifiez la connexion ou les sources.</string>
 </resources>

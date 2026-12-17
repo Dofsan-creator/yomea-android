@@ -48,7 +48,9 @@ import javax.inject.Inject
 data class DiscoverFilter(val type: ContentType? = null, val genre: String? = null)
 
 /** A list as far as it has got. [isFinal] false means more sources are still answering. */
-data class DiscoverSection(val manga: List<Manga>, val isFinal: Boolean)
+enum class DiscoverRefreshOutcome { UPDATED, NO_NEW_RESULTS, ERROR }
+
+data class DiscoverSection(val manga: List<Manga>, val isFinal: Boolean, val refreshOutcome: DiscoverRefreshOutcome = DiscoverRefreshOutcome.UPDATED)
 
 /**
  * Where everything on the Explore screen comes from, none of it adult whatever the other settings say.
@@ -349,7 +351,7 @@ class DiscoverRepository @Inject constructor(
 			emit(DiscoverSection(catalog.prefer(result.applyReaderFilters()), isFinal = true))
 		} else {
 			val fallback = latest.get().ifEmpty { cached?.manga.orEmpty() }
-			emit(DiscoverSection(catalog.prefer(fallback.applyReaderFilters()), isFinal = true))
+			emit(DiscoverSection(catalog.prefer(fallback.applyReaderFilters()), isFinal = true, refreshOutcome = DiscoverRefreshOutcome.NO_NEW_RESULTS))
 		}
 	}
 
