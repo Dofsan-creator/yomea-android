@@ -57,7 +57,7 @@ class StatsViewModel @Inject constructor(
 				} catch (e: CancellationException) {
 					throw e
 				} catch (_: Exception) {
-					uiState.value = emptyStatsState(currentRange).copy(isLoading = false, hasError = true)
+					uiState.value = uiState.value.copy(isLoading = false, hasError = true)
 				}
 			}
 		}

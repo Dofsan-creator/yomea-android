@@ -43,6 +43,9 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 		binding.buttonCancel.setOnClickListener(this)
 		binding.buttonRestore.setOnClickListener(this)
 		viewModel.availableEntries.observe(viewLifecycleOwner, adapter)
+		viewModel.availableEntries.observe(viewLifecycleOwner) { entries ->
+			binding.buttonRestore.isEnabled = !viewModel.isLoading.value && entries.any { it.isEnabled && it.isChecked }
+		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, this::onError)
 		combine(
 			viewModel.isLoading,
@@ -89,15 +92,17 @@ class RestoreDialogFragment : AlertDialogFragment<DialogRestoreBinding>(), OnLis
 					hasEntries -> getString(R.string.processing_)
 					else -> getString(R.string.loading_)
 				}
-			buttonRestore.isEnabled = !isLoading && entries.any { it.isChecked }
+			buttonRestore.isEnabled = !isLoading && entries.any { it.isEnabled && it.isChecked }
 		}
 	}
 
 	private fun startRestoreService(): Boolean {
+		val sections = viewModel.getCheckedSections()
+		if (sections.isEmpty()) return false
 		return RestoreService.start(
 			context ?: return false,
 			viewModel.uri ?: return false,
-			viewModel.getCheckedSections(),
+			sections,
 		)
 	}
 

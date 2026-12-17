@@ -181,7 +181,18 @@ class YomeaAppearanceTest {
 			for (id in listOf(R.id.downloads_pending, R.id.downloads_finished, R.id.downloads_errors, R.id.downloads_pause_all, R.id.downloads_resume_all)) {
 				check(downloads.findViewById<View>(id) != null)
 			}
-			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header, R.layout.item_chapter)) {
+			val extensions = inflater.inflate(R.layout.fragment_settings_sources, null)
+			extensions.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((700 * density).toInt(), View.MeasureSpec.EXACTLY))
+			extensions.layout(0, 0, extensions.measuredWidth, extensions.measuredHeight)
+			for (id in listOf(R.id.extension_update, R.id.extension_catalog, R.id.extension_settings)) {
+				val action = extensions.findViewById<View>(id)
+				check(action != null && action.height >= 48 * density - 1)
+			}
+			check(extensions.findViewById<View>(R.id.recyclerView).height > 0)
+			val restore = inflater.inflate(R.layout.dialog_restore, null)
+			check(restore.findViewById<View>(R.id.restore_filename) != null)
+			for (screen in listOf(R.layout.preference_yomea_card, R.layout.preference_yomea_intro, R.layout.item_source_config, R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header, R.layout.item_chapter)) {
 				inflater.inflate(screen, null)
 			}
 		}

@@ -82,6 +82,11 @@ class StatsActivity : AppCompatActivity() {
 		}
 	}
 
+	override fun onResume() {
+		super.onResume()
+		viewModel.refresh()
+	}
+
 	private fun showClearConfirmDialog() {
 		buildAlertDialog(this, isCentered = true) {
 			setMessage(R.string.clear_stats_confirm)

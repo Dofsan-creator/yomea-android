@@ -89,39 +89,24 @@ class RestoreViewModel @Inject constructor(
 		}
 		if (entries.isEmpty()) throw BadBackupFormatException(null)
 		val map = entries.associateByTo(EnumMap(BackupSection::class.java)) { it.section }
-		map.validate()
+		map.validateRestoreSelection()
 		availableEntries.value = map.values.sortedBy { it.section.ordinal }
 	}
 
 	fun onItemClick(item: BackupSectionModel) {
 		val map = availableEntries.value.associateByTo(EnumMap(BackupSection::class.java)) { it.section }
-		map[item.section] = item.copy(isChecked = !item.isChecked)
-		map.validate()
+		val current = map[item.section] ?: return
+		if (!current.isEnabled) return
+		map[item.section] = current.copy(isChecked = !current.isChecked)
+		map.validateRestoreSelection()
 		availableEntries.value = map.values.sortedBy { it.section.ordinal }
 	}
 
 	fun getCheckedSections(): Set<BackupSection> = availableEntries.value
 		.mapNotNullTo(EnumSet.noneOf(BackupSection::class.java)) {
-			if (it.isChecked) it.section else null
+			if (it.isChecked && it.isEnabled) it.section else null
 		}
 
-	/**
-	 * Check for inconsistent user selection
-	 * Favorites cannot be restored without categories
-	 */
-	private fun MutableMap<BackupSection, BackupSectionModel>.validate() {
-		val favorites = this[BackupSection.FAVOURITES] ?: return
-		val categories = this[BackupSection.CATEGORIES]
-		if (categories?.isChecked == true) {
-			if (!favorites.isEnabled) {
-				this[BackupSection.FAVOURITES] = favorites.copy(isEnabled = true)
-			}
-		} else {
-			if (favorites.isEnabled) {
-				this[BackupSection.FAVOURITES] = favorites.copy(isEnabled = false, isChecked = false)
-			}
-		}
-	}
 
 	private fun InputStream.readDate(): Date? = runCatching {
 		val index = Json.decodeFromStream<List<BackupIndex>>(this)

@@ -14,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +50,7 @@ internal fun AmethystStatsContent(
     val accent = colorResource(R.color.yomea_primary)
     Column(
         modifier.fillMaxSize().background(colorResource(R.color.yomea_background))
+            .nestedScroll(rememberNestedScrollInteropConnection())
             .then(if (applyStatusBarsPadding) Modifier.statusBarsPadding() else Modifier)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)
@@ -92,7 +96,8 @@ internal fun AmethystStatsContent(
                 stringResource(R.string.yomea_stats_sessions) to formatCount(state.sessions),
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = if (maxWidth >= 600.dp) 3 else if (maxWidth >= 260.dp) 2 else 1
+                val scale = LocalDensity.current.fontScale
+                val columns = if (maxWidth >= 600.dp && scale <= 1.3f) 3 else if (maxWidth >= 260.dp && scale <= 1.15f) 2 else 1
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     metrics.chunked(columns).forEach { group ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,6 +116,7 @@ internal fun AmethystStatsContent(
             if (state.sessions == 0) Text(stringResource(R.string.yomea_stats_empty), color = muted)
             AmethystStatsPanel {
                 Text(stringResource(R.string.yomea_stats_week), fontFamily = FontFamily.Serif, fontSize = 22.sp, color = ink)
+                Text(stringResource(R.string.yomea_stats_week_note), color = muted, fontSize = 12.sp)
                 val week = state.lastSevenDays
                 val max = week.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
                 // Each day is also provided as text, so a chart is not the only way to read the data.

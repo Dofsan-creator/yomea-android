@@ -29,4 +29,8 @@
     <string name="yomea_stats_top">Most-read series</string>
     <string name="yomea_stats_progress">Progress: %1$s</string>
     <string name="yomea_stats_other">Other series: %1$s</string>
+    <string name="yomea_stats_week_note">Calendar-week activity is independent of the selected period, but uses the selected categories.</string>
+    <string name="yomea_extension_auto_off">Automatic extension updates are disabled. Enable them in source settings to check.</string>
+    <string name="yomea_extension_settings">Source settings</string>
+    <string name="yomea_extension_checked_at">%1$s — %2$s</string>
 </resources>

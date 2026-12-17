@@ -89,9 +89,12 @@ class SourcesManageFragment :
 			binding.extensionCount.text = getString(R.string.yomea_extension_visible, rows.count { it is SourceConfigItem.SourceItem })
 		}
 		binding.extensionCatalog.setOnClickListener { router.openSourcesCatalog() }
+		binding.extensionSettings.setOnClickListener {
+			(activity as? SettingsActivity)?.openFragment(org.koitharu.kotatsu.settings.sources.SourcesSettingsFragment::class.java, null, false)
+		}
 		binding.extensionUpdate.setOnClickListener {
 			if (bundleViewModel.isParsersUpdateSupported) bundleViewModel.checkParsers()
-			else Snackbar.make(binding.root, R.string.yomea_parser_updates_unconfigured, Snackbar.LENGTH_LONG).show()
+			else Snackbar.make(binding.root, if (bundleViewModel.isParsersUpdateConfigured) R.string.yomea_extension_auto_off else R.string.yomea_parser_updates_unconfigured, Snackbar.LENGTH_LONG).show()
 		}
 		bundleViewModel.isLoading.observe(viewLifecycleOwner) {
 			binding.extensionUpdate.isEnabled = !it
@@ -100,12 +103,12 @@ class SourcesManageFragment :
 		bundleViewModel.parsers.observe(viewLifecycleOwner) { info ->
 			binding.extensionVersion.text = if (info == null) getString(R.string.yomea_extension_unknown) else {
 				val date = if (info.timestamp > 0L) DateUtils.formatDateTime(requireContext(), info.timestamp, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR) else getString(R.string.yomea_extension_unknown)
-				getString(if (info.isBuiltIn) R.string.yomea_extension_builtin else R.string.yomea_extension_installed, date)
+				getString(if (info.isBuiltIn) R.string.yomea_extension_builtin else R.string.yomea_extension_installed, date) + "\n" + info.revision.take(12)
 			}
 		}
 		bundleViewModel.onParsersChecked.observeEvent(viewLifecycleOwner) { result ->
 			val message = result.fold({ getString(if (it) R.string.sources_updated else R.string.sources_up_to_date) }, { it.getDisplayMessage(resources) })
-			binding.extensionResult.text = message
+			binding.extensionResult.text = getString(R.string.yomea_extension_checked_at, DateUtils.formatDateTime(requireContext(), System.currentTimeMillis(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME), message)
 			Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
 		}
 		bundleViewModel.onError.observeEvent(viewLifecycleOwner) { Snackbar.make(binding.root, it.getDisplayMessage(resources), Snackbar.LENGTH_LONG).show() }

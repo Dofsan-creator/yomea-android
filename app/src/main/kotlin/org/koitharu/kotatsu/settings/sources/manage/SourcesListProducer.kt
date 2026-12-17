@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.parser.bundle.ActiveParsers
+import kotlinx.coroutines.flow.drop
 import org.koitharu.kotatsu.core.db.TABLE_SOURCES
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
@@ -45,6 +47,9 @@ class SourcesListProducer @Inject constructor(
 	}
 
 	init {
+		ActiveParsers.observe().drop(1)
+			.onEach { onInvalidated(emptySet()) }
+			.launchIn(scope)
 		settings.observeChanges()
 			.filter { it == AppSettings.KEY_TIPS_CLOSED || it == AppSettings.KEY_DISABLE_NSFW }
 			.flowOn(Dispatchers.Default)

@@ -23,6 +23,9 @@ class AboutSettingsViewModel @Inject constructor(
 ) : BaseViewModel() {
 
 	/** Whether this build, on this phone, takes newer parsers than its own, and the user has not turned that off. */
+	val isParsersUpdateConfigured: Boolean
+		get() = parsersUpdater.isSupported
+
 	val isParsersUpdateSupported: Boolean
 		get() = parsersUpdater.isOn
 

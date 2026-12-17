@@ -29,4 +29,8 @@
     <string name="yomea_stats_top">Œuvres les plus lues</string>
     <string name="yomea_stats_progress">Progression : %1$s</string>
     <string name="yomea_stats_other">Autres œuvres : %1$s</string>
+    <string name="yomea_stats_week_note">Activité des sept derniers jours, indépendamment de la période choisie, avec les catégories sélectionnées.</string>
+    <string name="yomea_extension_auto_off">Les mises à jour automatiques des extensions sont désactivées. Activez-les dans les réglages des sources pour vérifier.</string>
+    <string name="yomea_extension_settings">Réglages des sources</string>
+    <string name="yomea_extension_checked_at">%1$s · %2$s</string>
 </resources>
