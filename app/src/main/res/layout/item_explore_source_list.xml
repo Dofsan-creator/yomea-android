@@ -1,60 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-	xmlns:android="http://schemas.android.com/apk/res/android"
-	xmlns:app="http://schemas.android.com/apk/res-auto"
-	xmlns:tools="http://schemas.android.com/tools"
-	android:layout_width="match_parent"
-	android:layout_height="wrap_content"
-	android:background="@drawable/list_selector"
-	android:baselineAligned="false"
-	android:clipChildren="false"
-	android:gravity="center_vertical"
-	android:orientation="horizontal">
-
-	<org.koitharu.kotatsu.core.ui.image.FaviconView
-		android:id="@+id/imageView_icon"
-		android:layout_width="40dp"
-		android:layout_height="40dp"
-		android:layout_marginStart="8dp"
-		android:layout_marginTop="8dp"
-		android:layout_marginBottom="8dp"
-		android:background="?colorSurfaceContainer"
-		android:scaleType="centerCrop"
-		app:iconStyle="@style/FaviconDrawable.Small"
-		app:layout_constraintBottom_toBottomOf="parent"
-		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toTopOf="parent"
-		app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Kotatsu.Cover.Small"
-		tools:src="@tools:sample/backgrounds/scenic" />
-
-	<LinearLayout
-		android:layout_width="match_parent"
-		android:layout_height="wrap_content"
-		android:layout_marginStart="16dp"
-		android:layout_marginEnd="@dimen/margin_small"
-		android:orientation="vertical">
-
-		<TextView
-			android:id="@+id/textView_title"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:drawablePadding="2dp"
-			android:ellipsize="end"
-			android:singleLine="true"
-			android:textAppearance="?attr/textAppearanceTitleSmall"
-			tools:drawableStart="@drawable/ic_pin_small"
-			tools:text="@tools:sample/lorem[2]" />
-
-		<TextView
-			android:id="@+id/textView_subtitle"
-			android:layout_width="match_parent"
-			android:layout_height="wrap_content"
-			android:layout_marginTop="2dp"
-			android:ellipsize="end"
-			android:singleLine="true"
-			android:textAppearance="?attr/textAppearanceBodySmall"
-			tools:text="@tools:sample/lorem[2]" />
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="4dp" android:background="@drawable/home_panel" android:foreground="?selectableItemBackground" android:orientation="horizontal" android:gravity="center_vertical" android:padding="10dp" android:minHeight="76dp">
+	<org.koitharu.kotatsu.core.ui.image.FaviconView android:id="@+id/imageView_icon" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="centerCrop" android:background="@color/yomea_surfaceContainer" app:iconStyle="@style/FaviconDrawable.Small" app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Kotatsu.Cover.Small" android:importantForAccessibility="no"/>
+	<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+		<TextView android:id="@+id/textView_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:textSize="17sp" android:textColor="@color/yomea_onSurface" android:drawablePadding="4dp" android:maxLines="2" android:ellipsize="end"/>
+		<TextView android:id="@+id/textView_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" android:textColor="@color/yomea_onSurfaceVariant" android:maxLines="2" android:ellipsize="end"/>
 	</LinearLayout>
-
+	<androidx.appcompat.widget.AppCompatImageButton android:id="@+id/source_pin" android:layout_width="48dp" android:layout_height="48dp" android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/yomea_source_pin" app:srcCompat="@drawable/ic_pin" app:tint="@color/yomea_primary"/>
+	<ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_arrow_forward" app:tint="@color/yomea_onSurfaceVariant" android:importantForAccessibility="no"/>
 </LinearLayout>

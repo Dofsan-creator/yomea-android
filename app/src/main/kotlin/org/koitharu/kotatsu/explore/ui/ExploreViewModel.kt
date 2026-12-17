@@ -1,6 +1,11 @@
 package org.koitharu.kotatsu.explore.ui
 
 import androidx.collection.LongSet
+import android.content.Context
+import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.model.getLocale
+import org.koitharu.kotatsu.discover.domain.DiscoverRanking
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +66,7 @@ class ExploreViewModel @Inject constructor(
 	private val sourceRanker: SourceRanker,
 	private val dismissals: DiscoverDismissals,
 	private val db: MangaDatabase,
+	@LocalizedAppContext private val context: Context,
 ) : BaseViewModel() {
 
 	val isGrid = settings.observeAsStateFlow(
@@ -86,6 +92,24 @@ class ExploreViewModel @Inject constructor(
 	).flatMapLatest { id ->
 		if (id == 0L) flowOf(null) else presetsRepository.observe(id)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
+
+	val sourceQuery = MutableStateFlow("")
+	val pinnedOnly = MutableStateFlow(false)
+	fun searchSources(query: String) { sourceQuery.value = query }
+	fun togglePinnedOnly() { pinnedOnly.value = !pinnedOnly.value }
+	fun toggleGrid() { settings.isSourcesGridMode = !settings.isSourcesGridMode }
+	fun setPrimaryLanguage(language: String) { settings.discoverPrimaryLanguage = language }
+
+	val catalogue = combine(
+		observeSourcesForDisplay(),
+		settings.observeAsFlow(AppSettings.KEY_DISCOVER_PRIMARY_LANGUAGE) { discoverPrimaryLanguage },
+		activePresetFlow,
+	) { sources, language, preset -> DiscoverCatalogSnapshot(sources, language, preset?.id ?: 0L) }
+		.withErrorHandling()
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly,
+			DiscoverCatalogSnapshot(emptyList(), settings.discoverPrimaryLanguage, 0L))
+
+	val activePreset = activePresetFlow
 
 	val onOpenManga = MutableEventFlow<Manga>()
 	val onActionDone = MutableEventFlow<ReversibleAction>()
@@ -195,79 +219,68 @@ class ExploreViewModel @Inject constructor(
 			}
 		}
 
-	private fun getPresetSources(preset: SourcePreset): List<MangaSourceInfo> {
-		if (preset.sources.isEmpty()) return emptyList()
-		val skipNsfw = settings.isNsfwContentDisabled
-		return sourcesRepository.allMangaSources
-			.filter { it.name in preset.sources && (!skipNsfw || !it.isNsfw()) }
-			.map { MangaSourceInfo(it, isEnabled = true, isPinned = false) }
-	}
 
 	private fun createContentFlow() = combine(
-		observeSourcesForDisplay(),
+		combine(catalogue, sourceQuery, pinnedOnly, ::Triple),
 		getSuggestionFlow(),
 		isGrid,
 		isRandomLoading,
-		isAllSourcesEnabled,
 		activePresetFlow,
-	) { sources, suggestions, grid, randomLoading, allSourcesEnabled, activePreset ->
-		buildList(sources, suggestions, grid, randomLoading, allSourcesEnabled, activePreset)
+	) { (catalog, query, pinned), suggestions, grid, randomLoading, activePreset ->
+		val matching = catalog.sources.filter {
+			(!pinned || it.isPinned) && (query.isBlank() || it.getTitle(context).contains(query.trim(), true) || it.name.contains(query.trim(), true))
+		}
+		buildList(catalog, matching, suggestions, grid, randomLoading, activePreset, query.isNotBlank() || pinned)
 	}.withErrorHandling()
 
 	private suspend fun buildList(
+		catalog: DiscoverCatalogSnapshot,
 		sources: List<MangaSourceInfo>,
 		recommendation: List<Manga>,
 		isGrid: Boolean,
 		randomLoading: Boolean,
-		allSourcesEnabled: Boolean,
 		activePreset: SourcePreset?,
-	): List<ListModel> {
-		val result = ArrayList<ListModel>(sources.size + 3)
-		result += ExploreButtons(randomLoading, activePreset?.title)
-		val earliestStatsMs = runCatchingCancellable {
-			db.getStatsDao().getEarliestSessionTimestamp()
-		}.getOrNull()
-		if (WrapAvailability.isAvailableForUser(earliestStatsMs)) {
-			result += ExploreWrapBanner(WrapAvailability.WRAP_YEAR)
+		isFiltered: Boolean,
+	): List<ListModel> = buildList {
+		fun section(title: Int, items: List<MangaSourceInfo>) {
+			if (items.isEmpty()) return
+			add(ListHeader(title, badge = items.size.toString()))
+			items.sortedByDescending { catalog.priority(it) }.forEach { add(MangaSourceItem(it, isGrid, false)) }
 		}
-		val preferred = DiscoverCatalogSnapshot(sources, settings.discoverPrimaryLanguage, activePreset?.id ?: 0L).prefer(recommendation)
-		if (preferred.isNotEmpty()) {
-			result += ListHeader(R.string.suggestions, R.string.more, R.id.nav_suggestions)
-			result += RecommendationsItem(preferred.toRecommendationList())
-		}
-		if (sources.isNotEmpty()) {
-			result += ListHeader(
-				textRes = R.string.remote_sources,
-				buttonTextRes = if (allSourcesEnabled) R.string.manage else R.string.catalog,
-			)
-			// Markers come from the community score, ranked within this user's language. A failure
-			// here just means no markers - it must never cost the source list itself.
-			val trending = runCatchingCancellable {
-				sourceRanker.trendingSources(sources.map { it.mangaSource })
-			}.getOrDefault(emptySet())
-			sources.mapTo(result) { MangaSourceItem(it, isGrid, it.name in trending) }
-		} else {
-			result += EmptyHint(
+		val pinned = sources.filter { it.isPinned }
+		val others = sources.filterNot { it.isPinned }
+		section(R.string.yomea_discover_pins_title, pinned)
+		section(R.string.yomea_sources_primary, others.filter { it.getLocale()?.language == catalog.language })
+		section(R.string.yomea_sources_other, others.filter { it.getLocale()?.language != catalog.language })
+		if (sources.isEmpty()) {
+			add(EmptyHint(
 				icon = R.drawable.ic_empty_common,
-				textPrimary = R.string.no_manga_sources,
-				textSecondary = R.string.no_manga_sources_text,
-				actionStringRes = R.string.catalog,
-			)
+				textPrimary = if (isFiltered) R.string.nothing_found else R.string.no_manga_sources,
+				textSecondary = if (isFiltered) R.string.yomea_sources_empty_filter else R.string.no_manga_sources_text,
+				actionStringRes = if (isFiltered) 0 else R.string.catalog,
+			))
 		}
-		return result
+		if (!isFiltered) {
+			val preferred = DiscoverRanking.distinctWorks(catalog.prefer(recommendation)).take(SUGGESTIONS_COUNT)
+			if (preferred.isNotEmpty()) {
+				add(ListHeader(R.string.yomea_sources_recommendations))
+				add(RecommendationsItem(preferred.toRecommendationList()))
+			}
+			add(ListHeader(R.string.yomea_sources_tools))
+			add(ExploreButtons(randomLoading, activePreset?.title))
+			val earliestStatsMs = runCatchingCancellable { db.getStatsDao().getEarliestSessionTimestamp() }.getOrNull()
+			if (WrapAvailability.isAvailableForUser(earliestStatsMs)) add(ExploreWrapBanner(WrapAvailability.WRAP_YEAR))
+		}
 	}
 
-	private fun getLoadingStateList() = listOf(
-		ExploreButtons(isRandomLoading.value),
-		LoadingState(),
-	)
+	private fun getLoadingStateList() = listOf(LoadingState())
 
 	private fun getSuggestionFlow() = combine(
 		isSuggestionsEnabled.mapLatest { isEnabled ->
 			if (isEnabled) {
 				runCatchingCancellable {
 					// More than shown: some of them may have been passed on since they were stored
-					suggestionRepository.getRandomList(SUGGESTIONS_COUNT * 2)
+					suggestionRepository.getTopList(SUGGESTIONS_COUNT * 8)
 				}.getOrDefault(emptyList())
 			} else {
 				emptyList()
@@ -275,7 +288,7 @@ class ExploreViewModel @Inject constructor(
 		},
 		dismissals.observe(),
 	) { list, dismissed ->
-		list.filterNot { dismissed.matches(it) }.take(SUGGESTIONS_COUNT)
+		list.filterNot { dismissed.matches(it) || DiscoverRanking.isAdult(it) }
 	}
 
 	private fun List<Manga>.toRecommendationList() = map { manga ->

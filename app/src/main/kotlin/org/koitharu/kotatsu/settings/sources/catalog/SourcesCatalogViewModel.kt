@@ -183,7 +183,7 @@ class SourcesCatalogViewModel @Inject constructor(
 	 * A stable sort preserves the alphabetical tiebreaker.
 	 */
 	private suspend fun rankForCatalog(sources: List<ParserMangaSource>): List<Pair<ParserMangaSource, Boolean>> {
-		val language = settings.appLocales[0]?.language ?: Locale.getDefault().language
+		val language = settings.discoverPrimaryLanguage
 		val order = compareBy<ParserMangaSource> { it.isBroken }.thenBy { !matchesLanguage(it.locale, language) }
 		val snapshot = runCatchingCancellable { sourceRanker.snapshot() }.getOrNull()
 			?: return sources.sortedWith(order).map { it to false }

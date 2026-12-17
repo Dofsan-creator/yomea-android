@@ -129,6 +129,20 @@ class YomeaAppearanceTest {
 					}
 				}
 			}
+			val sources = inflater.inflate(R.layout.fragment_explore, null)
+			sources.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec((700 * density).toInt(), View.MeasureSpec.EXACTLY))
+			sources.layout(0, 0, sources.measuredWidth, sources.measuredHeight)
+			for (id in listOf(R.id.sources_group, R.id.sources_catalog, R.id.sources_language, R.id.sources_pinned, R.id.sources_layout, R.id.sources_groups_manage)) {
+				val action = sources.findViewById<View>(id)
+				check(action != null && action.height >= 48 * density - 1 && action.width >= 48 * density - 1)
+			}
+			check(sources.findViewById<View>(R.id.recyclerView).height > 0)
+			for (layout in listOf(R.layout.item_explore_source_list, R.layout.item_explore_source_grid)) {
+				val tile = inflater.inflate(layout, null)
+				check(tile.findViewById<View>(R.id.source_pin) != null)
+			}
+
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
 			}

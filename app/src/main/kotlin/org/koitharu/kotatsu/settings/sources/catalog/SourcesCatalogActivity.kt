@@ -58,6 +58,9 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 		viewBinding.chipsFilter.onChipClickListener = this
 		FadingAppbarMediator(viewBinding.appbar, viewBinding.toolbar).bind()
 		viewModel.content.observe(this, sourcesAdapter)
+		viewModel.content.observe(this) { list ->
+			viewBinding.catalogCount.text = getString(R.string.yomea_catalog_count, list.count { it is SourceCatalogItem.Source })
+		}
 		viewModel.onActionDone.observeEvent(
 			this,
 			ReversibleActionObserver(viewBinding.recyclerView),

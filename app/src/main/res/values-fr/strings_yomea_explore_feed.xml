@@ -28,4 +28,21 @@
     <string name="yomea_discover_catalog_finds">Découvertes de vos sources</string>
     <string name="yomea_discover_empty">Aucune œuvre reçue. Actualisez, modifiez les filtres ou vérifiez vos sources.</string>
     <string name="yomea_feed_status_unavailable">État de vérification indisponible</string>
+    <string name="yomea_sources_eyebrow">VOTRE UNIVERS DE LECTURE</string>
+    <string name="yomea_sources_title">Mes sources</string>
+    <string name="yomea_sources_count">%1$d sources · %2$d épinglées</string>
+    <string name="yomea_sources_search">Rechercher une source…</string>
+    <string name="yomea_sources_primary">Langue principale</string>
+    <string name="yomea_sources_other">Autres langues et sources</string>
+    <string name="yomea_sources_pinned_only">Épinglées</string>
+    <string name="yomea_sources_all">Toutes</string>
+    <string name="yomea_sources_empty_filter">Aucune source correspondante. Effacez la recherche ou affichez toutes les sources.</string>
+    <string name="yomea_sources_tools">Outils de lecture</string>
+    <string name="yomea_sources_recommendations">À découvrir dans vos sources</string>
+    <string name="yomea_sources_list_view">Afficher les sources en liste</string>
+    <string name="yomea_sources_grid_view">Afficher les sources en grille</string>
+    <string name="yomea_source_pin">Épingler la source</string>
+    <string name="yomea_source_unpin">Désépingler la source</string>
+    <string name="yomea_catalog_title">Catalogue des sources</string>
+    <string name="yomea_catalog_count">%1$d sources correspondantes</string>
 </resources>

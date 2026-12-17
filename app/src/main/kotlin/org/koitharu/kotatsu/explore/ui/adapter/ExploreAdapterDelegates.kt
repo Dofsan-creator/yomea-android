@@ -2,6 +2,8 @@ package org.koitharu.kotatsu.explore.ui.adapter
 
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
@@ -96,6 +98,7 @@ fun recommendationMangaItemAD(
 
 fun exploreSourceListItemAD(
 	listener: OnListItemClickListener<MangaSourceItem>,
+	onPin: (MangaSourceItem) -> Unit,
 ) = adapterDelegateViewBinding<MangaSourceItem, ListModel, ItemExploreSourceListBinding>(
 	{ layoutInflater, parent ->
 		ItemExploreSourceListBinding.inflate(
@@ -110,8 +113,12 @@ fun exploreSourceListItemAD(
 	AdapterDelegateClickListenerAdapter(this, listener).attach(itemView)
 	val iconPinned = ContextCompat.getDrawable(context, R.drawable.ic_pin_small)
 	val hotMarker = HotSourceMarker(context)
+	binding.sourcePin.setOnClickListener { onPin(item) }
 
 	bind {
+		binding.sourcePin.isVisible = item.source.mangaSource is ParserMangaSource
+		binding.sourcePin.setImageResource(if (item.source.isPinned) R.drawable.ic_unpin else R.drawable.ic_pin)
+		binding.sourcePin.contentDescription = context.getString(if (item.source.isPinned) R.string.yomea_source_unpin else R.string.yomea_source_pin)
 		binding.textViewTitle.text = hotMarker.decorate(item.source.getTitle(context), item.isTrending, atStart = true)
 		binding.textViewTitle.drawableStart = if (item.source.isPinned) iconPinned else null
 		binding.textViewSubtitle.text = item.source.getSummary(context)
@@ -121,6 +128,7 @@ fun exploreSourceListItemAD(
 
 fun exploreSourceGridItemAD(
 	listener: OnListItemClickListener<MangaSourceItem>,
+	onPin: (MangaSourceItem) -> Unit,
 ) = adapterDelegateViewBinding<MangaSourceItem, ListModel, ItemExploreSourceGridBinding>(
 	{ layoutInflater, parent ->
 		ItemExploreSourceGridBinding.inflate(
@@ -135,8 +143,12 @@ fun exploreSourceGridItemAD(
 	AdapterDelegateClickListenerAdapter(this, listener).attach(itemView)
 	val iconPinned = ContextCompat.getDrawable(context, R.drawable.ic_pin_small)
 	val hotMarker = HotSourceMarker(context)
+	binding.sourcePin.setOnClickListener { onPin(item) }
 
 	bind {
+		binding.sourcePin.isVisible = item.source.mangaSource is ParserMangaSource
+		binding.sourcePin.setImageResource(if (item.source.isPinned) R.drawable.ic_unpin else R.drawable.ic_pin)
+		binding.sourcePin.contentDescription = context.getString(if (item.source.isPinned) R.string.yomea_source_unpin else R.string.yomea_source_pin)
 		val title = item.source.getTitle(context)
 		itemView.setTooltipCompat(
 			buildSpannedString {
@@ -148,6 +160,7 @@ fun exploreSourceGridItemAD(
 			},
 		)
 		binding.textViewTitle.text = hotMarker.decorate(title, item.isTrending, atStart = true)
+		binding.sourceGridMeta.text = item.source.getSummary(context)
 		binding.textViewTitle.drawableStart = if (item.source.isPinned) iconPinned else null
 		binding.imageViewIcon.setImageAsync(item.source)
 	}

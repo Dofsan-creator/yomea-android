@@ -14,6 +14,11 @@ import android.view.ViewGroup
 import android.widget.PopupMenu
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Locale
+import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -67,7 +72,9 @@ class ExploreFragment :
 
 	override fun onViewBindingCreated(binding: FragmentExploreBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
-		exploreAdapter = ExploreAdapter(this, this) { manga, view ->
+		exploreAdapter = ExploreAdapter(this, this, onPin = { item ->
+			viewModel.setSourcesPinned(listOf(item.source), !item.source.isPinned)
+		}) { manga, _ ->
 			router.openDetails(manga)
 		}
 		sourceSelectionController = ListSelectionController(
@@ -79,9 +86,25 @@ class ExploreFragment :
 		with(binding.recyclerView) {
 			adapter = exploreAdapter
 			setHasFixedSize(true)
-			SpanSizeResolver(this, resources.getDimensionPixelSize(R.dimen.explore_grid_width)).attach()
+			SpanSizeResolver(this, (112 * resources.displayMetrics.density).toInt()).attach()
 			addItemDecoration(TypedListSpacingDecoration(context, false))
 			checkNotNull(sourceSelectionController).attachToRecyclerView(this)
+		}
+		binding.sourcesSearch.setText(viewModel.sourceQuery.value)
+		binding.sourcesSearch.doAfterTextChanged { viewModel.searchSources(it?.toString().orEmpty()) }
+		binding.sourcesPinned.setOnClickListener { viewModel.togglePinnedOnly() }
+		viewModel.pinnedOnly.observe(viewLifecycleOwner) { pinned ->
+			binding.sourcesPinned.setText(if (pinned) R.string.yomea_sources_pinned_only else R.string.yomea_sources_all)
+			binding.sourcesPinned.isChecked = pinned
+		}
+		binding.sourcesGroup.setOnClickListener { showPresetsPopup(it) }
+		binding.sourcesGroupsManage.setOnClickListener { startActivity(Intent(requireContext(), SourcePresetListActivity::class.java)) }
+		binding.sourcesCatalog.setOnClickListener { router.openSourcesCatalog() }
+		binding.sourcesLanguage.setOnClickListener { chooseLanguage() }
+		binding.sourcesLayout.setOnClickListener { viewModel.toggleGrid() }
+		viewModel.catalogue.observe(viewLifecycleOwner, ::showCatalogue)
+		viewModel.activePreset.observe(viewLifecycleOwner) { preset ->
+			binding.sourcesGroup.text = preset?.title ?: getString(R.string.default_sources)
 		}
 		addMenuProvider(ExploreMenuProvider(requireContext(), router))
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(exploreAdapter))
@@ -97,6 +120,7 @@ class ExploreFragment :
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
 		val barsInsets = insets.systemBarsInsets
 		val basePadding = v.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
+		viewBinding?.sourcesControls?.updatePadding(left = barsInsets.left + basePadding, right = barsInsets.right + basePadding)
 		viewBinding?.recyclerView?.setPadding(
 			/* left = */ barsInsets.left + basePadding,
 			/* top = */ basePadding,
@@ -138,6 +162,26 @@ class ExploreFragment :
 		}
 	}
 
+	private fun languageName(code: String): String = Locale.forLanguageTag(code)
+		.getDisplayLanguage(Locale.getDefault()).ifBlank { code }
+
+	private fun showCatalogue(catalog: DiscoverCatalogSnapshot) {
+		val binding = viewBinding ?: return
+		binding.sourcesCount.text = getString(R.string.yomea_sources_count, catalog.sources.size, catalog.pinned.size)
+		binding.sourcesLanguage.text = getString(R.string.yomea_discover_language_value, languageName(catalog.language))
+	}
+
+	private fun chooseLanguage() {
+		val catalog = viewModel.catalogue.value
+		val choices = (catalog.languages + catalog.language).filter { it.isNotBlank() }.distinct()
+		if (choices.isEmpty()) { router.openSourcesCatalog(); return }
+		MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.yomea_discover_language_title)
+			.setSingleChoiceItems(choices.map(::languageName).toTypedArray(), choices.indexOf(catalog.language)) { dialog, index ->
+				viewModel.setPrimaryLanguage(choices[index])
+				dialog.dismiss()
+			}.setNegativeButton(android.R.string.cancel, null).show()
+	}
+
 	private fun showPresetsPopup(anchor: View) {
 		val presets = viewModel.presets.value
 		val popup = PopupMenu(requireContext(), anchor)
@@ -166,7 +210,7 @@ class ExploreFragment :
 		if (sourceSelectionController?.onItemClick(item.id) == true) {
 			return
 		}
-		router.openList(item.source, null, null)
+		router.openList(item.source.mangaSource, null, null)
 	}
 
 	override fun onItemLongClick(item: MangaSourceItem, view: View): Boolean {
@@ -257,8 +301,11 @@ class ExploreFragment :
 	}
 
 	private fun onGridModeChanged(isGrid: Boolean) {
-		requireViewBinding().recyclerView.layoutManager = if (isGrid) {
-			GridLayoutManager(requireContext(), 4).also { lm ->
+		val binding = viewBinding ?: return
+		binding.sourcesLayout.setIconResource(if (isGrid) R.drawable.ic_list else R.drawable.ic_grid)
+		binding.sourcesLayout.contentDescription = getString(if (isGrid) R.string.yomea_sources_list_view else R.string.yomea_sources_grid_view)
+		binding.recyclerView.layoutManager = if (isGrid) {
+			GridLayoutManager(requireContext(), 3).also { lm ->
 				lm.spanSizeLookup = ExploreGridSpanSizeLookup(checkNotNull(exploreAdapter), lm)
 			}
 		} else {

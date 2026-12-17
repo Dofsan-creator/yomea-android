@@ -28,4 +28,21 @@
     <string name="yomea_discover_catalog_finds">Discoveries from your sources</string>
     <string name="yomea_discover_empty">No works were returned. Try refreshing, changing the filters or checking your sources.</string>
     <string name="yomea_feed_status_unavailable">Check status unavailable</string>
+    <string name="yomea_sources_eyebrow">YOUR READING NETWORK</string>
+    <string name="yomea_sources_title">My sources</string>
+    <string name="yomea_sources_count">%1$d sources · %2$d pinned</string>
+    <string name="yomea_sources_search">Find a source…</string>
+    <string name="yomea_sources_primary">Primary reading language</string>
+    <string name="yomea_sources_other">Other languages and sources</string>
+    <string name="yomea_sources_pinned_only">Pinned</string>
+    <string name="yomea_sources_all">All</string>
+    <string name="yomea_sources_empty_filter">No matching sources. Clear the search or show all sources.</string>
+    <string name="yomea_sources_tools">Reading tools</string>
+    <string name="yomea_sources_recommendations">Discover from your sources</string>
+    <string name="yomea_sources_list_view">Show sources as a list</string>
+    <string name="yomea_sources_grid_view">Show sources as a grid</string>
+    <string name="yomea_source_pin">Pin source</string>
+    <string name="yomea_source_unpin">Unpin source</string>
+    <string name="yomea_catalog_title">Source catalogue</string>
+    <string name="yomea_catalog_count">%1$d matching sources</string>
 </resources>
