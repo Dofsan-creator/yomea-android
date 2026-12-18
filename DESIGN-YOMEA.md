@@ -9,6 +9,8 @@ Décision du 16 décembre 2026. La marque affichée est uniquement Yomea. Le nom
 - Effet de verre limité aux commandes. Prévoir un rendu opaque si le flou d’arrière-plan est indisponible. Le lecteur reste sans capsule. Aucun filtre sur la page. Préserver les modes, gestes, signets et réglages de lecture.
 - Préserver les identifiants, les extensions, la reprise et les archives. Distinguer la consultation des nouveautés de la progression dans les chapitres.
 
+- Explorer conserve les filtres, la recherche, les épingles, la langue principale et le sélecteur des préréglages de la version 0.2.5. Le bloc de raccourcis en bas est retiré : catalogues OPDS et titre aléatoire dans son menu, stockage local dans l’onglet hors ligne existant de Collection, marque-pages dans le menu Collection. Les suggestions et le bilan restent accessibles après la liste. La grille tient compte de la largeur utile et de la taille du texte.
+
 ## Matrice des parcours natifs
 
 | Référence | Point d’entrée Android | Travail visé |

@@ -38,6 +38,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 			setTitle(viewModel.source.getTitle(ctx))
 		}
 		viewModel.onResume()
+		refreshCleartextPermission()
 	}
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -55,6 +56,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 			isVisible = authProvider != null
 		}
 		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
+		refreshCleartextPermission()
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -106,12 +108,26 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 				true
 			}
 
+			KEY_REVOKE_CLEARTEXT -> {
+				(viewModel.repository as? ParserMangaRepository)?.getConfig()?.allowedCleartextHost = null
+				refreshCleartextPermission()
+				true
+			}
+
 			AppSettings.KEY_COOKIES_CLEAR -> {
 				viewModel.clearCookies()
 				true
 			}
 
 			else -> super.onPreferenceTreeClick(preference)
+		}
+	}
+
+	private fun refreshCleartextPermission() {
+		val host = (viewModel.repository as? ParserMangaRepository)?.getConfig()?.allowedCleartextHost
+		findPreference<Preference>(KEY_REVOKE_CLEARTEXT)?.apply {
+			isVisible = host != null
+			summary = host
 		}
 	}
 
@@ -167,6 +183,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 
 		private const val KEY_AUTH = "auth"
 		private const val KEY_ENABLE = "enable"
+		private const val KEY_REVOKE_CLEARTEXT = "revoke_cleartext"
 
 		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
 			putString(AppRouter.KEY_SOURCE, source.name)

@@ -165,7 +165,16 @@ class YomeaAppearanceTest {
 			check(sources.findViewById<View>(R.id.recyclerView).height > 0)
 			for (layout in listOf(R.layout.item_explore_source_list, R.layout.item_explore_source_grid)) {
 				val tile = inflater.inflate(layout, null)
-				check(tile.findViewById<View>(R.id.source_pin) != null)
+				val sourceTitle = tile.findViewById<TextView>(R.id.textView_title)
+				sourceTitle.text = "Une source de mangas francophones"
+				val tileWidth = if (layout == R.layout.item_explore_source_grid) (120 * density).toInt() else ((widthDp - 16) * density).toInt()
+				tile.measure(View.MeasureSpec.makeMeasureSpec(tileWidth, View.MeasureSpec.EXACTLY),
+					View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+				tile.layout(0, 0, tile.measuredWidth, tile.measuredHeight)
+				val pin = tile.findViewById<View>(R.id.source_pin)
+				check(pin != null && pin.width >= 48 * density - 1 && pin.height >= 48 * density - 1)
+				check(tile.height >= 48 * density - 1 && sourceTitle.lineCount in 1..2)
+				check(sourceTitle.width > 0 && sourceTitle.width <= tile.width)
 			}
 
 			val detailActions = inflater.inflate(R.layout.layout_yomea_detail_actions, null)

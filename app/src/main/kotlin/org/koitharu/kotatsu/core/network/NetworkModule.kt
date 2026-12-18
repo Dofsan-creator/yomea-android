@@ -73,11 +73,8 @@ interface NetworkModule {
 			proxySelector(proxyProvider.selector)
 			proxyAuthenticator(proxyProvider.authenticator)
 			dns(DoHManager(cache, settings))
-			if (settings.isSSLBypassEnabled) {
-				disableCertificateVerification()
-			} else {
-				installExtraCertificates(contextProvider.get())
-			}
+			// Never trust an invalid certificate, even on installations with the legacy preference.
+			installExtraCertificates(contextProvider.get())
 			cache(cache)
 			//addInterceptor(GZipInterceptor())
 			addInterceptor(UnexpectedErrorInterceptor())
@@ -95,9 +92,12 @@ interface NetworkModule {
 		fun provideMangaHttpClient(
 			@BaseHttpClient baseClient: OkHttpClient,
 			commonHeadersInterceptor: CommonHeadersInterceptor,
+			@ApplicationContext context: Context,
 		): OkHttpClient = baseClient.newBuilder().apply {
 			addNetworkInterceptor(CacheLimitInterceptor())
 			addInterceptor(commonHeadersInterceptor)
+			addInterceptor(SourceCleartextInterceptor(context, network = false))
+			addNetworkInterceptor(SourceCleartextInterceptor(context, network = true))
 		}.build()
 
 	}

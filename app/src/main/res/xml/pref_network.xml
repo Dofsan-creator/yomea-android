@@ -65,11 +65,6 @@
 
 	<PreferenceCategory android:layout="@layout/preference_yomea_category" android:title="@string/troubleshooting">
 
-		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
-			android:icon="@drawable/ic_lock"
-			android:key="ssl_bypass"
-			android:summary="@string/ignore_ssl_errors_summary"
-			android:title="@string/ignore_ssl_errors" />
 
 		<SwitchPreferenceCompat android:layout="@layout/preference_yomea_card"
 			android:icon="@drawable/ic_offline"

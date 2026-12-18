@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_default_sources">Default sources</string>
+    <string name="explore_random_title">Discover a random title</string>
+    <string name="explore_empty_source_set">This source preset is empty</string>
+    <string name="explore_empty_source_set_hint">Choose another preset or add sources to this one.</string>
+    <string name="explore_random_loading">Looking for a title…</string>
+</resources>

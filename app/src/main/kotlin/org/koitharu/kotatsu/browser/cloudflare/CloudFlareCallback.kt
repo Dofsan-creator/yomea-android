@@ -8,6 +8,8 @@ interface CloudFlareCallback : BrowserCallback {
 
 	fun onPageLoaded()
 
+	fun onVerificationError(message: CharSequence)
+
 	fun onCheckPassed()
 
 	fun onLoopDetected()

@@ -1,7 +1,8 @@
 package org.koitharu.kotatsu.core.exceptions.resolve
 
 import android.content.Context
-import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.result.ActivityResultCaller
 import androidx.annotation.StringRes
 import androidx.collection.MutableScatterMap
@@ -12,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.browser.BrowserActivity
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareActivity
@@ -19,18 +21,22 @@ import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.EmptyMangaException
 import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.ProxyConfigException
+import org.koitharu.kotatsu.core.exceptions.SourceCleartextConsentException
+import org.koitharu.kotatsu.core.exceptions.findCleartextConsentException
+import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.exceptions.UnsupportedSourceException
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
-import org.koitharu.kotatsu.core.util.ext.restartApplication
 import org.koitharu.kotatsu.details.ui.pager.EmptyMangaReason
 import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerAuthRequiredException
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.settings.sources.auth.SourceAuthActivity
@@ -66,6 +72,7 @@ class ExceptionResolver private constructor(
     }
 
     suspend fun resolve(e: Throwable, tryAutoResolve: Boolean = true): Boolean = host.lifecycleScope.async {
+        e.findCleartextConsentException()?.let { return@async confirmCleartextAccess(it) }
         when (e) {
             is CloudFlareProtectedException -> resolveCF(e, tryAutoResolve)
             is AuthRequiredException -> resolveAuthException(e.source)
@@ -159,21 +166,33 @@ class ExceptionResolver private constructor(
         continuations.remove(tag)?.resume(result)
     }
 
+    private suspend fun confirmCleartextAccess(error: SourceCleartextConsentException): Boolean {
+        val ctx = host.context ?: return false
+        val source = MangaSource(error.sourceName) as? ParserMangaSource ?: return false
+        return suspendCancellableCoroutine { cont ->
+            val dialog = buildAlertDialog(ctx) {
+                setTitle(R.string.cleartext_warning_title)
+                setMessage(ctx.getString(R.string.cleartext_warning_message, source.title, error.host))
+                setNegativeButton(android.R.string.cancel, null)
+                setPositiveButton(R.string.cleartext_authorize) { _, _ ->
+                    if (cont.isActive) {
+                        SourceSettings(ctx, source).allowedCleartextHost = error.host
+                        cont.resume(true)
+                    }
+                }
+            }
+            dialog.setOnDismissListener { if (cont.isActive) cont.resume(false) }
+            cont.invokeOnCancellation { Handler(Looper.getMainLooper()).post { dialog.dismiss() } }
+            dialog.show()
+        }
+    }
+
     private fun showSslErrorDialog() {
         val ctx = host.context ?: return
-        if (settings.isSSLBypassEnabled) {
-            Toast.makeText(ctx, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
-            return
-        }
         buildAlertDialog(ctx) {
-            setTitle(R.string.ignore_ssl_errors)
-            setMessage(R.string.ignore_ssl_errors_summary)
-            setPositiveButton(R.string.apply) { _, _ ->
-                settings.isSSLBypassEnabled = true
-                Toast.makeText(ctx, R.string.settings_apply_restart_required, Toast.LENGTH_LONG).show()
-                ctx.restartApplication()
-            }
-            setNegativeButton(android.R.string.cancel, null)
+            setTitle(R.string.verification_certificate_title)
+            setMessage(R.string.verification_certificate_message)
+            setPositiveButton(android.R.string.ok, null)
         }.show()
     }
 
@@ -247,27 +266,30 @@ class ExceptionResolver private constructor(
     companion object {
 
         @StringRes
-        fun getResolveStringId(e: Throwable) = when (e) {
-            is CloudFlareProtectedException -> R.string.captcha_solve
-            is ScrobblerAuthRequiredException,
-            is AuthRequiredException -> R.string.sign_in
+        fun getResolveStringId(e: Throwable): Int {
+            if (e.findCleartextConsentException() != null) return R.string.cleartext_authorize
+            return when (e) {
+                    is CloudFlareProtectedException -> R.string.captcha_solve
+                    is ScrobblerAuthRequiredException,
+                    is AuthRequiredException -> R.string.sign_in
 
-            is NotFoundException -> if (e.url.isHttpUrl()) R.string.open_in_browser else 0
-            is UnsupportedSourceException -> if (e.manga != null) R.string.alternatives else 0
-            is SSLException,
-            is CertPathValidatorException -> R.string.fix
+                    is NotFoundException -> if (e.url.isHttpUrl()) R.string.open_in_browser else 0
+                    is UnsupportedSourceException -> if (e.manga != null) R.string.alternatives else 0
+                    is SSLException,
+                    is CertPathValidatorException -> R.string.fix
 
-            is ProxyConfigException -> R.string.settings
+                    is ProxyConfigException -> R.string.settings
 
-            is InteractiveActionRequiredException -> R.string._continue
+                    is InteractiveActionRequiredException -> R.string._continue
 
-            is EmptyMangaException -> when (e.reason) {
-                EmptyMangaReason.RESTRICTED -> if (e.manga.publicUrl.isHttpUrl()) R.string.open_in_browser else 0
-                EmptyMangaReason.NO_CHAPTERS -> R.string.alternatives
+                    is EmptyMangaException -> when (e.reason) {
+                        EmptyMangaReason.RESTRICTED -> if (e.manga.publicUrl.isHttpUrl()) R.string.open_in_browser else 0
+                        EmptyMangaReason.NO_CHAPTERS -> R.string.alternatives
+                else -> 0
+                }
+
                 else -> 0
             }
-
-            else -> 0
         }
 
         fun canResolve(e: Throwable) = getResolveStringId(e) != 0

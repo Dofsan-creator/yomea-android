@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
@@ -57,6 +58,7 @@ class WelcomeViewModel @Inject constructor(
 			val contentTypes = allSources.mapSortedByCount { it.contentType }
 			types.value = types.value.copy(
 				availableItems = contentTypes,
+				selectedItems = allSources.filterNot { it.isNsfw() }.mapToSet { it.contentType },
 				isLoading = false,
 			)
 			val languages = localesGroups.keys.associateBy { x -> x.language }
@@ -108,8 +110,8 @@ class WelcomeViewModel @Inject constructor(
 	private suspend fun commit() {
 		val languages = locales.value.selectedItems.mapToSet { it.language }
 		val types = types.value.selectedItems
-		val enabledSources = allSources.filterTo(HashSet<ParserMangaSource>()) { x ->
-			x.contentType in types && x.locale in languages
+		val enabledSources = repository.allMangaSources.filterTo(HashSet<ParserMangaSource>()) { x ->
+			x.contentType in types && x.locale.toLocale().language in languages
 		}
 		repository.setSourcesEnabledExclusive(enabledSources)
 		languages.filter { it.isNotBlank() }.singleOrNull()?.let { settings.discoverPrimaryLanguage = it }

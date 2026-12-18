@@ -21,6 +21,8 @@ class FavouritesContainerMenuProvider(
 				router.openFavoriteCategories()
 			}
 
+			R.id.action_collection_bookmarks -> router.openBookmarks()
+
 			else -> return false
 		}
 		return true

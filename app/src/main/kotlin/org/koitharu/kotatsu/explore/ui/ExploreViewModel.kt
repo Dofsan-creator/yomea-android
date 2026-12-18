@@ -38,7 +38,6 @@ import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.data.SourcePreset
 import org.koitharu.kotatsu.explore.data.SourcePresetsRepository
 import org.koitharu.kotatsu.explore.domain.ExploreRepository
-import org.koitharu.kotatsu.explore.ui.model.ExploreButtons
 import org.koitharu.kotatsu.explore.ui.model.ExploreWrapBanner
 import org.koitharu.kotatsu.wrap.domain.WrapAvailability
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
@@ -114,7 +113,8 @@ class ExploreViewModel @Inject constructor(
 	val onOpenManga = MutableEventFlow<Manga>()
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
-	private val isRandomLoading = MutableStateFlow(false)
+	private val randomLoading = MutableStateFlow(false)
+	val isRandomLoading: StateFlow<Boolean> = randomLoading
 
 	val presets: StateFlow<List<SourcePreset>> = presetsRepository.observeAll()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
@@ -143,16 +143,13 @@ class ExploreViewModel @Inject constructor(
 	}
 
 	fun openRandom() {
-		if (isRandomLoading.value) {
-			return
-		}
+		if (!randomLoading.compareAndSet(false, true)) return
 		launchJob(Dispatchers.Default) {
-			isRandomLoading.value = true
 			try {
 				val manga = exploreRepository.findRandomManga(tagsLimit = 8)
 				onOpenManga.call(manga)
 			} finally {
-				isRandomLoading.value = false
+				randomLoading.value = false
 			}
 		}
 	}
@@ -224,13 +221,13 @@ class ExploreViewModel @Inject constructor(
 		combine(catalogue, sourceQuery, pinnedOnly, ::Triple),
 		getSuggestionFlow(),
 		isGrid,
-		isRandomLoading,
+		isAllSourcesEnabled,
 		activePresetFlow,
-	) { (catalog, query, pinned), suggestions, grid, randomLoading, activePreset ->
+	) { (catalog, query, pinned), suggestions, grid, allSourcesEnabled, activePreset ->
 		val matching = catalog.sources.filter {
 			(!pinned || it.isPinned) && (query.isBlank() || it.getTitle(context).contains(query.trim(), true) || it.name.contains(query.trim(), true))
 		}
-		buildList(catalog, matching, suggestions, grid, randomLoading, activePreset, query.isNotBlank() || pinned)
+		buildList(catalog, matching, suggestions, grid, allSourcesEnabled, activePreset, query.isNotBlank() || pinned)
 	}.withErrorHandling()
 
 	private suspend fun buildList(
@@ -238,7 +235,7 @@ class ExploreViewModel @Inject constructor(
 		sources: List<MangaSourceInfo>,
 		recommendation: List<Manga>,
 		isGrid: Boolean,
-		randomLoading: Boolean,
+		allSourcesEnabled: Boolean,
 		activePreset: SourcePreset?,
 		isFiltered: Boolean,
 	): List<ListModel> = buildList {
@@ -255,9 +252,22 @@ class ExploreViewModel @Inject constructor(
 		if (sources.isEmpty()) {
 			add(EmptyHint(
 				icon = R.drawable.ic_empty_common,
-				textPrimary = if (isFiltered) R.string.nothing_found else R.string.no_manga_sources,
-				textSecondary = if (isFiltered) R.string.yomea_sources_empty_filter else R.string.no_manga_sources_text,
-				actionStringRes = if (isFiltered) 0 else R.string.catalog,
+				textPrimary = when {
+					isFiltered -> R.string.nothing_found
+					activePreset != null -> R.string.explore_empty_source_set
+					else -> R.string.no_manga_sources
+				},
+				textSecondary = when {
+					isFiltered -> R.string.yomea_sources_empty_filter
+					activePreset != null -> R.string.explore_empty_source_set_hint
+					else -> R.string.no_manga_sources_text
+				},
+				actionStringRes = when {
+					isFiltered -> 0
+					activePreset != null -> R.string.source_presets
+					allSourcesEnabled -> R.string.manage
+					else -> R.string.catalog
+				},
 			))
 		}
 		if (!isFiltered) {
@@ -266,8 +276,6 @@ class ExploreViewModel @Inject constructor(
 				add(ListHeader(R.string.yomea_sources_recommendations))
 				add(RecommendationsItem(preferred.toRecommendationList()))
 			}
-			add(ListHeader(R.string.yomea_sources_tools))
-			add(ExploreButtons(randomLoading, activePreset?.title))
 			val earliestStatsMs = runCatchingCancellable { db.getStatsDao().getEarliestSessionTimestamp() }.getOrNull()
 			if (WrapAvailability.isAvailableForUser(earliestStatsMs)) add(ExploreWrapBanner(WrapAvailability.WRAP_YEAR))
 		}

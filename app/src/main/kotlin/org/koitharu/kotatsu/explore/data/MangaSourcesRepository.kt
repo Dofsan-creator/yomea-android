@@ -146,7 +146,7 @@ class MangaSourcesRepository @Inject constructor(
 			sources.retainAll { it.locale == locale }
 		}
 		if (excludeBroken) {
-			sources.removeAll { it.isBroken || it.name == "MANGAKAWAII" }
+			sources.removeAll { it.isBroken }
 		}
 		if (types.isNotEmpty()) {
 			sources.retainAll { it.contentType in types }
@@ -187,7 +187,7 @@ class MangaSourcesRepository @Inject constructor(
 		) { skipNsfw, enabledSources, _ ->
 			val enabled = enabledSources.mapToSet { it.source }
 			allMangaSources.count { x ->
-				x.name != "MANGAKAWAII" && x.name !in enabled && (!skipNsfw || !x.isNsfw())
+				x.name !in enabled && (!skipNsfw || !x.isNsfw())
 			}
 		}.distinctUntilChanged().onStart { assimilateNewSources() }
 	}
@@ -317,10 +317,17 @@ class MangaSourcesRepository @Inject constructor(
 		}
 		var maxSortKey = dao.getMaxSortKey()
 		val isAllEnabled = settings.isAllSourcesEnabled
+		// Only extend an existing selection; never overwrite a stored source preference.
+		val language = settings.discoverPrimaryLanguage
+		val selectedTypes = dao.findAllEnabledNames().mapNotNull { ActiveParsers.findSource(it) }
+			.filter { !it.isBroken && !it.isNsfw() && it.getLocale()?.language == language }
+			.mapToSet { it.contentType }
 		val entities = new.map { x ->
 			MangaSourceEntity(
 				source = x.name,
-				isEnabled = isAllEnabled,
+				isEnabled = isAllEnabled || (x is ParserMangaSource &&
+					x.getLocale()?.language == language && x.contentType in selectedTypes &&
+					!x.isBroken && !x.isNsfw()),
 				sortKey = ++maxSortKey,
 				addedIn = BuildConfig.VERSION_CODE,
 				lastUsedAt = 0,
@@ -474,7 +481,7 @@ class MangaSourcesRepository @Inject constructor(
 	 * a score has to say. The really popular (flame-marked) sources come straight after them.
 	 */
 	private fun languageOrder(): Comparator<MangaSourceInfo> {
-		val language = settings.appLocales[0]?.language ?: java.util.Locale.getDefault().language
+		val language = settings.discoverPrimaryLanguage
 		return compareBy<MangaSourceInfo> { !it.isPinned }.thenBy { it.mangaSource.getLocale()?.language != language }
 	}
 

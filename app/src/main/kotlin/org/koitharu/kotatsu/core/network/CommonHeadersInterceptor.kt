@@ -58,7 +58,12 @@ class CommonHeadersInterceptor @Inject constructor(
 			val idn = IDN.toASCII(repository.domain)
 			headersBuilder.trySet(CommonHeaders.REFERER, "https://$idn/")
 		}
-		val newRequest = request.newBuilder().headers(headersBuilder.build()).build()
+		val newRequest = request.newBuilder()
+			.headers(headersBuilder.build())
+			.tag(SourceRequestOrigin::class.java, repository?.let {
+				sourceRequestOrigin(it.source.name, it.domain)
+			})
+			.build()
 		return repository?.interceptSafe(ProxyChain(chain, newRequest)) ?: chain.proceed(newRequest)
 	}
 

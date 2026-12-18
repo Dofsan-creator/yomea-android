@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verification_certificate_title">Connexion non sécurisée</string>
+    <string name="verification_certificate_message">Le certificat du serveur ne peut pas être vérifié. Yomea a interrompu cette connexion pour protéger vos données. Vérifiez l’adresse de la source, la date et l’heure de votre appareil, ou réessayez plus tard.</string>
+    <string name="verification_access_denied">Le site a refusé l’accès. Réessayez plus tard ou fermez cette vérification.</string>
+    <string name="verification_http_error">Le site a renvoyé l’erreur HTTP %1$d. Fermez cette vérification ou réessayez plus tard.</string>
+</resources>

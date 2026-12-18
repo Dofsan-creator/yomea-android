@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleartext_warning_title">Unencrypted connection</string>
+    <string name="cleartext_warning_message">%1$s requests public reading over HTTP at %2$s. Other people on the network may read or alter the traffic and content. Do not sign in or send private information. This permission applies only to this source and exact host; you can revoke it in source settings.</string>
+    <string name="cleartext_authorize">Allow HTTP reading</string>
+    <string name="cleartext_consent_required">Unencrypted access to %1$s requires your permission.</string>
+    <string name="cleartext_blocked">This unencrypted request is not allowed. Only anonymous public reading on the approved source host is supported.</string>
+    <string name="cleartext_revoke">Revoke HTTP reading permission</string>
+</resources>

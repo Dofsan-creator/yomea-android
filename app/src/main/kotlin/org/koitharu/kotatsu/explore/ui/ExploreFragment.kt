@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
 import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import androidx.fragment.app.viewModels
@@ -26,7 +27,6 @@ import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
-import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
 import org.koitharu.kotatsu.core.ui.BaseFragment
@@ -35,7 +35,6 @@ import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.ui.util.RecyclerViewOwner
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
-import org.koitharu.kotatsu.core.ui.util.SpanSizeResolver
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
 import org.koitharu.kotatsu.core.util.ext.findAppCompatDelegate
@@ -62,6 +61,7 @@ class ExploreFragment :
 	private val viewModel by viewModels<ExploreViewModel>()
 	private var exploreAdapter: ExploreAdapter? = null
 	private var sourceSelectionController: ListSelectionController? = null
+	private var randomSnackbar: Snackbar? = null
 
 	override val recyclerView: RecyclerView?
 		get() = viewBinding?.recyclerView
@@ -86,7 +86,9 @@ class ExploreFragment :
 		with(binding.recyclerView) {
 			adapter = exploreAdapter
 			setHasFixedSize(true)
-			SpanSizeResolver(this, (112 * resources.displayMetrics.density).toInt()).attach()
+			addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+				updateGridColumns(this)
+			}
 			addItemDecoration(TypedListSpacingDecoration(context, false))
 			checkNotNull(sourceSelectionController).attachToRecyclerView(this)
 		}
@@ -104,9 +106,16 @@ class ExploreFragment :
 		binding.sourcesLayout.setOnClickListener { viewModel.toggleGrid() }
 		viewModel.catalogue.observe(viewLifecycleOwner, ::showCatalogue)
 		viewModel.activePreset.observe(viewLifecycleOwner) { preset ->
-			binding.sourcesGroup.text = preset?.title ?: getString(R.string.default_sources)
+			binding.sourcesGroup.text = preset?.title ?: getString(R.string.explore_default_sources)
 		}
-		addMenuProvider(ExploreMenuProvider(requireContext(), router))
+		addMenuProvider(ExploreMenuProvider(router, viewModel))
+		viewModel.isRandomLoading.observe(viewLifecycleOwner) { loading ->
+			activity?.invalidateOptionsMenu()
+			randomSnackbar?.dismiss()
+			randomSnackbar = if (loading) {
+				Snackbar.make(binding.recyclerView, R.string.explore_random_loading, Snackbar.LENGTH_INDEFINITE).also { it.show() }
+			} else null
+		}
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(exploreAdapter))
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
 		viewModel.onOpenManga.observeEvent(viewLifecycleOwner, ::onOpenManga)
@@ -121,16 +130,21 @@ class ExploreFragment :
 		val barsInsets = insets.systemBarsInsets
 		val basePadding = v.resources.getDimensionPixelOffset(R.dimen.list_spacing_normal)
 		viewBinding?.sourcesControls?.updatePadding(left = barsInsets.left + basePadding, right = barsInsets.right + basePadding)
-		viewBinding?.recyclerView?.setPadding(
-			/* left = */ barsInsets.left + basePadding,
-			/* top = */ basePadding,
-			/* right = */ barsInsets.right + basePadding,
-			/* bottom = */ barsInsets.bottom + basePadding,
-		)
+		viewBinding?.recyclerView?.let { recycler ->
+			recycler.setPadding(
+				barsInsets.left + basePadding,
+				basePadding,
+				barsInsets.right + basePadding,
+				barsInsets.bottom + basePadding,
+			)
+			updateGridColumns(recycler)
+		}
 		return insets.consumeAllSystemBarsInsets()
 	}
 
 	override fun onDestroyView() {
+		randomSnackbar?.dismiss()
+		randomSnackbar = null
 		super.onDestroyView()
 		sourceSelectionController = null
 		exploreAdapter = null
@@ -148,17 +162,8 @@ class ExploreFragment :
 
 	override fun onClick(v: View) {
 		when (v.id) {
-			R.id.button_local -> router.openList(LocalMangaSource, null, null)
-			R.id.button_bookmarks -> router.openBookmarks()
 			R.id.button_more -> router.openSuggestions()
-			R.id.button_downloads -> router.openDownloads()
-			R.id.button_catalogues -> router.openOpdsCatalogues()
-			R.id.button_random -> viewModel.openRandom()
 			R.id.button_wrap -> router.showWrapAnnouncement()
-			R.id.button_presets -> startActivity(
-				Intent(requireContext(), SourcePresetListActivity::class.java),
-			)
-			R.id.button_presets_dropdown -> showPresetsPopup(v)
 		}
 	}
 
@@ -185,22 +190,17 @@ class ExploreFragment :
 	private fun showPresetsPopup(anchor: View) {
 		val presets = viewModel.presets.value
 		val popup = PopupMenu(requireContext(), anchor)
-		popup.menu.add(Menu.NONE, 0, 0, R.string.default_sources)
+		val group = 1
+		popup.menu.add(group, 0, 0, R.string.explore_default_sources)
 		presets.forEachIndexed { index, preset ->
-			popup.menu.add(Menu.NONE, index + 1, index + 1, preset.title)
+			popup.menu.add(group, index + 1, index + 1, preset.title)
 		}
+		popup.menu.setGroupCheckable(group, true, true)
+		val selectedIndex = presets.indexOfFirst { it.id == viewModel.activePresetId }
+		popup.menu.findItem(selectedIndex + 1)?.isChecked = true
 		popup.setOnMenuItemClickListener { menuItem ->
 			val position = menuItem.itemId
-			if (position == 0) {
-				viewModel.setActivePreset(0L)
-			} else {
-				val preset = presets[position - 1]
-				if (viewModel.activePresetId == preset.id) {
-					viewModel.setActivePreset(0L)
-				} else {
-					viewModel.setActivePreset(preset.id)
-				}
-			}
+			viewModel.setActivePreset(if (position == 0) 0L else presets[position - 1].id)
 			true
 		}
 		popup.show()
@@ -223,7 +223,13 @@ class ExploreFragment :
 
 	override fun onRetryClick(error: Throwable) = Unit
 
-	override fun onEmptyActionClick() = router.openSourcesCatalog()
+	override fun onEmptyActionClick() {
+		when {
+			viewModel.activePreset.value != null -> startActivity(Intent(requireContext(), SourcePresetListActivity::class.java))
+			viewModel.isAllSourcesEnabled.value -> router.openManageSources()
+			else -> router.openSourcesCatalog()
+		}
+	}
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
 		viewBinding?.recyclerView?.invalidateItemDecorations()
@@ -304,13 +310,41 @@ class ExploreFragment :
 		val binding = viewBinding ?: return
 		binding.sourcesLayout.setIconResource(if (isGrid) R.drawable.ic_list else R.drawable.ic_grid)
 		binding.sourcesLayout.contentDescription = getString(if (isGrid) R.string.yomea_sources_list_view else R.string.yomea_sources_grid_view)
-		binding.recyclerView.layoutManager = if (isGrid) {
-			GridLayoutManager(requireContext(), 3).also { lm ->
+		val recycler = binding.recyclerView
+		val old = recycler.layoutManager as? LinearLayoutManager
+		if (old != null && (old is GridLayoutManager) == isGrid) {
+			updateGridColumns(recycler)
+			return
+		}
+		val first = old?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+		val offset = if (old != null && first != RecyclerView.NO_POSITION) {
+			old.findViewByPosition(first)?.let { old.getDecoratedTop(it) - recycler.paddingTop } ?: 0
+		} else 0
+		val next = if (isGrid) {
+			GridLayoutManager(requireContext(), gridColumnCount(recycler)).also { lm ->
 				lm.spanSizeLookup = ExploreGridSpanSizeLookup(checkNotNull(exploreAdapter), lm)
 			}
 		} else {
 			LinearLayoutManager(requireContext())
 		}
+		recycler.layoutManager = next
+		if (first != RecyclerView.NO_POSITION) next.scrollToPositionWithOffset(first, offset)
+	}
+
+	private fun gridColumnCount(recycler: RecyclerView): Int = exploreGridColumnCount(
+		contentWidth = recycler.width - recycler.paddingLeft - recycler.paddingRight,
+		minItemWidth = resources.getDimensionPixelSize(R.dimen.explore_grid_width),
+		fontScale = resources.configuration.fontScale,
+	)
+
+	private fun updateGridColumns(recycler: RecyclerView) {
+		val manager = recycler.layoutManager as? GridLayoutManager ?: return
+		if (recycler.width <= 0) return
+		val count = gridColumnCount(recycler)
+		if (count == manager.spanCount) return
+		manager.spanCount = count
+		manager.spanSizeLookup.invalidateSpanIndexCache()
+		manager.spanSizeLookup.invalidateSpanGroupIndexCache()
 	}
 
 	private fun showSuggestionsTip() {

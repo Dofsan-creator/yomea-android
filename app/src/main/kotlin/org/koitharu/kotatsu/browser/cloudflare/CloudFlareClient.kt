@@ -1,7 +1,13 @@
 package org.koitharu.kotatsu.browser.cloudflare
 
 import android.graphics.Bitmap
+import android.net.http.SslError
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.browser.BrowserClient
 import org.koitharu.kotatsu.core.network.cookies.MutableCookieJar
 import org.koitharu.kotatsu.parsers.network.CloudFlareHelper
@@ -16,8 +22,12 @@ open class CloudFlareClient(
 
 	private val oldClearance = getClearance()
 	private var counter = 0
+	private val pageState = VerificationPageState()
+
+	val canReportSuccess: Boolean get() = pageState.canReportSuccess
 
 	override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+		pageState.startNavigation()
 		super.onPageStarted(view, url, favicon)
 		checkClearance()
 	}
@@ -28,12 +38,45 @@ open class CloudFlareClient(
 	}
 
 	override fun onPageFinished(webView: WebView, url: String) {
+		pageState.finishNavigation()
 		super.onPageFinished(webView, url)
 		callback.onPageLoaded()
 	}
 
+	override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+		super.onReceivedError(view, request, error)
+		if (!request.isForMainFrame) return
+		pageState.recordFailure()
+		callback.onVerificationError(view.context.getString(R.string.network_error))
+	}
+
+	override fun onReceivedHttpError(
+		view: WebView,
+		request: WebResourceRequest,
+		errorResponse: WebResourceResponse,
+	) {
+		super.onReceivedHttpError(view, request, errorResponse)
+		if (!request.isForMainFrame) return
+		val code = errorResponse.statusCode
+		pageState.recordFailure()
+		// These statuses may carry the site's interactive verification page. Let WebView
+		// present it, but do not report a successful navigation until a new page loads.
+		if (code != 403 && code != 429 && code != 503) {
+			callback.onVerificationError(
+				view.context.getString(R.string.verification_http_error, code),
+			)
+		}
+	}
+
+	override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+		handler.cancel()
+		pageState.recordFailure()
+		callback.onVerificationError(view.context.getString(R.string.verification_certificate_message))
+	}
+
 	fun reset() {
 		counter = 0
+		pageState.startNavigation()
 	}
 
 	private fun checkClearance() {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_default_sources">Sources par défaut</string>
+    <string name="explore_random_title">Découvrir un titre au hasard</string>
+    <string name="explore_empty_source_set">Ce préréglage est vide</string>
+    <string name="explore_empty_source_set_hint">Choisissez un autre préréglage ou ajoutez des sources à celui-ci.</string>
+    <string name="explore_random_loading">Recherche d’un titre…</string>
+</resources>

@@ -38,6 +38,14 @@
 		android:title="@string/download_slowdown" />
 
 	<Preference android:layout="@layout/preference_yomea_card"
+		android:icon="@drawable/ic_lock"
+		android:key="revoke_cleartext"
+		android:order="106"
+		android:persistent="false"
+		android:title="@string/cleartext_revoke"
+		app:isPreferenceVisible="false" />
+
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_open_external"
 		android:key="open_browser"
 		android:order="500"
