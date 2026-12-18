@@ -26,7 +26,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareCallback
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareClient
-import org.koitharu.kotatsu.browser.cloudflare.CloudFlareInterceptClient
 import org.koitharu.kotatsu.core.exceptions.CloudFlareException
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.network.CommonHeaders
@@ -39,7 +38,6 @@ import org.koitharu.kotatsu.core.util.ext.configureForParser
 import org.koitharu.kotatsu.core.util.ext.prepareDetachedParserViewport
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.sanitizeHeaderValue
-import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
@@ -353,6 +351,7 @@ class WebViewExecutor @Inject constructor(
 			if (continuation.isActive) continuation.resume(result)
 		}
 		var consecutivePasses = 0
+		lateinit var client: CloudFlareClient
 		// Cookie changes are intentionally ignored here. They occur between managed-challenge stages and
 		// accepting the first one destroys the WebView before Cloudflare has finished verification.
 		val check = object : Runnable {
@@ -360,7 +359,12 @@ class WebViewExecutor @Inject constructor(
 				if (!continuation.isActive) return
 				webView.evaluateJavascript(CF_STATE_JS) { raw ->
 					if (!continuation.isActive) return@evaluateJavascript
-					if (raw?.removeSurrounding("\"") == "ok") {
+					val state = raw?.removeSurrounding("\"")
+					if (state == "error") {
+						resumeOnce(false)
+						return@evaluateJavascript
+					}
+					if (state == "ok" && client.canReportSuccess) {
 						consecutivePasses++
 						if (consecutivePasses >= REQUIRED_STABLE_PASSES) {
 							resumeOnce(true)
@@ -385,6 +389,12 @@ class WebViewExecutor @Inject constructor(
 				handler.postDelayed(check, 100L)
 			}
 
+			override fun onVerificationError(message: CharSequence) {
+				// Stop on network, certificate or definitive HTTP failures. The caller can retry
+				// or fall back to the visible verification screen; no successful result is reported.
+				resumeOnce(false)
+			}
+
 			override fun onCheckPassed() {
 				// A cookie changed. Probe the DOM sooner, but do not finish until the page is stable.
 				handler.removeCallbacks(check)
@@ -395,19 +405,10 @@ class WebViewExecutor @Inject constructor(
 			// page-state poll sees the real page (or the overall timeout fires).
 			override fun onLoopDetected() = Unit
 		}
-		return if (needsCloudFlareInterception(exception.source)) {
-			CloudFlareInterceptClient(cookieJar, callback, exception.url)
-		} else {
-			CloudFlareClient(cookieJar, callback, exception.url)
-		}
+		// Keep verification in the WebView and preserve the real main-frame response status.
+		client = CloudFlareClient(cookieJar, callback, exception.url)
+		return client
 	}
-
-	private fun needsCloudFlareInterception(source: MangaSource): Boolean = runCatching {
-		val repository = mangaRepositoryFactoryProvider.get().create(source) as? ParserMangaRepository ?: return false
-		repository.getConfigKeys().filterIsInstance<ConfigKey.InterceptCloudflare>().firstOrNull()?.defaultValue == true
-	}.onFailure {
-		it.printStackTraceDebug()
-	}.getOrDefault(false)
 
 	@MainThread
 	private suspend fun dumpPageHtml(webView: WebView) {
