@@ -26,7 +26,6 @@ import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
-import org.koitharu.kotatsu.core.util.ext.combine
 import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.data.SourcePreset
@@ -89,13 +88,21 @@ class ExploreViewModel @Inject constructor(
 	val onOpenManga = MutableEventFlow<Manga>()
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
-	private val isRandomLoading = MutableStateFlow(false)
+	private val randomLoading = MutableStateFlow(false)
+	val isRandomLoading: StateFlow<Boolean> = randomLoading
 
 	val presets: StateFlow<List<SourcePreset>> = presetsRepository.observeAll()
 		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
+	private val presetSelectionFlow = combine(activePresetFlow, presets) { active, available ->
+		PresetSelection(active, active != null || available.isNotEmpty())
+	}
+
 	val activePresetId: Long
 		get() = settings.activeSourcePresetId
+
+	val isPresetActive: Boolean
+		get() = activePresetFlow.value != null
 
 	fun setActivePreset(presetId: Long) {
 		settings.activeSourcePresetId = presetId
@@ -118,16 +125,13 @@ class ExploreViewModel @Inject constructor(
 	}
 
 	fun openRandom() {
-		if (isRandomLoading.value) {
-			return
-		}
+		if (!randomLoading.compareAndSet(false, true)) return
 		launchJob(Dispatchers.Default) {
-			isRandomLoading.value = true
 			try {
 				val manga = exploreRepository.findRandomManga(tagsLimit = 8)
 				onOpenManga.call(manga)
 			} finally {
-				isRandomLoading.value = false
+				randomLoading.value = false
 			}
 		}
 	}
@@ -205,37 +209,27 @@ class ExploreViewModel @Inject constructor(
 		observeSourcesForDisplay(),
 		getSuggestionFlow(),
 		isGrid,
-		isRandomLoading,
 		isAllSourcesEnabled,
-		activePresetFlow,
-	) { sources, suggestions, grid, randomLoading, allSourcesEnabled, activePreset ->
-		buildList(sources, suggestions, grid, randomLoading, allSourcesEnabled, activePreset)
+		presetSelectionFlow,
+	) { sources, suggestions, grid, allSourcesEnabled, selection ->
+		buildList(sources, suggestions, grid, allSourcesEnabled, selection)
 	}.withErrorHandling()
 
 	private suspend fun buildList(
 		sources: List<MangaSourceInfo>,
 		recommendation: List<Manga>,
 		isGrid: Boolean,
-		randomLoading: Boolean,
 		allSourcesEnabled: Boolean,
-		activePreset: SourcePreset?,
+		selection: PresetSelection,
 	): List<ListModel> {
 		val result = ArrayList<ListModel>(sources.size + 3)
-		result += ExploreButtons(randomLoading, activePreset?.title)
-		val earliestStatsMs = runCatchingCancellable {
-			db.getStatsDao().getEarliestSessionTimestamp()
-		}.getOrNull()
-		if (WrapAvailability.isAvailableForUser(earliestStatsMs)) {
-			result += ExploreWrapBanner(WrapAvailability.WRAP_YEAR)
-		}
-		if (recommendation.isNotEmpty()) {
-			result += ListHeader(R.string.suggestions, R.string.more, R.id.nav_suggestions)
-			result += RecommendationsItem(recommendation.toRecommendationList())
+		if (selection.showSelector) {
+			result += ExploreButtons(activePresetName = selection.active?.title)
 		}
 		if (sources.isNotEmpty()) {
 			result += ListHeader(
 				textRes = R.string.remote_sources,
-				buttonTextRes = if (allSourcesEnabled) R.string.manage else R.string.catalog,
+				buttonTextRes = if (selection.active != null || allSourcesEnabled) R.string.manage else R.string.catalog,
 			)
 			// Markers come from the community score, ranked within this user's language. A failure
 			// here just means no markers - it must never cost the source list itself.
@@ -246,18 +240,33 @@ class ExploreViewModel @Inject constructor(
 		} else {
 			result += EmptyHint(
 				icon = R.drawable.ic_empty_common,
-				textPrimary = R.string.no_manga_sources,
-				textSecondary = R.string.no_manga_sources_text,
-				actionStringRes = R.string.catalog,
+				textPrimary = if (selection.active != null) R.string.explore_empty_source_set else R.string.no_manga_sources,
+				textSecondary = if (selection.active != null) R.string.explore_empty_source_set_hint else R.string.no_manga_sources_text,
+				actionStringRes = if (selection.active != null) R.string.source_presets else if (allSourcesEnabled) R.string.manage else R.string.catalog,
 			)
+		}
+		// Keep optional recommendations and the annual summary after the primary source list.
+		if (recommendation.isNotEmpty()) {
+			result += ListHeader(R.string.suggestions, R.string.more, R.id.nav_suggestions)
+			result += RecommendationsItem(recommendation.toRecommendationList())
+		}
+		val earliestStatsMs = runCatchingCancellable {
+			db.getStatsDao().getEarliestSessionTimestamp()
+		}.getOrNull()
+		if (WrapAvailability.isAvailableForUser(earliestStatsMs)) {
+			result += ExploreWrapBanner(WrapAvailability.WRAP_YEAR)
 		}
 		return result
 	}
 
-	private fun getLoadingStateList() = listOf(
-		ExploreButtons(isRandomLoading.value),
+	private fun getLoadingStateList(): List<ListModel> = listOfNotNull(
+		ExploreButtons(activePresetName = activePresetFlow.value?.title).takeIf {
+			activePresetFlow.value != null || presets.value.isNotEmpty()
+		},
 		LoadingState(),
 	)
+
+	private data class PresetSelection(val active: SourcePreset?, val showSelector: Boolean)
 
 	private fun getSuggestionFlow() = combine(
 		isSuggestionsEnabled.mapLatest { isEnabled ->

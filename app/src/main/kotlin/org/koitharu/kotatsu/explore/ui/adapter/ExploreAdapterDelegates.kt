@@ -13,7 +13,6 @@ import org.koitharu.kotatsu.core.ui.list.AdapterDelegateClickListenerAdapter
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.util.ext.drawableStart
 import org.koitharu.kotatsu.core.util.ext.recyclerView
-import org.koitharu.kotatsu.core.util.ext.setProgressIcon
 import org.koitharu.kotatsu.core.util.ext.setTooltipCompat
 import org.koitharu.kotatsu.core.util.ext.textAndVisible
 import org.koitharu.kotatsu.databinding.ItemExploreButtonsBinding
@@ -36,25 +35,14 @@ fun exploreButtonsAD(
 	{ layoutInflater, parent -> ItemExploreButtonsBinding.inflate(layoutInflater, parent, false) },
 ) {
 
-	binding.buttonBookmarks.setOnClickListener(clickListener)
-	binding.buttonLocal.setOnClickListener(clickListener)
-	binding.buttonCatalogues.setOnClickListener(clickListener)
-	binding.buttonRandom.setOnClickListener(clickListener)
-	binding.buttonPresets.setOnClickListener(clickListener)
 	binding.buttonPresetsDropdown.setOnClickListener(clickListener)
 
 	bind {
-		if (item.isRandomLoading) {
-			binding.buttonRandom.setProgressIcon()
-		} else {
-			binding.buttonRandom.setIconResource(R.drawable.ic_dice)
-		}
-		binding.buttonRandom.isClickable = !item.isRandomLoading
 		val presetName = item.activePresetName
-		if (presetName != null) {
-			binding.buttonPresets.text = presetName
+		binding.buttonPresetsDropdown.text = if (presetName != null) {
+			context.getString(R.string.explore_active_source_set, presetName)
 		} else {
-			binding.buttonPresets.setText(R.string.source_presets)
+			context.getString(R.string.explore_default_sources)
 		}
 	}
 }

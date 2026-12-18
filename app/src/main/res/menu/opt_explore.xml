@@ -11,4 +11,12 @@
 		android:title="@string/manage_sources"
 		android:titleCondensed="@string/manage" />
 
+	<item
+		android:id="@+id/action_explore_opds"
+		android:title="@string/opds_catalogues" />
+
+	<item
+		android:id="@+id/action_explore_random"
+		android:title="@string/explore_random_title" />
+
 </menu>

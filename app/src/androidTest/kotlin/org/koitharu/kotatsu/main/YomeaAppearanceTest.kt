@@ -70,6 +70,33 @@ class YomeaAppearanceTest {
 				check(action.isClickable && action.height >= 48 * density - 1 && action.width >= 48 * density - 1)
 			}
 			check(shelf.childCount == 4 && shelf.getChildAt(0).width >= 96 * density)
+			// Explorer: source tiles preserve two readable lines and the preset selector remains tappable.
+			val selector = inflater.inflate(R.layout.item_explore_buttons, null)
+			val selectorButton = selector.findViewById<TextView>(R.id.button_presets_dropdown)
+			selectorButton.text = "Sources : Mes traductions françaises préférées"
+			selector.measure(View.MeasureSpec.makeMeasureSpec(((widthDp - 16) * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			selector.layout(0, 0, selector.measuredWidth, selector.measuredHeight)
+			check(selectorButton.height >= 48 * density - 1 && selectorButton.lineCount in 1..2)
+
+			val tile = inflater.inflate(R.layout.item_explore_source_grid, null)
+			val tileTitle = tile.findViewById<TextView>(R.id.textView_title)
+			tileTitle.text = "Une source de mangas francophones"
+			val tileWidth = (120 * density).toInt()
+			tile.measure(View.MeasureSpec.makeMeasureSpec(tileWidth, View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			tile.layout(0, 0, tile.measuredWidth, tile.measuredHeight)
+			check(tile.height >= 48 * density - 1 && tileTitle.lineCount in 1..2)
+			check(tileTitle.width <= tile.width)
+			val sourceRow = inflater.inflate(R.layout.item_explore_source_list, null)
+			val rowTitle = sourceRow.findViewById<TextView>(R.id.textView_title)
+			rowTitle.text = "Une source de mangas francophones"
+			sourceRow.findViewById<TextView>(R.id.textView_subtitle).text = "Manhwas et mangas · Français"
+			sourceRow.measure(View.MeasureSpec.makeMeasureSpec(((widthDp - 16) * density).toInt(), View.MeasureSpec.EXACTLY),
+				View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+			sourceRow.layout(0, 0, sourceRow.measuredWidth, sourceRow.measuredHeight)
+			check(sourceRow.height >= 48 * density - 1 && rowTitle.lineCount in 1..2 && rowTitle.width > 0)
+
 			for (screen in listOf(R.layout.item_download, R.layout.item_source_catalog, R.layout.item_header)) {
 				inflater.inflate(screen, null)
 			}

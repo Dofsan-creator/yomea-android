@@ -9,6 +9,7 @@
 	android:baselineAligned="false"
 	android:clipChildren="false"
 	android:gravity="center_vertical"
+	android:minHeight="56dp"
 	android:orientation="horizontal">
 
 	<org.koitharu.kotatsu.core.ui.image.FaviconView
@@ -28,8 +29,9 @@
 		tools:src="@tools:sample/backgrounds/scenic" />
 
 	<LinearLayout
-		android:layout_width="match_parent"
+		android:layout_width="0dp"
 		android:layout_height="wrap_content"
+		android:layout_weight="1"
 		android:layout_marginStart="16dp"
 		android:layout_marginEnd="@dimen/margin_small"
 		android:orientation="vertical">
@@ -40,7 +42,8 @@
 			android:layout_height="wrap_content"
 			android:drawablePadding="2dp"
 			android:ellipsize="end"
-			android:singleLine="true"
+			android:singleLine="false"
+			android:maxLines="2"
 			android:textAppearance="?attr/textAppearanceTitleSmall"
 			tools:drawableStart="@drawable/ic_pin_small"
 			tools:text="@tools:sample/lorem[2]" />
@@ -51,7 +54,8 @@
 			android:layout_height="wrap_content"
 			android:layout_marginTop="2dp"
 			android:ellipsize="end"
-			android:singleLine="true"
+			android:singleLine="false"
+			android:maxLines="2"
 			android:textAppearance="?attr/textAppearanceBodySmall"
 			tools:text="@tools:sample/lorem[2]" />
 

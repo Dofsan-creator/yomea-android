@@ -6,6 +6,7 @@ import android.view.MenuItem
 import androidx.core.view.MenuProvider
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
+import org.koitharu.kotatsu.core.model.LocalMangaSource
 
 class FavouritesContainerMenuProvider(
 	private val router: AppRouter,
@@ -20,6 +21,9 @@ class FavouritesContainerMenuProvider(
 			R.id.action_manage -> {
 				router.openFavoriteCategories()
 			}
+
+			R.id.action_collection_local -> router.openList(LocalMangaSource, null, null)
+			R.id.action_collection_bookmarks -> router.openBookmarks()
 
 			else -> return false
 		}
