@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cleartext_warning_title">Connexion non chiffrée</string>
+    <string name="cleartext_warning_message">%1$s demande l’accès en lecture publique via HTTP à %2$s. Des tiers sur le réseau peuvent lire ou modifier les données et le contenu. Ne vous connectez pas à un compte et ne transmettez aucune information privée. L’autorisation est limitée à cette source et à ce domaine précis. Vous pouvez la retirer dans les paramètres de la source.</string>
+    <string name="cleartext_authorize">Autoriser la lecture HTTP</string>
+    <string name="cleartext_consent_required">L’accès non chiffré à %1$s nécessite votre accord.</string>
+    <string name="cleartext_blocked">Cette requête non chiffrée est refusée. Seule la lecture publique anonyme sur le domaine approuvé est autorisée.</string>
+    <string name="cleartext_revoke">Retirer l’autorisation de lecture HTTP</string>
+</resources>

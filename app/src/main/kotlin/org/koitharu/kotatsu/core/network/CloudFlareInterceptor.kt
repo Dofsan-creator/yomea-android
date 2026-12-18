@@ -15,6 +15,8 @@ class CloudFlareInterceptor : Interceptor {
 		val response = chain.proceed(request)
 		// Cloudflare origin/server failures are not verification challenges.
 		if (response.code in 520..527 || response.code == 530) return response
+		// Do not route anonymous HTTP requests into a cookie-bearing verification WebView.
+		if (!request.url.isHttps || !response.request.url.isHttps) return response
 		return when (CloudFlareHelper.checkResponseForProtection(response)) {
 			CloudFlareHelper.PROTECTION_BLOCKED -> response.closeThrowing(
 				CloudFlareBlockedException(

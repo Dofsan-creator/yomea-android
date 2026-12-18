@@ -30,6 +30,8 @@ import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.NoDataReceivedException
 import org.koitharu.kotatsu.core.exceptions.NonFileUriException
 import org.koitharu.kotatsu.core.exceptions.ProxyConfigException
+import org.koitharu.kotatsu.core.exceptions.SourceCleartextBlockedException
+import org.koitharu.kotatsu.core.exceptions.SourceCleartextConsentException
 import org.koitharu.kotatsu.core.exceptions.SyncApiException
 import org.koitharu.kotatsu.core.exceptions.NotTextChapterException
 import org.koitharu.kotatsu.core.exceptions.TextPageNotSupportedException
@@ -81,6 +83,8 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
 
     is AuthRequiredException -> resources.getString(R.string.auth_required)
     is InteractiveActionRequiredException -> resources.getString(R.string.additional_action_required)
+    is SourceCleartextConsentException -> resources.getString(R.string.cleartext_consent_required, host)
+    is SourceCleartextBlockedException -> resources.getString(R.string.cleartext_blocked)
     is CloudFlareProtectedException -> resources.getString(R.string.captcha_required_message)
     is CloudFlareBlockedException -> resources.getString(R.string.blocked_by_server_message)
     is ActivityNotFoundException,
@@ -247,6 +251,7 @@ fun Throwable.isReportable(): Boolean {
     }
     if (this is ParseException
         || this.isNetworkError()
+        || this is SourceCleartextBlockedException
         || this is CloudFlareBlockedException
         || this is CloudFlareProtectedException
         || this is BadBackupFormatException

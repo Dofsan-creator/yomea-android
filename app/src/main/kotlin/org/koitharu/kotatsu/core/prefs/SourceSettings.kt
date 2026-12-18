@@ -44,6 +44,11 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 	val isCaptchaAutoResolveDisabled: Boolean
 		get() = prefs.getBoolean(KEY_NO_AUTO_CAPTCHA, false)
 
+	/** Exact host accepted by the user for public HTTP reading, never an SSL exception. */
+	var allowedCleartextHost: String?
+		get() = prefs.getString(KEY_CLEARTEXT_HOST, null)
+		set(value) = prefs.edit { putString(KEY_CLEARTEXT_HOST, value) }
+
 	/**
 	 * The User-Agent that actually earned this source's current `cf_clearance` cookie.
 	 *
@@ -112,6 +117,7 @@ class SourceSettings(context: Context, source: MangaSource) : MangaSourceConfig 
 		const val KEY_SLOWDOWN = "slowdown"
 		const val KEY_SORT_ORDER = "sort_order"
 		const val KEY_CF_USER_AGENT = "cf_user_agent"
+		const val KEY_CLEARTEXT_HOST = "cleartext_host"
 	}
 }
 
