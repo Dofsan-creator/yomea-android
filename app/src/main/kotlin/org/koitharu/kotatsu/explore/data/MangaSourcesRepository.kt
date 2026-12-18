@@ -305,10 +305,17 @@ class MangaSourcesRepository @Inject constructor(
 		}
 		var maxSortKey = dao.getMaxSortKey()
 		val isAllEnabled = settings.isAllSourcesEnabled
+		// Only extend an existing selection; never overwrite a stored source preference.
+		val language = settings.appLocales[0]?.language ?: java.util.Locale.getDefault().language
+		val selectedTypes = dao.findAllEnabledNames().mapNotNull { ActiveParsers.findSource(it) }
+			.filter { !it.isBroken && it.locale == language }
+			.mapToSet { it.contentType }
 		val entities = new.map { x ->
 			MangaSourceEntity(
 				source = x.name,
-				isEnabled = isAllEnabled,
+				isEnabled = isAllEnabled || (x is ParserMangaSource &&
+					x.locale == language && x.contentType in selectedTypes &&
+					!x.isBroken && !x.isNsfw()),
 				sortKey = ++maxSortKey,
 				addedIn = BuildConfig.VERSION_CODE,
 				lastUsedAt = 0,

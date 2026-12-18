@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koitharu.kotatsu.core.LocalizedAppContext
+import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.LocaleComparator
 import org.koitharu.kotatsu.core.util.ext.mapSortedByCount
@@ -55,6 +56,7 @@ class WelcomeViewModel @Inject constructor(
 			val contentTypes = allSources.mapSortedByCount { it.contentType }
 			types.value = types.value.copy(
 				availableItems = contentTypes,
+				selectedItems = allSources.filterNot { it.isNsfw() }.mapToSet { it.contentType },
 				isLoading = false,
 			)
 			val languages = localesGroups.keys.associateBy { x -> x.language }
