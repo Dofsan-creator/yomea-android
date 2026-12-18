@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.core.exceptions.resolve
 
 import android.content.Context
-import android.widget.Toast
 import androidx.activity.result.ActivityResultCaller
 import androidx.annotation.StringRes
 import androidx.collection.MutableScatterMap
@@ -25,7 +24,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.util.ext.isHttpUrl
-import org.koitharu.kotatsu.core.util.ext.restartApplication
 import org.koitharu.kotatsu.details.ui.pager.EmptyMangaReason
 import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
@@ -161,19 +159,10 @@ class ExceptionResolver private constructor(
 
     private fun showSslErrorDialog() {
         val ctx = host.context ?: return
-        if (settings.isSSLBypassEnabled) {
-            Toast.makeText(ctx, R.string.operation_not_supported, Toast.LENGTH_SHORT).show()
-            return
-        }
         buildAlertDialog(ctx) {
-            setTitle(R.string.ignore_ssl_errors)
-            setMessage(R.string.ignore_ssl_errors_summary)
-            setPositiveButton(R.string.apply) { _, _ ->
-                settings.isSSLBypassEnabled = true
-                Toast.makeText(ctx, R.string.settings_apply_restart_required, Toast.LENGTH_LONG).show()
-                ctx.restartApplication()
-            }
-            setNegativeButton(android.R.string.cancel, null)
+            setTitle(R.string.verification_certificate_title)
+            setMessage(R.string.verification_certificate_message)
+            setPositiveButton(android.R.string.ok, null)
         }.show()
     }
 

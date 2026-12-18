@@ -13,6 +13,8 @@ class CloudFlareInterceptor : Interceptor {
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val request = chain.request()
 		val response = chain.proceed(request)
+		// Cloudflare origin/server failures are not verification challenges.
+		if (response.code in 520..527 || response.code == 530) return response
 		return when (CloudFlareHelper.checkResponseForProtection(response)) {
 			CloudFlareHelper.PROTECTION_BLOCKED -> response.closeThrowing(
 				CloudFlareBlockedException(

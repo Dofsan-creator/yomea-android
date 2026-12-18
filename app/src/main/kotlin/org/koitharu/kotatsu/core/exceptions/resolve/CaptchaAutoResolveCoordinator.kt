@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareActivity
 import org.koitharu.kotatsu.browser.cloudflare.CloudFlareHiddenActivity
@@ -84,7 +85,11 @@ class CaptchaAutoResolveCoordinator @Inject constructor(
 	fun isResolveActive(source: MangaSource): Boolean = activeSession != null
 
 	/** Waits for whichever global session is active. This method never starts verification. */
-	suspend fun awaitActiveResolve(source: MangaSource): Boolean? = activeSession?.result?.await()
+	suspend fun awaitActiveResolve(source: MangaSource): Boolean? {
+		val session = activeSession ?: return null
+		val success = session.result.await()
+		return success && session.source == source
+	}
 
 	/**
 	 * Runs an operation in sync with the global solver. Background and prefetch callers pass
@@ -168,14 +173,20 @@ class CaptchaAutoResolveCoordinator @Inject constructor(
 			showSolvingToast()
 			scope.launch { runSession(claim.session) }
 		}
-		return claim.session.result.await()
+		val success = claim.session.result.await()
+		return success && claim.session.source == source
 	}
 
 	private suspend fun runSession(session: ResolveSession) {
 		var success = false
 		try {
-			launch(session)
-			success = session.activityResult.await()
+			if (launch(session)) {
+				val result = withTimeoutOrNull(SESSION_TIMEOUT_MS) { session.activityResult.await() }
+				if (result == null) {
+					hiddenActivityRef?.get()?.cancelAutomaticResolve()
+				}
+				success = result == true
+			}
 		} catch (e: Throwable) {
 			e.printStackTraceDebug()
 		} finally {
@@ -203,17 +214,14 @@ class CaptchaAutoResolveCoordinator @Inject constructor(
 		}
 	}
 
-	private fun launch(session: ResolveSession) {
+	private fun launch(session: ResolveSession): Boolean {
 		val intent = AppRouter.cloudFlareResolveIntent(context, session.exception, hidden = true).apply {
 			putExtra(CloudFlareActivity.EXTRA_AUTO_RESOLVE, true)
 		}
-		val launcher = foregroundActivityHolder.current
-		if (launcher != null) {
-			launcher.startActivity(intent)
-		} else {
-			intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-			context.startActivity(intent)
-		}
+		val launcher = foregroundActivityHolder.current ?: return false
+		if (launcher.isFinishing || launcher.isDestroyed) return false
+		launcher.startActivity(intent)
+		return true
 	}
 
 	/** Keep the existing hidden WebView above newly opened app screens without constructing another one. */
@@ -241,9 +249,10 @@ class CaptchaAutoResolveCoordinator @Inject constructor(
 	override fun onStop(owner: LifecycleOwner) {
 		val session = activeSession ?: return
 		session.isCancelledByBackground = true
+		val solver = hiddenActivityRef?.get()
 		session.activityResult.complete(false)
 		mainHandler.post {
-			hiddenActivityRef?.get()?.cancelAutomaticResolve()
+			solver?.cancelAutomaticResolve()
 		}
 	}
 
@@ -272,6 +281,7 @@ class CaptchaAutoResolveCoordinator @Inject constructor(
 		const val TAG = "CaptchaCoordinator"
 		const val RECENT_SUCCESS_COOLDOWN_MS = 30_000L
 		const val RECENT_FAILURE_COOLDOWN_MS = 3 * 60_000L
-		const val MAX_REQUEST_RETRIES = 2
+		const val MAX_REQUEST_RETRIES = 1
+		const val SESSION_TIMEOUT_MS = 3 * 60_000L
 	}
 }

@@ -98,17 +98,9 @@ open class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 		clearanceAtLaunch = CloudFlareHelper.getClearanceCookie(cookieJar, url)
 		alignUserAgentWithEngine(repository)
 
-		// Check if source needs header interception
-		val needsInterception = shouldUseInterception(source, repository)
-		Log.d(TAG, "Source: ${source.name}, needsInterception: $needsInterception")
-
-		cfClient = if (needsInterception) {
-			Log.d(TAG, "Using CloudFlareInterceptClient with header filtering")
-			CloudFlareInterceptClient(cookieJar, this, url)
-		} else {
-			Log.d(TAG, "Using regular CloudFlareClient (no interception)")
-			CloudFlareClient(cookieJar, this, url)
-		}
+		// Let the ordinary WebView handle the provider's page and interaction directly.
+		// Replaying requests can conceal their status and produce a false success.
+		cfClient = CloudFlareClient(cookieJar, this, url)
 
 		viewBinding.webView.webViewClient = cfClient
 		lifecycleScope.launch {
@@ -229,6 +221,15 @@ open class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 		viewBinding.progressBar.isInvisible = true
 	}
 
+	override fun onVerificationError(message: CharSequence) {
+		resolveJob?.cancel()
+		revealForManualCompletion()
+		viewBinding.progressBar.isInvisible = true
+		Snackbar.make(viewBinding.webView, message, Snackbar.LENGTH_INDEFINITE)
+			.setAction(R.string.retry) { restartCheck() }
+			.show()
+	}
+
 	override fun onLoopDetected() = Unit
 
 	// Record profile priming now, but recreate only if the parent page remains challenged after a grace period.
@@ -282,7 +283,11 @@ open class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 					"Challenge state: $challengeState, url=${viewBinding.webView.url}, title=${viewBinding.webView.title}",
 				)
 			}
-			if (challengeState == CF_STATE_OK) {
+			if (challengeState == CF_STATE_ERROR) {
+				onVerificationError(getString(R.string.verification_access_denied))
+				return
+			}
+			if (challengeState == CF_STATE_OK && cfClient.canReportSuccess) {
 				consecutivePasses++
 				if (consecutivePasses >= requiredStablePasses) {
 					finishSuccess()
@@ -447,31 +452,6 @@ open class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 		}
 	}
 
-	private fun shouldUseInterception(source: MangaSource, repository: ParserMangaRepository?): Boolean {
-		Log.d(TAG, "shouldUseInterception called for source: ${source.name}")
-		Log.d(TAG, "Repository type: ${repository?.javaClass?.simpleName}")
-
-		if (repository !is ParserMangaRepository) {
-			Log.d(TAG, "Repository is not ParserMangaRepository, returning false")
-			return false
-		}
-
-		// Check if parser has InterceptCloudflare ConfigKey
-		val configKeys = repository.getConfigKeys()
-		Log.d(TAG, "Config keys count: ${configKeys.size}")
-		Log.d(TAG, "Config keys: ${configKeys.map { it.javaClass.simpleName }}")
-
-		val interceptKey = configKeys.filterIsInstance<ConfigKey.InterceptCloudflare>().firstOrNull()
-		Log.d(TAG, "InterceptCloudflare key found: ${interceptKey != null}")
-		if (interceptKey != null) {
-			Log.d(TAG, "InterceptCloudflare defaultValue: ${interceptKey.defaultValue}")
-		}
-
-		val result = interceptKey?.defaultValue == true
-		Log.d(TAG, "Returning: $result")
-		return result
-	}
-
 	class Contract : ActivityResultContract<CloudFlareProtectedException, Boolean>() {
 		override fun createIntent(context: Context, input: CloudFlareProtectedException): Intent {
 			return AppRouter.cloudFlareResolveIntent(context, input)
@@ -498,6 +478,7 @@ open class CloudFlareActivity : BaseBrowserActivity(), CloudFlareCallback {
 		private const val CLEARANCE_COOKIE_NAME = "cf_clearance"
 		private const val HIDDEN_RECREATED_STABLE_PASSES = 1
 		private const val HIDDEN_RENDER_ALPHA = 0.01f
+		private const val CF_STATE_ERROR = "error"
 		private const val CF_STATE_OK = "ok"
 		private const val CF_STATE_WAIT = "wait"
 		private const val ANDROID_UA_TOKEN = "Android"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verification_certificate_title">Connection not secure</string>
+    <string name="verification_certificate_message">The server certificate could not be verified. Yomea has stopped this connection to protect your data. Check the source address, device date and time, or try again later.</string>
+    <string name="verification_access_denied">The site denied access. Retry later or close this verification.</string>
+    <string name="verification_http_error">The site returned HTTP error %1$d. Close this verification or try again later.</string>
+</resources>
