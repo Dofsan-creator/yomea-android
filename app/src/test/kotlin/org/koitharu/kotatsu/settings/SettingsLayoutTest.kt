@@ -62,6 +62,23 @@ class SettingsLayoutTest {
 	}
 
 	@Test
+	fun `insecure access is source specific and the global SSL bypass is absent`() {
+		// Retired intentionally: accepting HTTP reading must not disable TLS validation globally.
+		assertTrue(entries.none { it.key == "ssl_bypass" })
+		assertTrue(entries.none { it.key == "revoke_cleartext" })
+		val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+			.parse(File(directory, "pref_source.xml"))
+		val sourceEntries = buildList<Entry> {
+			collect("pref_source.xml", document.documentElement, this)
+		}
+		assertTrue(sourceEntries.none { it.key == "ssl_bypass" })
+		val revoke = sourceEntries.single { it.key == "revoke_cleartext" }
+		assertEquals("Preference", revoke.element.tagName)
+		assertEquals("false", revoke.element.getAttribute("android:persistent"))
+		assertEquals("false", revoke.element.getAttribute("app:isPreferenceVisible"))
+	}
+
+	@Test
 	fun `inherited community and sponsorship are not reachable in Yomea settings`() {
 		assertTrue(entries.none { it.key == "community_settings" || it.key == "sponsor" })
 		assertTrue(entries.none { it.fragment?.endsWith(".CommunitySettingsFragment") == true })
@@ -118,7 +135,7 @@ class SettingsLayoutTest {
 			"discord_rpc", "discord_status", "discord_rpc_skip_nsfw",
 			"local_manga_dirs", "local_storage", "downloads_format", "downloads_metered_network", "ignore_dose",
 			"pages_dir", "pages_dir_ask", "storage_usage", "prefetch_content", "pages_preload", "proxy", "doh",
-			"images_proxy_2", "ssl_bypass", "no_offline",
+			"images_proxy_2", "no_offline",
 			"tracker_notifications", "notifications_sound", "notifications_vibrate", "notifications_light",
 			"tracker_notifications_info", "notifications_settings", "suggestions_notifications",
 			"proxy_type_2", "proxy_address", "proxy_port", "proxy_auth", "proxy_login", "proxy_password", "proxy_test",
