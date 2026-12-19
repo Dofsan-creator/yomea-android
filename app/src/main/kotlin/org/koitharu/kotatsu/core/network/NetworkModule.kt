@@ -97,6 +97,7 @@ interface NetworkModule {
 			addNetworkInterceptor(CacheLimitInterceptor())
 			addInterceptor(commonHeadersInterceptor)
 			addInterceptor(SourceCleartextInterceptor(context, network = false))
+			addInterceptor(SourceExpiredTlsInterceptor(baseClient))
 			addNetworkInterceptor(SourceCleartextInterceptor(context, network = true))
 		}.build()
 

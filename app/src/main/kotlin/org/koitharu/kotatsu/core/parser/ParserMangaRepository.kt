@@ -9,6 +9,8 @@ import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.ProxyConfigException
 import org.koitharu.kotatsu.core.exceptions.SourceCleartextBlockedException
 import org.koitharu.kotatsu.core.exceptions.findCleartextConsentException
+import org.koitharu.kotatsu.core.exceptions.findExpiredTlsConsentException
+import org.koitharu.kotatsu.core.exceptions.findExpiredTlsRejection
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.parsers.MangaParser
 import org.koitharu.kotatsu.parsers.MangaParserAuthProvider
@@ -118,7 +120,8 @@ class ParserMangaRepository(
 		}
 		val initialResult = runCatchingCancellable { block() }
 		val failure = initialResult.exceptionOrNull()
-		if (failure?.findCleartextConsentException() != null ||
+		if (failure?.findExpiredTlsConsentException() != null || failure?.findExpiredTlsRejection() != null ||
+			failure?.findCleartextConsentException() != null ||
 			failure is SourceCleartextBlockedException || failure?.cause is SourceCleartextBlockedException
 		) return initialResult.getOrThrow()
 		if (initialResult.isValidResult()) {

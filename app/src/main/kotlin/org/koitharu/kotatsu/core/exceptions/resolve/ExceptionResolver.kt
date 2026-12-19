@@ -23,6 +23,10 @@ import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.ProxyConfigException
 import org.koitharu.kotatsu.core.exceptions.SourceCleartextConsentException
 import org.koitharu.kotatsu.core.exceptions.findCleartextConsentException
+import org.koitharu.kotatsu.core.exceptions.SourceExpiredTlsConsentException
+import org.koitharu.kotatsu.core.exceptions.findExpiredTlsConsentException
+import org.koitharu.kotatsu.core.network.ExpiredTlsAccess
+import org.koitharu.kotatsu.core.network.SushiScanExpiredCertificate
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.exceptions.UnsupportedSourceException
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -72,6 +76,7 @@ class ExceptionResolver private constructor(
     }
 
     suspend fun resolve(e: Throwable, tryAutoResolve: Boolean = true): Boolean = host.lifecycleScope.async {
+        e.findExpiredTlsConsentException()?.let { return@async confirmExpiredTlsAccess(it) }
         e.findCleartextConsentException()?.let { return@async confirmCleartextAccess(it) }
         when (e) {
             is CloudFlareProtectedException -> resolveCF(e, tryAutoResolve)
@@ -187,6 +192,33 @@ class ExceptionResolver private constructor(
         }
     }
 
+    private suspend fun confirmExpiredTlsAccess(error: SourceExpiredTlsConsentException): Boolean {
+        val ctx = host.context ?: return false
+        if (error.sourceName != SushiScanExpiredCertificate.SOURCE ||
+            error.host != SushiScanExpiredCertificate.HOST ||
+            error.fingerprint != SushiScanExpiredCertificate.FINGERPRINT
+        ) return false
+        return suspendCancellableCoroutine { cont ->
+            val dialog = buildAlertDialog(ctx) {
+                setTitle(R.string.yomea_expired_tls_title)
+                setMessage(ctx.getString(R.string.yomea_expired_tls_message, error.host))
+                setNegativeButton(android.R.string.cancel) { _, _ ->
+                    ExpiredTlsAccess.grant.revoke()
+                    if (cont.isActive) cont.resume(false)
+                }
+                setPositiveButton(R.string.yomea_expired_tls_continue) { _, _ ->
+                    if (cont.isActive) {
+                        ExpiredTlsAccess.grant.approve()
+                        cont.resume(true)
+                    }
+                }
+            }
+            dialog.setOnDismissListener { if (cont.isActive) cont.resume(false) }
+            cont.invokeOnCancellation { Handler(Looper.getMainLooper()).post { dialog.dismiss() } }
+            dialog.show()
+        }
+    }
+
     private fun showSslErrorDialog() {
         val ctx = host.context ?: return
         buildAlertDialog(ctx) {
@@ -267,6 +299,7 @@ class ExceptionResolver private constructor(
 
         @StringRes
         fun getResolveStringId(e: Throwable): Int {
+            if (e.findExpiredTlsConsentException() != null) return R.string.yomea_expired_tls_review
             if (e.findCleartextConsentException() != null) return R.string.cleartext_authorize
             return when (e) {
                     is CloudFlareProtectedException -> R.string.captcha_solve

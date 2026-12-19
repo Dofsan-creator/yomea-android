@@ -27,6 +27,7 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.model.distinctById
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.prefs.SourceSettings
@@ -77,6 +78,8 @@ open class RemoteListViewModel @Inject constructor(
 	val onCaptchaRequired = MutableEventFlow<CloudFlareProtectedException>()
 
 	protected val repository = mangaRepositoryFactory.create(source)
+	val sourceBrowserUrl: String?
+		get() = sourceHomeUrl((repository as? ParserMangaRepository)?.domain)
 	private val mangaList = MutableStateFlow<List<Manga>?>(null)
 	private val hasNextPage = MutableStateFlow(false)
 	private val listError = MutableStateFlow<Throwable?>(null)
@@ -102,7 +105,7 @@ open class RemoteListViewModel @Inject constructor(
 				list.isNullOrEmpty() && error != null -> add(
 					error.toErrorState(
 						canRetry = true,
-						secondaryAction = if (error.getCauseUrl().isNullOrEmpty()) 0 else R.string.open_in_browser,
+						secondaryAction = if (error.getCauseUrl().isNullOrEmpty() && sourceBrowserUrl == null) 0 else R.string.open_in_browser,
 					),
 				)
 
@@ -236,7 +239,11 @@ open class RemoteListViewModel @Inject constructor(
 		icon = R.drawable.ic_empty_common,
 		textPrimary = R.string.nothing_found,
 		textSecondary = 0,
-		actionStringRes = if (canResetFilter) R.string.reset_filter else 0,
+		actionStringRes = when {
+			canResetFilter -> R.string.reset_filter
+			sourceBrowserUrl != null -> R.string.open_in_browser
+			else -> 0
+		},
 	)
 
 	protected open suspend fun onBuildList(list: MutableList<ListModel>) = Unit

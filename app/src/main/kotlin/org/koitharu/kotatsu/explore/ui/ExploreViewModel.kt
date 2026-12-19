@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.koitharu.kotatsu.R
@@ -32,7 +31,6 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.combine
-import org.koitharu.kotatsu.discover.data.DiscoverDismissals
 import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.data.SourcePreset
@@ -51,19 +49,18 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.sourcescore.domain.SourceRanker
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
-import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
+import org.koitharu.kotatsu.suggestions.domain.RecommendationFeed
 import javax.inject.Inject
 
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
 	private val settings: AppSettings,
-	private val suggestionRepository: SuggestionRepository,
+	private val recommendationFeed: RecommendationFeed,
 	private val exploreRepository: ExploreRepository,
 	private val sourcesRepository: MangaSourcesRepository,
 	private val presetsRepository: SourcePresetsRepository,
 	private val shortcutManager: AppShortcutManager,
 	private val sourceRanker: SourceRanker,
-	private val dismissals: DiscoverDismissals,
 	private val db: MangaDatabase,
 	@LocalizedAppContext private val context: Context,
 ) : BaseViewModel() {
@@ -78,11 +75,6 @@ class ExploreViewModel @Inject constructor(
 		scope = viewModelScope + Dispatchers.IO,
 		key = AppSettings.KEY_SOURCES_ENABLED_ALL,
 		valueProducer = { isAllSourcesEnabled },
-	)
-
-	private val isSuggestionsEnabled = settings.observeAsFlow(
-		key = AppSettings.KEY_SUGGESTIONS,
-		valueProducer = { isSuggestionsEnabled },
 	)
 
 	private val activePresetFlow: StateFlow<SourcePreset?> = settings.observeAsFlow(
@@ -219,7 +211,7 @@ class ExploreViewModel @Inject constructor(
 
 	private fun createContentFlow() = combine(
 		combine(catalogue, sourceQuery, pinnedOnly, ::Triple),
-		getSuggestionFlow(),
+		recommendationFeed.observe(),
 		isGrid,
 		isAllSourcesEnabled,
 		activePresetFlow,
@@ -273,7 +265,7 @@ class ExploreViewModel @Inject constructor(
 		if (!isFiltered) {
 			val preferred = DiscoverRanking.distinctWorks(catalog.prefer(recommendation)).take(SUGGESTIONS_COUNT)
 			if (preferred.isNotEmpty()) {
-				add(ListHeader(R.string.yomea_sources_recommendations))
+				add(ListHeader(R.string.yomea_sources_recommendations, R.string.amethyst_all, R.id.nav_suggestions))
 				add(RecommendationsItem(preferred.toRecommendationList()))
 			}
 			val earliestStatsMs = runCatchingCancellable { db.getStatsDao().getEarliestSessionTimestamp() }.getOrNull()
@@ -282,22 +274,6 @@ class ExploreViewModel @Inject constructor(
 	}
 
 	private fun getLoadingStateList() = listOf(LoadingState())
-
-	private fun getSuggestionFlow() = combine(
-		isSuggestionsEnabled.mapLatest { isEnabled ->
-			if (isEnabled) {
-				runCatchingCancellable {
-					// More than shown: some of them may have been passed on since they were stored
-					suggestionRepository.getTopList(SUGGESTIONS_COUNT * 8)
-				}.getOrDefault(emptyList())
-			} else {
-				emptyList()
-			}
-		},
-		dismissals.observe(),
-	) { list, dismissed ->
-		list.filterNot { dismissed.matches(it) || DiscoverRanking.isAdult(it) }
-	}
 
 	private fun List<Manga>.toRecommendationList() = map { manga ->
 		MangaCompactListModel(

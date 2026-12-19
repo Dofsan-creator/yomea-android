@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yomea_source_diagnostic">Diagnose source</string>
+    <string name="yomea_diagnostic_intro">Run network checks and test a sample from this source? The test uses your normal parser access and may make several requests. Review the report before sharing: it contains the source, host, versions, counts and technical status codes, but no titles, cookies, passwords or full URLs.</string>
+    <string name="yomea_diagnostic_start">Start diagnostic</string>
+    <string name="yomea_diagnostic_running">Preparing diagnostic…</string>
+    <string name="yomea_diagnostic_copy">Copy report</string>
+    <string name="yomea_diagnostic_share">Share report</string>
+    <string name="yomea_diagnostic_copied">Report copied</string>
+    <string name="yomea_diagnostic_share_unavailable">No sharing app available. Copy the report instead.</string>
+</resources>

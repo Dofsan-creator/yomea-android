@@ -26,6 +26,25 @@
 		tools:visible="true" />
 
 	<item
+		android:id="@+id/action_yomea_source_browser"
+		android:orderInCategory="40"
+		android:title="@string/open_in_browser"
+		app:showAsAction="never" />
+
+	<item
+		android:id="@+id/action_yomea_source_diagnostic"
+		android:orderInCategory="42"
+		android:title="@string/yomea_source_diagnostic"
+		app:showAsAction="never" />
+
+	<item
+		android:id="@+id/action_yomea_expired_tls_revoke"
+		android:orderInCategory="45"
+		android:title="@string/yomea_expired_tls_revoke"
+		android:visible="false"
+		app:showAsAction="never" />
+
+	<item
 		android:id="@+id/action_source_settings"
 		android:orderInCategory="50"
 		android:title="@string/settings"

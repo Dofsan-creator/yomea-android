@@ -27,6 +27,7 @@ import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.suggestions.data.SuggestionLog
 import org.koitharu.kotatsu.suggestions.data.SuggestionSurface
 import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
+import org.koitharu.kotatsu.suggestions.domain.observeEnabledRecommendations
 import org.koitharu.kotatsu.suggestions.domain.SuggestionsListQuickFilter
 import javax.inject.Inject
 import org.koitharu.kotatsu.local.data.LocalStorageChanges
@@ -36,7 +37,7 @@ import kotlinx.coroutines.flow.SharedFlow
 @HiltViewModel
 class SuggestionsViewModel @Inject constructor(
 	repository: SuggestionRepository,
-	settings: AppSettings,
+	private val suggestionSettings: AppSettings,
 	private val mangaListMapper: MangaListMapper,
 	private val quickFilter: SuggestionsListQuickFilter,
 	private val suggestionsScheduler: SuggestionsWorker.Scheduler,
@@ -45,27 +46,39 @@ class SuggestionsViewModel @Inject constructor(
 	private val suggestionLog: SuggestionLog,
 	mangaDataRepository: MangaDataRepository,
 	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
-) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
+) : MangaListViewModel(suggestionSettings, mangaDataRepository, localStorageChanges), QuickFilterListener by quickFilter {
 
-	override val listMode = settings.observeAsFlow(AppSettings.KEY_LIST_MODE_SUGGESTIONS) { suggestionsListMode }
-		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, settings.suggestionsListMode)
+	val suggestionsEnabled = suggestionSettings.observeAsFlow(AppSettings.KEY_SUGGESTIONS) { isSuggestionsEnabled }
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, suggestionSettings.isSuggestionsEnabled)
+
+	override val listMode = suggestionSettings.observeAsFlow(AppSettings.KEY_LIST_MODE_SUGGESTIONS) { suggestionsListMode }
+		.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, suggestionSettings.suggestionsListMode)
 
 	override val content = combine(
-		quickFilter.appliedOptions.combineWithSettings().flatMapLatest { repository.observeAll(0, it) },
+		observeEnabledRecommendations(suggestionsEnabled) {
+			quickFilter.appliedOptions.combineWithSettings().flatMapLatest { repository.observeAll(0, it) }
+		},
 		quickFilter.appliedOptions,
 		observeListModeWithTriggers(),
 		dismissals.observe(),
-	) { stored, filters, mode, dismissed ->
+		suggestionsEnabled,
+	) { stored, filters, mode, dismissed, enabled ->
 		// Also what was passed on since the worker last ran, or under another name than the one it is stored by
 		val list = stored.filterNot { dismissed.matches(it) }
 		when {
+			!enabled -> listOf(EmptyState(
+				icon = R.drawable.ic_empty_common,
+				textPrimary = R.string.suggestions_unavailable_text,
+				textSecondary = 0,
+				actionStringRes = R.string.settings,
+			))
 			list.isEmpty() -> if (filters.isEmpty()) {
 				listOf(
 					EmptyState(
 						icon = R.drawable.ic_empty_common,
 						textPrimary = R.string.nothing_found,
 						textSecondary = R.string.text_suggestion_holder,
-						actionStringRes = 0,
+						actionStringRes = R.string.update,
 					),
 				)
 			} else {
@@ -111,7 +124,7 @@ class SuggestionsViewModel @Inject constructor(
 
 	fun updateSuggestions() {
 		launchJob(Dispatchers.Default) {
-			suggestionsScheduler.startNow()
+			if (suggestionSettings.isSuggestionsEnabled) suggestionsScheduler.startNow()
 		}
 	}
 }

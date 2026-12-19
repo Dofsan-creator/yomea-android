@@ -298,8 +298,8 @@ class SuggestionsWorker @AssistedInject constructor(
 			.filterNot { profile?.knows(it.manga) == true || dismissed.matches(it.manga) }
 
 		val isRemote = remote.size >= MIN_REMOTE_RESULTS
-		val suggestions = if (isRemote) {
-			remote
+		val (suggestions, path) = if (isRemote) {
+			remote to PATH_REMOTE
 		} else {
 			val local = localSuggestions(seed, sources, tagsBlacklist)
 				.filterNot { profile?.knows(it.manga) == true || dismissed.matches(it.manga) }
@@ -307,10 +307,12 @@ class SuggestionsWorker @AssistedInject constructor(
 			val relevances = SuggestionRanking.rescale(
 				local.map { DiscoverRanking.personalize(it.relevance.toDouble(), it.manga.tags.map { tag -> tag.title }, taste) },
 			)
-			local.mapIndexed { index, suggestion -> suggestion.copy(relevance = relevances[index]) }
+			val rankedLocal = local.mapIndexed { index, suggestion -> suggestion.copy(relevance = relevances[index]) }
 				.sortedByDescending { it.relevance }
+			// A small valid remote answer is better than nothing if the local sweep fails.
+			if (rankedLocal.isEmpty() && remote.isNotEmpty()) remote to PATH_REMOTE else rankedLocal to PATH_LOCAL
 		}
-		return publish(suggestions, tagsBlacklist, if (isRemote) PATH_REMOTE else PATH_LOCAL)
+		return publish(suggestions, tagsBlacklist, path)
 	}
 
 	/** A line in logcat of how earlier suggestions did, for whoever is changing the ranking. Debug builds only. */

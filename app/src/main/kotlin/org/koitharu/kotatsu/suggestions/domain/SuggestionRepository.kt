@@ -3,6 +3,7 @@ package org.koitharu.kotatsu.suggestions.domain
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import org.koitharu.kotatsu.core.db.MangaDatabase
+import org.koitharu.kotatsu.core.db.entity.MangaWithTags
 import org.koitharu.kotatsu.core.db.entity.toEntities
 import org.koitharu.kotatsu.core.db.entity.toEntity
 import org.koitharu.kotatsu.core.db.entity.toManga
@@ -82,5 +83,5 @@ class SuggestionRepository @Inject constructor(
 		}
 	}
 
-	private fun SuggestionWithManga.toManga() = manga.toManga(emptySet(), null)
+	private fun SuggestionWithManga.toManga() = MangaWithTags(manga, tags).toManga()
 }

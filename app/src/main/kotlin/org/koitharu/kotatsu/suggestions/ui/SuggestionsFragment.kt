@@ -38,6 +38,17 @@ class SuggestionsFragment : MangaListFragment() {
 
 	override fun onScrolledToEnd() = Unit
 
+	override fun onEmptyActionClick() = requestSuggestionsUpdate()
+
+	private fun requestSuggestionsUpdate() {
+		if (!viewModel.suggestionsEnabled.value) {
+			router.openSuggestionsSettings()
+			return
+		}
+		viewModel.updateSuggestions()
+		Snackbar.make(requireViewBinding().recyclerView, R.string.suggestions_updating, Snackbar.LENGTH_LONG).show()
+	}
+
 	override fun onCreateActionMode(
 		controller: ListSelectionController,
 		menuInflater: MenuInflater,
@@ -79,12 +90,7 @@ class SuggestionsFragment : MangaListFragment() {
 
 		override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
 			R.id.action_update -> {
-				viewModel.updateSuggestions()
-				Snackbar.make(
-					requireViewBinding().recyclerView,
-					R.string.suggestions_updating,
-					Snackbar.LENGTH_LONG,
-				).show()
+				requestSuggestionsUpdate()
 				true
 			}
 

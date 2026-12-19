@@ -32,6 +32,8 @@ import org.koitharu.kotatsu.core.exceptions.NonFileUriException
 import org.koitharu.kotatsu.core.exceptions.ProxyConfigException
 import org.koitharu.kotatsu.core.exceptions.SourceCleartextBlockedException
 import org.koitharu.kotatsu.core.exceptions.SourceCleartextConsentException
+import org.koitharu.kotatsu.core.exceptions.findExpiredTlsConsentException
+import org.koitharu.kotatsu.core.exceptions.findExpiredTlsRejection
 import org.koitharu.kotatsu.core.exceptions.SyncApiException
 import org.koitharu.kotatsu.core.exceptions.NotTextChapterException
 import org.koitharu.kotatsu.core.exceptions.TextPageNotSupportedException
@@ -69,8 +71,11 @@ private const val IMAGE_FORMAT_NOT_SUPPORTED = "Image format not supported"
 
 private val FNFE_MESSAGE_REGEX = Regex("^(/[^\\s:]+)?.+?\\s([A-Z]{2,6})?\\s.+$")
 
-fun Throwable.getDisplayMessage(resources: Resources): String = getDisplayMessageOrNull(resources)
-    ?: resources.getString(R.string.error_occurred)
+fun Throwable.getDisplayMessage(resources: Resources): String =
+    findExpiredTlsConsentException()?.let { resources.getString(R.string.yomea_expired_tls_required, it.host) }
+        ?: findExpiredTlsRejection()?.let { resources.getString(R.string.yomea_expired_tls_rejected) }
+        ?: getDisplayMessageOrNull(resources)
+        ?: resources.getString(R.string.error_occurred)
 
 private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = when (this) {
     is CancellationException -> cause?.getDisplayMessageOrNull(resources) ?: message
@@ -246,7 +251,7 @@ fun Throwable.isReportable(): Boolean {
     if (this is WrapperIOException) {
         return cause.isReportable()
     }
-    if (ExceptionResolver.canResolve(this)) {
+    if (ExceptionResolver.canResolve(this) || findExpiredTlsRejection() != null) {
         return false
     }
     if (this is ParseException

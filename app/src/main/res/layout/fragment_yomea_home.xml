@@ -68,6 +68,14 @@
     <TextView  android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_home_shelf_caption" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:layout_marginBottom="14dp"/>
     <LinearLayout android:id="@+id/home_books" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
 </LinearLayout>
+<LinearLayout android:id="@+id/home_recommendations_group" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" android:layout_marginTop="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/home_recommendations_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/yomea_sources_recommendations" android:textColor="@color/yomea_onSurface" android:textSize="22sp" android:textStyle="bold"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/home_recommendations_all" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:maxWidth="135dp" android:text="@string/amethyst_all" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+    </LinearLayout>
+    <TextView android:id="@+id/home_recommendations_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_recommendations_empty" android:textSize="13sp" android:textColor="@color/yomea_onSurfaceVariant" android:visibility="gone" android:layout_marginBottom="12dp"/>
+    <LinearLayout android:id="@+id/home_recommendations_books" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+</LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="24dp">
 <TextView android:id="@+id/home_feed_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/home_feed" android:textColor="@color/yomea_onSurface" android:textSize="22sp" android:letterSpacing="-0.035" android:textStyle="bold"/>
 <com.google.android.material.button.MaterialButton android:id="@+id/home_journal" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:maxWidth="135dp" android:text="@string/history" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>

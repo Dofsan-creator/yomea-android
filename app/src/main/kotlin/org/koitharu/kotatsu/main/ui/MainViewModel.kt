@@ -25,6 +25,8 @@ import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.main.domain.ReadingResumeEnabledUseCase
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.tracker.domain.TrackingRepository
+import org.koitharu.kotatsu.suggestions.domain.RecommendationFeed
+import org.koitharu.kotatsu.discover.domain.DiscoverRanking
 import javax.inject.Inject
 
 @HiltViewModel
@@ -36,6 +38,7 @@ class MainViewModel @Inject constructor(
 	private val settings: AppSettings,
 	readingResumeEnabledUseCase: ReadingResumeEnabledUseCase,
 	private val sourcesRepository: MangaSourcesRepository,
+	recommendationFeed: RecommendationFeed,
 ) : BaseViewModel() {
 
 	val onOpenReader = MutableEventFlow<Manga>()
@@ -68,6 +71,11 @@ class MainViewModel @Inject constructor(
 			.distinctBy { it.id }
 			.take(5)
 			.toList()
+	}.distinctUntilChanged().flowOn(Dispatchers.Default).withErrorHandling()
+
+	val homeRecommendationsEnabled = settings.observeAsFlow(AppSettings.KEY_SUGGESTIONS) { isSuggestionsEnabled }
+	val homeRecommendations = combine(recommendationFeed.observe(), visibility) { list, _ ->
+		DiscoverRanking.distinctWorks(list.filter(::mayShow)).take(5)
 	}.distinctUntilChanged().flowOn(Dispatchers.Default).withErrorHandling()
 
 	val appUpdate = appUpdateRepository.observeAvailableUpdate()

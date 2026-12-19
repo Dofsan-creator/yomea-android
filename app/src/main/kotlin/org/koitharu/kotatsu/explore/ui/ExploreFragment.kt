@@ -102,6 +102,7 @@ class ExploreFragment :
 		binding.sourcesGroup.setOnClickListener { showPresetsPopup(it) }
 		binding.sourcesGroupsManage.setOnClickListener { startActivity(Intent(requireContext(), SourcePresetListActivity::class.java)) }
 		binding.sourcesCatalog.setOnClickListener { router.openSourcesCatalog() }
+		binding.sourcesRecommendations.setOnClickListener { router.openSuggestions() }
 		binding.sourcesLanguage.setOnClickListener { chooseLanguage() }
 		binding.sourcesLayout.setOnClickListener { viewModel.toggleGrid() }
 		viewModel.catalogue.observe(viewLifecycleOwner, ::showCatalogue)

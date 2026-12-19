@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
+import org.koitharu.kotatsu.core.network.ExpiredTlsAccess
+import org.koitharu.kotatsu.core.network.SushiScanExpiredCertificate
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.util.ext.addMenuProvider
@@ -28,11 +30,17 @@ import org.koitharu.kotatsu.databinding.FragmentListBinding
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.ui.MangaListFragment
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.parsers.model.ParserMangaSource
+import org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticRunner
+import org.koitharu.kotatsu.remotelist.diagnostic.showSourceDiagnostic
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.MangaListActivity
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.OnClickListener {
+
+    @Inject lateinit var sourceDiagnosticRunner: dagger.Lazy<SourceDiagnosticRunner>
 
     override val viewModel by viewModels<RemoteListViewModel>()
 
@@ -90,7 +98,7 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
         if (filterCoordinator.isFilterApplied) {
             filterCoordinator.reset()
         } else {
-            openInBrowser(null) // should never be called
+            openInBrowser(null)
         }
     }
 
@@ -110,9 +118,10 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
     override fun onClick(v: View?) = Unit // from Snackbar, do nothing
 
     private fun openInBrowser(url: String?) {
-        if (url?.isHttpUrl() == true) {
+        val targetUrl = url?.takeIf { it.isHttpUrl() } ?: viewModel.sourceBrowserUrl
+        if (targetUrl != null) {
             router.openBrowser(
-                url = url,
+                url = targetUrl,
                 source = viewModel.source,
                 title = viewModel.source.getTitle(requireContext()),
             )
@@ -139,6 +148,25 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
         }
 
         override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
+            R.id.action_yomea_source_browser -> {
+                openInBrowser(null)
+                true
+            }
+
+            R.id.action_yomea_source_diagnostic -> {
+                if (viewModel.source is ParserMangaSource) {
+                    showSourceDiagnostic(sourceDiagnosticRunner, viewModel.source.name)
+                }
+                true
+            }
+
+            R.id.action_yomea_expired_tls_revoke -> {
+                ExpiredTlsAccess.grant.revoke()
+                Snackbar.make(requireViewBinding().recyclerView, R.string.yomea_expired_tls_revoked, Snackbar.LENGTH_SHORT)
+                    .show()
+                true
+            }
+
             R.id.action_source_settings -> {
                 router.openSourceSettings(viewModel.source)
                 true
@@ -164,6 +192,11 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
 
         override fun onPrepareMenu(menu: Menu) {
             super.onPrepareMenu(menu)
+            menu.findItem(R.id.action_yomea_source_browser)?.isVisible = viewModel.sourceBrowserUrl != null
+            menu.findItem(R.id.action_yomea_source_diagnostic)?.isVisible = viewModel.source is ParserMangaSource
+            menu.findItem(R.id.action_yomea_expired_tls_revoke)?.isVisible =
+                viewModel.source.name == SushiScanExpiredCertificate.SOURCE &&
+                    viewModel.sourceBrowserUrl == "https://${SushiScanExpiredCertificate.HOST}/"
             menu.findItem(R.id.action_random)?.isEnabled = !viewModel.isRandomLoading.value
             menu.findItem(R.id.action_filter_reset)?.isVisible = filterCoordinator.isFilterApplied
         }

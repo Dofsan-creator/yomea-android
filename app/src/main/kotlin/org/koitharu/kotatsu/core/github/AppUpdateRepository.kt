@@ -14,6 +14,7 @@ import org.koitharu.kotatsu.parsers.util.await
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import java.io.IOException
 import javax.inject.Inject
+import dagger.Lazy
 import javax.inject.Singleton
 
 private const val RELEASES = "https://api.github.com/repos/Dofsan-creator/yomea-android/releases?per_page=30"
@@ -24,7 +25,7 @@ private const val MAX_APK_BYTES = 300L * 1024 * 1024
 /** Only public, signed Yomea distribution APKs, not ephemeral CI artifacts or upstream releases. */
 @Singleton
 class AppUpdateRepository @Inject constructor(
-	@BaseHttpClient private val okHttp: OkHttpClient,
+	@BaseHttpClient private val okHttp: Lazy<OkHttpClient>,
 ) {
 	private val availableUpdate = MutableStateFlow<AppVersion?>(null)
 
@@ -39,7 +40,7 @@ class AppUpdateRepository @Inject constructor(
 		if (!isUpdateSupported()) return@withContext emptyList()
 		val request = Request.Builder().url(RELEASES)
 			.header("Accept", "application/vnd.github+json").build()
-		okHttp.newCall(request).await().use { response ->
+		okHttp.get().newCall(request).await().use { response ->
 			if (!response.isSuccessful) throw IOException("Yomea update check: HTTP ${response.code}")
 			val source = response.body.source()
 			source.request(MAX_RELEASES_BYTES + 1)

@@ -39,7 +39,7 @@ class YomeaHomeFragment : Fragment(R.layout.fragment_yomea_home) {
 			root.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom + margin)
 			insets
 		}
-		for (id in listOf(R.id.home_heading, R.id.home_shelf_title, R.id.home_feed_title)) {
+		for (id in listOf(R.id.home_heading, R.id.home_shelf_title, R.id.home_feed_title, R.id.home_recommendations_title)) {
 			ViewCompat.setAccessibilityHeading(view.findViewById(id), true)
 		}
 		view.findViewById<View>(R.id.home_downloads).setOnClickListener { router.openDownloads() }
@@ -95,6 +95,27 @@ class YomeaHomeFragment : Fragment(R.layout.fragment_yomea_home) {
 				title.text = null
 				position.text = null
 				progress.progress = 0
+			}
+		}
+		val recommendationGroup = view.findViewById<View>(R.id.home_recommendations_group)
+		val recommendations = view.findViewById<LinearLayout>(R.id.home_recommendations_books)
+		val recommendationsEmpty = view.findViewById<View>(R.id.home_recommendations_empty)
+		view.findViewById<View>(R.id.home_recommendations_all).setOnClickListener { router.openSuggestions() }
+		model.homeRecommendationsEnabled.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { enabled ->
+			recommendationGroup.isVisible = enabled
+		}
+		model.homeRecommendations.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { titles ->
+			val config = resources.configuration
+			val columns = HomeShelfLayout.columns(config.screenWidthDp, config.fontScale)
+			val preview = titles.take(columns)
+			recommendationsEmpty.isVisible = preview.isEmpty()
+			HomeShelfLayout.populate(recommendations, layoutInflater, preview.size, columns) { tile, index ->
+				val manga = preview[index]
+				tile.findViewById<TextView>(R.id.home_book_title).text = manga.title
+				tile.findViewById<TextView>(R.id.home_book_overlay).text = manga.title
+				tile.findViewById<TextView>(R.id.home_book_meta).text = manga.source.getTitle(tile.context)
+				tile.findViewById<CoverImageView>(R.id.home_cover).setImageAsync(manga.coverUrl, manga)
+				tile.setOnClickListener { router.openDetails(manga) }
 			}
 		}
 		model.homeShelf.observe(viewLifecycleOwner, Lifecycle.State.STARTED) { titles ->
