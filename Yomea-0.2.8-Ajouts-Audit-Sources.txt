@@ -58,6 +58,11 @@ Pistes : réutiliser core/ui/list/PaginationScrollListener (déjà employé par 
 À préserver : vedettes, rangées thématiques, « Pas intéressé », appui long, filtres de genres et de formats, langue principale, actualisation et rendu au repos (aucune boucle d'animation, voir le correctif ANR).
 Fichiers probables : discover/ui/DiscoverViewModel.kt, DiscoverFragment.kt, DiscoverAdapterDelegates.kt, core/ui/list/PaginationScrollListener.kt.
 
+11. Tri « +18 » dans Collection (demande du mainteneur, 21 décembre 2026)
+Objectif : dans Collection, un filtre de genre « +18 » qui regroupe tous les contenus pour adultes : œuvres avec contentRating ADULT, œuvres issues des sources de type HENTAI (HentaiOrigines, Hentai-Scantrad, HentaiZone, ScanHentai.Menu…) et genres marqués adultes (Hentai, Ecchi, Mature, Smut, Adult, Pornhwa…).
+Comportement : chip ou entrée « +18 » parmi les filtres de genre de Collection (favoris, téléchargés, lire plus tard) ; respecter le réglage « Désactiver le contenu adulte » (si actif, le filtre est masqué et ces œuvres aussi) ; aucune modification des données, filtrage seulement à l'affichage.
+Fichiers probables : favourites/ui (Collection), local (téléchargés), core/model (détection adulte), res/values-fr/strings.xml.
+
 Déjà corrigé pendant l'audit 0.2.7 (à commiter séparément du lot 5.8)
 ANR « Yomea Dev ne répond pas » dans Collection, Téléchargés, après la perte du réseau. Les placeholders animés des couvertures (AnimatedPlaceholderDrawable, AnimatedFaviconDrawable) s'animaient sans fin, même hors écran. Ils s'arrêtent maintenant hors affichage, avec une invalidation limitée à 20 images par seconde. Vérifié sur le TECNO : la charge du thread principal retombe à 0 et l'ANR ne se reproduit plus. Fichiers : app/src/main/kotlin/org/koitharu/kotatsu/core/ui/image/AnimatedPlaceholderDrawable.kt et AnimatedFaviconDrawable.kt.
 
@@ -87,6 +92,8 @@ C. Explorer (demandes du mainteneur) : point 9, résultats de recherche présent
 
 D. Ordre proposé pour la 0.2.8 (un lot et un commit par point, séparés du lot 5.8)
 1) A1 contenu adulte et âge ; 2) A3 permissions ; 3) A2 politique de confidentialité ; 4) B3 erreurs lisibles ; 5) B2 Cloudflare ; 6) B1 lecture sur le site ; 7) B4 tris ; 8) B5 lecteur ; 9) C Explorer ; 10) A4, A5, A7, B7 ; 11) B6 publication contrôlée des parseurs. Tests unitaires, compilation, essais sur téléphone, examen des différences et rapport TXT dans D:\YomeaBuild\RAPPORTS à chaque lot.
+
+E1-bis. Détection Cloudflare incomplète (constat Toomics, 21 décembre 2026, 19 h) : le catalogue reçoit une redirection 302 vers une page de défi. Le diagnostic intégré indique CF_CHALLENGE=0 et CATALOGUE OK COUNT=9, mais l'écran n'affiche qu'une tuile vide, sans proposition « Résoudre ». CloudFlareHelper.checkResponseForProtection ne regarde que les codes 403 et 503 ; un défi servi après redirection, ou avec un autre code, n'est pas reconnu et le parseur analyse la page de défi comme un catalogue. À faire : reconnaître aussi l'en-tête cf-mitigated et le titre « Un instant… » ou « Just a moment… » sur toute réponse HTML, y compris après redirection, et ne jamais afficher un résultat analysé depuis une page de défi.
 
 ==========================================================================================
 E. EXIGENCES D'ACCÈS DES SOURCES ET FONCTIONS YOMEA CORRESPONDANTES (précision du mainteneur : « en règle » = respecter ce que les sources demandent pour accéder à leur contenu)
