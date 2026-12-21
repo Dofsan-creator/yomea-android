@@ -1,0 +1,106 @@
+YOMEA ANDROID 0.2.8 — AJOUTS ISSUS DE L'AUDIT DES SOURCES 0.2.7
+
+Origine
+Relevés pendant la validation des sources françaises 0.2.7 sur TECNO CH6i (paquet isolé com.dofsan.yomea.audit27), 21 décembre 2026. Détails et preuves dans yomea-parsers-fr-codex/docs/FR-AUDIT-HANDOFF.md. Ces points appartiennent au chantier 0.2.8. Aucun n'a été jugé indispensable à la poursuite de la validation 0.2.7. Ils ne sont donc pas encore implémentés, sauf le correctif ANR signalé en fin de fichier.
+
+Règles
+Respecter les règles de préservation Yomea : arborescence et packages inchangés, acquis 0.2.7 et 0.2.8 préservés, données utilisateur intactes, identité Amethyst V3, commits ciblés et séparés du lot 5.8.
+
+1. Mode « lecture sur le site » pour les sources protégées volontairement
+Constat : EpsilonSoft (catalogue chiffré, pages dans un canvas en shadow DOM fermé), JapScans.fr (adresses d'images générées par des scripts obfusqués), MangaFire (signature anti-robot de l'API) et MangaKawaii (pages de chapitre refusées en 403 à tout client non-navigateur) ne sont pas lisibles par Yomea sans contournement.
+Proposition : pour ces sources, conserver fiche, collection et historique, et ouvrir le chapitre dans le navigateur du téléphone (Chrome) au lieu du lecteur interne. Aucun contournement.
+Fichiers probables : details/ui (action de lecture), reader (aiguillage), core/parser (indicateur par source).
+
+2. Résolution Cloudflare plus robuste
+Constat : sur HentaiZone, le POST …/ajax/chapters/ est challengé. L'auto-résolution échoue en silence. La snackbar « Résoudre » est en LENGTH_SHORT (environ 2 s) et son action n'a rien ouvert de visible. « Ouvrir dans le navigateur » depuis le menu de la fiche réussit.
+Proposition : résoudre sur l'URL publique de la fiche ou la racine du domaine quand la requête refusée est un POST, et rendre la snackbar Cloudflare indéfinie.
+Fichiers probables : details/ui/DetailsErrorObserver.kt, browser/cloudflare/CloudFlareActivity.kt, core/exceptions/resolve/ExceptionResolver.kt.
+
+3. Compteur de pages en défilement vertical
+Constat : en mode vertical (webtoon), le compteur reste figé (1 / 12, 2 / 18, 12 / 12) alors que la page affichée et le curseur avancent. En mode page par page, il est correct.
+Fichiers probables : reader/ui (mode webtoon, calcul de la page courante).
+
+4. Page évincée du cache des pages
+Constat : après la lecture de pages volumineuses (PNG de 5 à 17 Mo), une page a été évincée du cache (environ 107 Mo). Le lecteur rouvert depuis la pile affichait « Fichier introuvable » avec le chemin du cache, jusqu'à un nouvel affichage.
+Proposition : recharger automatiquement une page dont le fichier de cache a disparu.
+Fichiers probables : reader (chargement des pages), local/data/LocalStorageCache.kt (lot 5.8 en cours : coordonner).
+
+5. Tri de « Mes sources » par nom
+Constat : la langue principale est classée par identifiant interne. Aniverse (RAIJINSCANS) apparaît entre Poseidon Scans et MangAnimEDen.
+Fichiers probables : explore ou sources/ui (liste « Mes sources »).
+
+6. Tri par défaut proposé par la source
+Constat : ParserMangaRepository.defaultSortOrder utilise la préférence enregistrée, sinon sortOrders.first(), et ignore parser.defaultSortOrder. FuryoSociety a dû ordonner availableSortOrders côté parseur.
+Proposition : la préférence enregistrée, sinon parser.defaultSortOrder s'il est disponible, sinon le premier tri.
+Fichiers probables : core/parser/ParserMangaRepository.kt (modifié par le lot 5.8 : intégrer après ce lot).
+
+7. Téléchargement depuis la sélection de chapitres
+Constat : en mode sélection, la barre propose parfois seulement « Marquer comme actuel » et « Tout sélectionner », sans icône de téléchargement (HniScantrad, Buyuden). Le téléchargement passe alors par « Télécharger », puis « Enregistrer le manga ».
+
+8. Divers
+- Libellé « Solving captcha automatically… » non traduit en français.
+- Nom d'archive « _1.cbz » sans titre pour Dear Missing Star (Astral Manga).
+- Mode incognito : « Ne plus demander » coché par défaut, ce qui enregistre une préférence en un appui.
+- Une erreur HTTP 504 du site s'affiche « Le réseau n'est pas disponible » (constaté sur SushiScan.fr) : libellé à distinguer d'une vraie absence de réseau.
+- Consentement au certificat expiré (SushiScan.fr) : révoqué à la première IOException, y compris un délai dépassé sur un site lent. À arbitrer : garder la révocation sur les erreurs TLS et l'éviter sur les 5xx ou délais dépassés ?
+- Les GC explicites répétés observés sur l'APK debug viennent de LeakCanary (leaks.db), absent en production.
+
+9. Résultats de recherche d'Explorer présentés comme les recommandations (demande du mainteneur, 21 décembre 2026)
+Constat : la recherche lancée depuis Explorer ouvre la recherche multisource (search/ui/multi/SearchActivity, SearchViewModel, SearchResultsListModel et son adaptateur), dont la présentation diffère des recommandations d'Explorer.
+Objectif : afficher les résultats avec le même rendu que les recommandations : cartes discoverRankedAD (item_discover_ranked) ou rangées discoverRowAD de discover/ui/DiscoverAdapterDelegates.kt, couverture, titre en sérif, source, regroupement lisible par source, appui long et « Pas intéressé » identiques. Thème Amethyst V3, grille adaptée à la largeur utile et à la taille du texte.
+À préserver : recherche multisource, filtres, langue principale, sources épinglées, recherche globale depuis une source, historique des requêtes et navigation retour.
+Fichiers probables : search/ui/multi/*, discover/ui/DiscoverAdapterDelegates.kt, res/layout/item_discover_ranked.xml. Réutiliser les délégués existants plutôt que dupliquer.
+
+10. Recommandations chargées au fil du défilement (demande du mainteneur, 21 décembre 2026)
+Constat : DiscoverViewModel construit une liste finie. FEATURED_COUNT = 6 en vedette, ROW_SIZE = 15 par rangée, grille plafonnée à MAX_GRID = 60, puis la liste s'arrête.
+Objectif : continuer à charger et afficher de nouveaux mangas recommandés à mesure qu'on descend, sans doublon avec ce qui est déjà affiché ou écarté (« Pas intéressé »), avec un indicateur de chargement en bas et un arrêt propre quand les sources n'ont plus rien.
+Pistes : réutiliser core/ui/list/PaginationScrollListener (déjà employé par MangaListFragment et OpdsBrowseActivity) dans DiscoverFragment, et ajouter à DiscoverViewModel une méthode de page suivante qui interroge les sources épinglées et de la langue principale page par page. Respecter les budgets réseau et le cache catalogue du lot 5.8 (CatalogueCacheManager) : ne pas multiplier les appels, rester sobre sur appareil modeste.
+À préserver : vedettes, rangées thématiques, « Pas intéressé », appui long, filtres de genres et de formats, langue principale, actualisation et rendu au repos (aucune boucle d'animation, voir le correctif ANR).
+Fichiers probables : discover/ui/DiscoverViewModel.kt, DiscoverFragment.kt, DiscoverAdapterDelegates.kt, core/ui/list/PaginationScrollListener.kt.
+
+Déjà corrigé pendant l'audit 0.2.7 (à commiter séparément du lot 5.8)
+ANR « Yomea Dev ne répond pas » dans Collection, Téléchargés, après la perte du réseau. Les placeholders animés des couvertures (AnimatedPlaceholderDrawable, AnimatedFaviconDrawable) s'animaient sans fin, même hors écran. Ils s'arrêtent maintenant hors affichage, avec une invalidation limitée à 20 images par seconde. Vérifié sur le TECNO : la charge du thread principal retombe à 0 et l'ANR ne se reproduit plus. Fichiers : app/src/main/kotlin/org/koitharu/kotatsu/core/ui/image/AnimatedPlaceholderDrawable.kt et AnimatedFaviconDrawable.kt.
+
+==========================================================================================
+INVENTAIRE COMPLET ET PLAN 0.2.8 (21 décembre 2026, 18 h)
+Point de restauration avant 0.2.8 : D:\YomeaBuild\Sauvegardes\avant-0.2.8-20261221-180146 (HEAD, état Git, patch des fichiers suivis et archive des non suivis, pour les deux dépôts).
+
+A. Mise en règle de l'application
+A1. Contenu adulte : il est visible par défaut (isNsfwContentDisabled = false), et les sources HENTAI (HentaiOrigines, Hentai-Scantrad, HentaiZone, ScanHentai.Menu…) sont actives d'office dans la langue principale. À faire : contenu adulte masqué par défaut à l'installation neuve ; confirmation d'âge explicite (18 ans ou plus) avant d'activer une source adulte ou d'afficher du contenu adulte ; sources HENTAI non activées automatiquement. Aucune modification des préférences des utilisateurs existants (migration non destructive).
+A2. Politique de confidentialité : aucune entrée dans « À propos » ni dans la confidentialité. Rédiger une page claire (données locales, service communauté, statistiques, Discord RPC, synchronisation, absence de publicité et de pistage) et la relier depuis « À propos » et le premier lancement.
+A3. Permissions sensibles déclarées sans usage visible dans le code de l'application : QUERY_ALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, REQUEST_INSTALL_PACKAGES, REQUEST_DELETE_PACKAGES, GET_ACCOUNTS, MANAGE_ACCOUNTS et USE_CREDENTIALS. Auditer chacune (bibliothèques, mise à jour intégrée, sauvegardes). Retirer celles qui ne servent pas, et justifier les autres dans la politique de confidentialité. MANAGE_EXTERNAL_STORAGE et QUERY_ALL_PACKAGES sont refusées par Google Play sans justification forte.
+A4. Crédits : afficher l'équipe de traduction (scanlator) quand la source la fournit, et le crédit de la source sur la fiche (déjà partiel). Conserver les crédits Kotatsu Redo, la licence GPL-3.0 et le lien vers le code source (présents).
+A5. Retrait de sources sur demande (DMCA ou demande d'un ayant droit) : procédure documentée, désactivation par un bundle de parseurs signé (drapeau Broken) sans mise à jour de l'APK, et contact dans « À propos ».
+A6. Sécurité réseau : garder la vérification TLS par défaut. L'exception de certificat expiré (SushiScan.fr) reste temporaire, consentie et anonyme. Préciser la révocation sur 5xx ou délai dépassé (voir point 8).
+A7. Contenus officiels ou sous licence : afficher un avertissement de source non officielle quand c'est pertinent, et privilégier les sources officielles (MANGA Plus, Webtoons, Toomics, MangaDex, contenus libres).
+
+B. Faire fonctionner le maximum de sources (côté application)
+B1. Mode « lecture sur le site » (point 1) : rend utilisables, sans contournement, EpsilonSoft, JapScans.fr, MangaFire et MangaKawaii (lecture), ainsi que toute future source protégée.
+B2. Résolution Cloudflare robuste (point 2) : POST challengés (HentaiZone), snackbar persistante, résolution sur la fiche ou le domaine. Utile pour MangaMoins, OniSaga, MangaHub, ScanHentai.Menu et ToonFr.
+B3. Erreurs lisibles : distinguer 5xx et site indisponible d'une vraie absence de réseau (point 8), et proposer « Réessayer » plutôt qu'un échec définitif.
+B4. Tri par défaut de la source (point 6) et tri de « Mes sources » par nom (point 5).
+B5. Robustesse du lecteur : compteur en mode vertical (point 3), page évincée du cache rechargée (point 4), téléchargement depuis la sélection (point 7).
+B6. Mise à jour indépendante des parseurs : livrer les correctifs parseurs (Astral Manga, FmTeam, FuryoSociety, LelManga, Lire Manga, MangAnimEDen, Mangas Kaï, Rimu, SushiScan, EpsilonSoft UA) par bundle signé, sans nouvelle APK (règle 3). Vérifier la signature et le repli sur la dernière version valide.
+B7. Diagnostic de source : rapport exportable (catalogue, recherche, fiche, chapitres, pages) côté application, sur le modèle de FrenchDeepAuditTest, pour que le mainteneur teste une source sans PC.
+
+C. Explorer (demandes du mainteneur) : point 9, résultats de recherche présentés comme les recommandations ; point 10, recommandations chargées au fil du défilement.
+
+D. Ordre proposé pour la 0.2.8 (un lot et un commit par point, séparés du lot 5.8)
+1) A1 contenu adulte et âge ; 2) A3 permissions ; 3) A2 politique de confidentialité ; 4) B3 erreurs lisibles ; 5) B2 Cloudflare ; 6) B1 lecture sur le site ; 7) B4 tris ; 8) B5 lecteur ; 9) C Explorer ; 10) A4, A5, A7, B7 ; 11) B6 publication contrôlée des parseurs. Tests unitaires, compilation, essais sur téléphone, examen des différences et rapport TXT dans D:\YomeaBuild\RAPPORTS à chaque lot.
+
+==========================================================================================
+E. EXIGENCES D'ACCÈS DES SOURCES ET FONCTIONS YOMEA CORRESPONDANTES (précision du mainteneur : « en règle » = respecter ce que les sources demandent pour accéder à leur contenu)
+
+Déjà présent dans 0.2.7 : défi Cloudflare automatique ou interactif (CloudFlareActivity, avec la participation de l'utilisateur) ; « Ouvrir dans le navigateur » avec l'agent de la source ; cookies partagés entre WebView et OkHttp ; consentement temporaire pour un certificat expiré (SushiScan.fr) ; ralentissement par source (slowdown) ; connexion pour certaines sources (MangaParserAuthProvider, isAuthorized).
+
+E1. Vérification humaine Cloudflare (Turnstile ou défi JavaScript). Sources : HentaiZone (POST des chapitres), MangaMoins, OniSaga, MangaHub, ScanHentai.Menu, ToonFr, JapScans.fr, EpsilonSoft. Exigence : passer le défi dans un vrai moteur, puis réutiliser le cookie cf_clearance avec le même agent. Manque : résolution des requêtes POST, snackbar persistante, file de résolution qui relance la requête d'origine, statut « vérification requise » visible dans « Mes sources ». (B2)
+E2. Être un vrai navigateur pour lire. MangaKawaii refuse les pages de chapitre à tout client non-navigateur, alors que le navigateur intégré les affiche ; EpsilonSoft et JapScans.fr dessinent ou masquent les pages par script. Exigence : la lecture doit se faire dans un navigateur. Fonction légitime : lecteur « page du site » dans un WebView intégré à Yomea, qui affiche la page telle que le site la sert, sans extraction ni décodage, avec suivi de la progression, de l'historique et des favoris dans Yomea (pas de téléchargement hors ligne pour ces sources). Variante : ouverture dans Chrome. (B1)
+E3. Compte et connexion. Rimu Comics (chapitres premium « Débloquer »), Toomics, et toute source à chapitres réservés aux membres. Exigence : être connecté avec son propre compte, et payer s'il le faut sur le site. Fonction : « Se connecter à cette source » générique, par le navigateur intégré, avec cookies de session conservés par source et chiffrés, déconnexion, et lecture des seuls chapitres auxquels le compte donne droit. Aucun contournement de paiement.
+E4. Confirmation d'âge ou avertissement du site (« J'ai 18 ans », bannière d'entrée). Sources adultes : HentaiOrigines, Hentai-Scantrad, HentaiZone, ScanHentai.Menu. Exigence : accepter l'avertissement du site, ce qui pose un cookie. Fonction : la confirmation se fait une fois dans le navigateur intégré et le cookie est réutilisé, avec en plus une confirmation d'âge côté Yomea avant d'activer ces sources (A1).
+E5. Certificat ou sécurité du site. SushiScan.fr a un certificat expiré. Exigence : consentement explicite, comme Chrome. Présent ; à ajuster : ne pas révoquer sur 5xx ou délai dépassé, afficher l'état du consentement et sa durée restante. (A6)
+E6. Agent utilisateur de navigateur. EpsilonSoft refuse les navigateurs intégrés « ; wv ». Exigence décidée par le mainteneur : agent de navigateur ordinaire. Présent côté parseur. À généraliser : réglage par source « s'identifier comme navigateur » documenté, désactivé par défaut.
+E7. Référent, en-têtes ou signature d'URL. ScantradUnion refuse les images (403) sans le bon référent ; MangaKawaii utilise des liens CDN signés à durée limitée (e=, st=). Exigence : envoyer le Referer de la page de lecture, et télécharger les liens signés avant leur expiration. À faire : vérifier les en-têtes d'images par source, relancer la récupération des liens expirés au téléchargement différé.
+E8. Limites de débit et site lent. NineManga (délai dépassé), SushiScan.fr (504), HentaiZone (pages de 10). Exigence : ne pas surcharger le site. Fonction : ralentissement automatique et nouvel essai avec délai croissant, message « site lent ou indisponible » au lieu de « réseau indisponible » (B3), délais adaptés par source.
+E9. Bannières de consentement et cookies tiers. Plusieurs sites affichent un consentement RGPD dans le navigateur intégré. Exigence : un choix de l'utilisateur. Fonction : laisser l'utilisateur répondre dans le navigateur intégré, sans accepter à sa place, et conserver son choix par source.
+
+Ordre révisé pour la 0.2.8 : 1) E1 Cloudflare ; 2) E2 lecteur « page du site » ; 3) E3 connexion par source ; 4) E8 et B3 lenteurs et erreurs lisibles ; 5) E7 référent et liens signés ; 6) E4 et A1 âge et contenu adulte ; 7) E5 et E6 ajustements ; 8) B4, B5, C (tris, lecteur, Explorer) ; 9) A2, A3, A4, A5, A7 et B7 ; 10) B6 publication des parseurs par bundle signé.
