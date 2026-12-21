@@ -36,22 +36,39 @@ class AnimatedFaviconDrawable(
 		onStateChange(state)
 	}
 
+	private var lastFrameTime = -PLACEHOLDER_FRAME_INTERVAL_MS
+
 	override fun draw(canvas: Canvas) {
-		if (!isRunning && period > 0) {
+		if (!isRunning && period > 0 && isVisible) {
 			updateColor()
 			start()
 		}
 		super.draw(canvas)
 	}
 
+	override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+		val changed = super.setVisible(visible, restart)
+		if (!visible) {
+			stop()
+		}
+		return changed
+	}
+
 	override fun onTimeUpdate(animation: TimeAnimator?, totalTime: Long, deltaTime: Long) {
-		callback?.also {
-			updateColor()
-			it.invalidateDrawable(this)
-		} ?: stop()
+		if (!isDisplayed()) {
+			stop()
+			return
+		}
+		if (totalTime - lastFrameTime < PLACEHOLDER_FRAME_INTERVAL_MS) {
+			return
+		}
+		lastFrameTime = totalTime
+		updateColor()
+		invalidateSelf()
 	}
 
 	override fun start() {
+		lastFrameTime = -PLACEHOLDER_FRAME_INTERVAL_MS
 		timeAnimator.start()
 	}
 
