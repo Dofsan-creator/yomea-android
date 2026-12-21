@@ -74,7 +74,8 @@ class DetailsErrorObserver(
 		}
 		val snackbar = Snackbar.make(host, value.getDisplayMessage(host.context.resources), Snackbar.LENGTH_SHORT)
 		snackbar.setAnchorView(activity.viewBinding.containerBottomSheet)
-		if (value is NotFoundException || value is UnsupportedSourceException) {
+		// A verification the user has to act on must not vanish after two seconds.
+		if (value is NotFoundException || value is UnsupportedSourceException || cf != null) {
 			snackbar.duration = Snackbar.LENGTH_INDEFINITE
 		}
 		when {
