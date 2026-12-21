@@ -57,6 +57,12 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
         )
         viewModel.isRandomLoading.observe(viewLifecycleOwner, MenuInvalidator(requireActivity()))
         viewModel.onOpenManga.observeEvent(viewLifecycleOwner) { router.openDetails(it) }
+
+        viewModel.offlineCatalogue.observe(viewLifecycleOwner) { offline ->
+            binding.yomeaOfflineBanner.visibility =
+                if (offline) View.VISIBLE else View.GONE
+        }
+
         viewModel.onSourceBroken.observeEvent(viewLifecycleOwner) { showSourceBrokenWarning() }
         viewModel.onCaptchaRequired.observeEvent(viewLifecycleOwner) { e ->
             viewLifecycleScope.launch {
@@ -75,6 +81,11 @@ class RemoteListFragment : MangaListFragment(), FilterCoordinator.Owner, View.On
             .observe(viewLifecycleOwner) {
                 activity?.invalidateMenu()
             }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshCachedCovers()
     }
 
     override fun onScrolledToEnd() {

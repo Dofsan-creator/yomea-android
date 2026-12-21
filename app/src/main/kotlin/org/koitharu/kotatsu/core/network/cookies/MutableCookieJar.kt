@@ -8,6 +8,11 @@ import okhttp3.HttpUrl
 
 interface MutableCookieJar : CookieJar {
 
+	fun hasCookies(): Boolean
+
+	@WorkerThread
+	fun hasCookies(url: HttpUrl): Boolean = loadForRequest(url).isNotEmpty()
+
 	@WorkerThread
 	override fun loadForRequest(url: HttpUrl): List<Cookie>
 

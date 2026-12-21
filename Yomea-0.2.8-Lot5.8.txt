@@ -1,0 +1,1333 @@
+﻿YOMEA ANDROID 0.2.8 — LOT 5.8
+
+Périmètre
+Travail dans le répertoire Android existant. Référence Git au début du lot : 0005616291a79b6365437ec7fb547b55add86df2. Les XML présents avant la relance contenaient 101 cas du lot précédent.
+
+Fichiers du lot (chemins sous app/src)
+main/kotlin/org/koitharu/kotatsu/core/parser/{ParserMangaRepository,MangaRepository}.kt
+main/kotlin/org/koitharu/kotatsu/core/cache/{CatalogueEligibility,CatalogueCacheBudget,CatalogueCacheController,CatalogueDiskStore}.kt
+main/kotlin/org/koitharu/kotatsu/core/network/cookies/{MutableCookieJar,AndroidCookieJar,PreferencesCookieJar}.kt
+main/kotlin/org/koitharu/kotatsu/local/data/LocalStorageCache.kt
+main/kotlin/org/koitharu/kotatsu/settings/userdata/storage/{DataCleanupSettingsFragment,DataCleanupSettingsViewModel}.kt
+main/res/{values,values-fr}/strings.xml
+test/kotlin/org/koitharu/kotatsu/core/cache/{CatalogueCacheBudgetTest,CatalogueCacheKeyTest,CatalogueCacheManagerTest,CatalogueDiskResizeTest,CoverIndexPolicyTest}.kt
+À la racine : Yomea-0.2.8-Lot5.8.txt
+
+Audit et fonctionnement
+Le pilote limitait la maintenance et les listes à MANGADEX, mangadex.org, offset zéro et filtre vide. Il inspectait quelques URL WebView. Les contrôles spécifiques aux couvertures sont distincts des contrôles des catalogues.
+Les catalogues des ParserMangaSource présentes dans le bundle actif sont éligibles sur leurs domaines déclarés. Le réseau garde la main pour les domaines personnalisés, fournisseurs d’authentification, champs libres query et author, ou en-têtes hors liste publique. Le magasin de cookies réellement injecté est vérifié. Android ne fournit pas un inventaire de cookies par site et chemin : tout cookie présent suspend prudemment la mise en cache, y compris pour des sources sans rapport. Le magasin de secours vérifie aussi les cookies de session en mémoire.
+La clé inclut source, version et révision du bundle, domaine, configuration, offset, ordre et filtres sérialisés. Changer de génération, de domaine, de configuration ou de session pendant le chargement invalide l’utilisation du résultat pour ce contexte. Le gestionnaire sérialise les accès par groupe de clés, vérifie la source des résultats et ignore les résultats vides. Les fichiers existants restent dans cacheDir/catalogues-v1. Les anciennes clés du pilote qui ne contenaient pas la version ne sont pas réutilisées. Une première consultation réseau est alors nécessaire.
+Les entrées fraîches se relisent sans réseau, TTL catalogue de six heures. Une actualisation explicite interroge le parseur. L’appel du dépôt conserve la politique précédente pour les entrées expirées (allowOfflineFallback=false). Les erreurs réseau remontent au parcours habituel.
+L’index cacheDir/cover-index-v1 conserve le TTL de trente jours. Seul MangaDex bénéficie de la restauration, avec identité de source, identifiant de manga, domaine et portée de configuration/version. HTTPS, hôte exact uploads.mangadex.org et chemin validé restent obligatoires. Toute extension à une autre source exige sa propre politique de domaine et de chemin. L’hôte proposé par une fiche ne constitue pas une autorisation.
+
+Capacités et mesures
+Le volume interne est sondé par cacheDir.usableSpace. E = min(capacité choisie en octets, espace disponible / 10). Catalogue = min(50 Mio, E / 5). Index = min(10 Mio, E / 25). Le reliquat n’est attribué à aucun autre composant. Par exemple, pour 250 Mio choisis et au moins 2 500 Mio disponibles, les limites appliquées sont 50 et 10 Mio. À espace disponible nul, les deux plafonds sont nuls. Le redimensionnement retire uniquement les entrées LRU excédentaires du magasin concerné. Les deux redimensionnements se succèdent sous un mutex commun, chaque magasin synchronise ses opérations.
+Le sélecteur relit capacity_mib dans les SharedPreferences yomea_cache_budget. Le changement attend commit(), puis les redimensionnements. La vue relit les tailles et les limites au retour dans les paramètres. Les chiffres affichés sont mesurés sur le téléphone à l’ouverture ; le rapport ne substitue aucune estimation aux mesures de l’appareil.
+Coil 3.4.0 possède le journal de image_cache sur externalCacheDir ou cacheDir. DiskCache expose size et maxSize en lecture seule. TomClaw disk-lru-cache 1.5 crée les magasins pages et favicons sur le premier volume cache accessible ; getCacheSize et getUsedSpace sont lisibles, sans mutateur de capacité. LocalStorageCache peut recréer son répertoire en cas d’échec d’ouverture. Ouvrir un deuxième gestionnaire sur le même journal ou supprimer ses fichiers à la main risquerait des incohérences. Les paramètres affichent le maximum Coil et la capacité des pages si le magasin est déjà ouvert. Le maximum HTTP provient de l’instance OkHttp. Les tailles de répertoire peuvent inclure les journaux et plusieurs volumes.
+Pages et favicons conservent leurs calculs à la création (cibles 200 et 8 Mio, minima 20 et 2 Mio) ; ces valeurs ne sont pas des mesures d’occupation. Les chapitres texte et illustrations dans cacheDir/text-chapters ont un LRU distinct piloté par le réglage en pourcentage. Son éviction protège la dernière entrée même si elle dépasse la cible. Les caches HTTP et mémoire ont leurs propres propriétaires. Le sélecteur ne garantit donc pas de plafond cumulé pour tous les caches de l’application. Aucun répertoire déplacé et aucune purge de mise en conformité demandée.
+Les boutons de nettoyage conservent leurs actions existantes. Le contrôleur ne reçoit aucun répertoire de téléchargement, sauvegarde ou bibliothèque.
+
+Vérifications
+La première tentative ciblée a échoué sur la ressource yomea_cache_measured ajoutée après la phase de traitement des ressources. Les résultats définitifs figurent ci-dessous.
+
+Mesure ADB en lecture seule sur l’installation debug préexistante (versionName 0.1.5), avant tout déploiement de 0.2.8 : capacity_mib=250 dans shared_prefs/yomea_cache_budget.xml ; six entrées catalogue, 125 506 octets ; treize entrées index, 3 237 octets. Ces mesures additionnent la longueur des fichiers .catalogue, hors allocation par blocs. La persistance sur disque de l’ancien réglage est constatée, ainsi que sa relecture dans le nouveau code. Aucun redémarrage interactif de la nouvelle version sur appareil.
+
+Tests unitaires
+Commande cible : gradlew.bat testDebugUnitTest --tests "*core.cache.*" --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+104 réussis, 0 échec, 0 ignoré. BUILD SUCCESSFUL en 6 min 38 s.
+Commande complète : gradlew.bat testDebugUnitTest --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+1270 cas XML ; 1254 réussis, 0 échecs, 16 ignorés. BUILD SUCCESSFUL en 36 s.
+Source : app/build/test-results/testDebugUnitTest/TEST-*.xml. Chaque ligne indique le résultat complet et, si applicable, le passage ciblé. La durée est celle du passage complet, en secondes.
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.cancellation is rethrown immediately without fallback replay | 0.058
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.single-item failing batch does not retry twice | 0.02
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.notification progress text includes section name and formatted item count | 0.025
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.batches commits and reports progress per batch | 0.02
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.unbatched restore isolates failures and emits periodic progress | 0.002
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.empty sequence executes zero transactions and zero progress callbacks | 0.004
+OK | complet | org.koitharu.kotatsu.backups.data.BackupRestoreBatchTest.failed batch rolls back and falls back to per-item transactions | 0.005
+OK | complet | org.koitharu.kotatsu.backups.data.RestoreSelectionTest.repeatedImportsAllowRepackedSectionsInEitherOrder | 0.009
+OK | complet | org.koitharu.kotatsu.backups.data.RestoreSelectionTest.missingOrRepeatedSectionsFail | 0.001
+OK | complet | org.koitharu.kotatsu.backups.data.TextBookSettingsBackupTest.a backup written by a newer version with extra fields still reads | 0.035
+OK | complet | org.koitharu.kotatsu.backups.data.TextBookSettingsBackupTest.restoring twice changes nothing the second time | 0.0
+OK | complet | org.koitharu.kotatsu.backups.data.TextBookSettingsBackupTest.settings survive a round trip through the backup format as the same text | 0.002
+OK | complet | org.koitharu.kotatsu.backups.data.TextBookSettingsBackupTest.only strictly newer settings replace the ones on the device | 0.0
+OK | complet | org.koitharu.kotatsu.backups.data.TextBookSettingsBackupTest.settings are restored when the device has none | 0.0
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.entities rebuilt from the backup get a fresh id | 0.001
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.a different title, chapter or range is another highlight | 0.002
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.a highlight without a note reads back without one | 0.002
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.a highlight already here is not added again, whatever else differs | 0.0
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.a range listed twice in one backup is added once | 0.001
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.a highlight survives a round trip through the backup format | 0.001
+OK | complet | org.koitharu.kotatsu.backups.data.TextHighlightBackupTest.restoring twice adds nothing the second time | 0.0
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.what was passed on is its own section, found by its name | 0.006
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.every compression level reads the same | 0.001
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.what an archiver adds on the side is not a section | 0.001
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.folders named by a windows tool, and files given an extension | 0.001
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.the app's own layout | 0.0
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.zipped again from the folder it was unzipped to | 0.001
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.a folder that happens to be named like a section is not one | 0.0
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.every section can be told apart by name and has its own label to pick it by | 0.002
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.highlights and the reader's font are sections found by their names | 0.001
+OK | complet | org.koitharu.kotatsu.backups.domain.BackupSectionTest.the text reader settings per book are a section found by its name | 0.0
+OK | complet | org.koitharu.kotatsu.backups.ui.restore.RestoreUiSelectionTest.changingCategoriesCannotSilentlyReenableImport | 0.001
+OK | complet | org.koitharu.kotatsu.backups.ui.restore.RestoreUiSelectionTest.missingCategoriesDisablesFavouritesFromStart | 0.0
+OK | complet | org.koitharu.kotatsu.browser.cloudflare.VerificationPageStateTest.unfinishedPageCannotReportSuccess | 0.0
+OK | complet | org.koitharu.kotatsu.browser.cloudflare.VerificationPageStateTest.newNavigationClearsFailureButRequiresCompletion | 0.0
+OK | complet | org.koitharu.kotatsu.browser.cloudflare.VerificationPageStateTest.finishedPageWithoutErrorCanReportSuccess | 0.0
+OK | complet | org.koitharu.kotatsu.browser.cloudflare.VerificationPageStateTest.failedNavigationCannotReportSuccessEvenAfterPageFinished | 0.0
+OK | complet | org.koitharu.kotatsu.browser.cloudflare.VerificationPageStateTest.failureAfterPageFinishedInvalidatesPage | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.defaultBudget | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.supportedPreferencesArePreserved | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.allocationsNeverExceedEffectiveBudget | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.invalidPreferenceUsesDefault | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.fullVolumeHasNoAllocation | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheBudgetTest.lowStorageReducesBudget | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.identicalRequestsProduceIdenticalKeys | 0.033
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesParserRevisions | 0.003
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesPagination | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesDomains | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesConfigurations | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesSources | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesPublicFilters | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheKeyTest.isolatesSortOrders | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.persistsAcrossManagerInstances | 0.06
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.twoSourcesKeepSeparateEntries | 0.035
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.changedConfigurationPreventsStorage | 0.005
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.reusesFreshCatalogue | 0.015
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.tlsFailureIsNotHiddenByCache | 0.037
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.forcedRefreshReplacesCatalogue | 0.029
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.expiredCatalogueTriggersNetworkRequest | 0.026
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.cancellationIsNotCached | 0.006
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.emptyResultIsNotCached | 0.004
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.dnsFailureAllowsExplicitOfflineFallback | 0.017
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.concurrentRequestsShareFreshResult | 0.083
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCacheManagerTest.privateSearchAndAuthenticatedSessionsBypassCache | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecRoundTripTest.rejectsDifferentSource | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecRoundTripTest.restoresCatalogueMetadata | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsEmptyPayload | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsInvalidMangaRecord | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsMissingSchema | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsUnsupportedSchema | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsEmptyCatalogue | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.refusesEncodingEmptyCatalogue | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueCodecTest.rejectsMalformedJson | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskRecoveryTest.restoresBackupWhenTargetIsMissing | 0.016
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskRecoveryTest.keepsCommittedTargetOverOldBackup | 0.016
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskRecoveryTest.removedEntryCannotReturnFromBackup | 0.015
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskRecoveryTest.preservesUnrelatedFiles | 0.004
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskRecoveryTest.removesAbandonedTemporaryFiles | 0.004
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.newWritesRespectReducedCapacity | 0.003
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.reducingCapacityEvictsOldestEntry | 0.024
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.resizingBothStoresPreservesSiblingDownloadAcrossReopen | 0.033
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.invalidCapacityIsRejected | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.unrelatedFilesAreNeverTrimmed | 0.013
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.readingUpdatesEvictionPriority | 0.025
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskResizeTest.increasingCapacityPreservesEntries | 0.018
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.replacesExistingEntry | 0.028
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.isolatesKeys | 0.033
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.persistsAcrossInstances | 0.027
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.evictsOldEntriesWithinBudget | 0.025
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.removesCorruptedEntry | 0.013
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.rejectsOversizedPayload | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.distinguishesFreshAndExpiredEntries | 0.013
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueDiskStoreTest.clearsOnlyCatalogueFiles | 0.014
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.invalidatedConfigurationCannotReuseCache | 0.015
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesYearFilters | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesAuthorFilters | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.forcedRefreshDoesNotHideDnsFailure | 0.017
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesSearchQueries | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.networkErrorDoesNotCreateCacheEntry | 0.004
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.tagOrderDoesNotChangeKey | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesDifferentGenres | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.timeoutIsNotHiddenByStaleCache | 0.017
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.includedAndExcludedTagsAreIsolated | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesCombinedFilters | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CatalogueIsolationTest.isolatesSearchFromUnfilteredCatalogue | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.acceptsOriginalCover | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsUserInfo | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.acceptsThumbnail256 | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.acceptsThumbnail512 | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsInvalidPaths | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsQueryParameters | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsUnexpectedPort | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsBlankAndMalformedUrls | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.validatesBothStoredCoverUrls | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsHttp | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsForeignHosts | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexPolicyTest.rejectsFragment | 0.0
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.preservesExistingCover | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.rejectsDifferentSource | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.restoresMissingCover | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.preservesExistingLargeCover | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.restoresFromPersistentIndex | 0.018
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexRestorerTest.missingEntryDoesNotChangeManga | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.isolatesRevisions | 0.003
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.configurationOrderDoesNotMatter | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.isolatesConfigurations | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.isolatesSources | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.persistentIndexRespectsScope | 0.019
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.isolatesVersions | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.avoidsAmbiguousConcatenation | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexScopeTest.stableKey | 0.001
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.persistsAcrossInstances | 0.019
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.discardsUnsafeLargeCover | 0.018
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.respectsChangedHostPolicy | 0.019
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.clearsIndex | 0.018
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.isolatesMangaIds | 0.017
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.replacesOldCover | 0.035
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.removesEntry | 0.018
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.isolatesDomains | 0.017
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.rejectsUnsafeUrls | 0.002
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.isolatesSources | 0.016
+OK | cible OK + complet | org.koitharu.kotatsu.core.cache.CoverIndexStoreTest.expiresOldEntries | 0.014
+OK | complet | org.koitharu.kotatsu.core.github.AppUpdateAlertsTest.only a newer and not yet notified version is eligible | 0.0
+OK | complet | org.koitharu.kotatsu.core.github.AppUpdateStartupTest.unsupportedBuildSkipsHttpInitializationDuringCheck | 0.004
+OK | complet | org.koitharu.kotatsu.core.github.AppUpdateStartupTest.schedulerAndHomeCanReadUpdateStateWithoutCreatingHttpClient | 0.002
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testVersionIdVariantParse | 0.001
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testRedoVersionHistory | 0.0
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testVersionIdCompare | 0.0
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testVersionIdParse | 0.0
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testVersionIdVariantCompare | 0.0
+OK | complet | org.koitharu.kotatsu.core.github.VersionIdTest.testCurrentVersion | 0.002
+OK | complet | org.koitharu.kotatsu.core.github.YomeaReleaseTest.acceptsOfficialVersionedAsset | 0.01
+OK | complet | org.koitharu.kotatsu.core.github.YomeaReleaseTest.rejectsDraftWrongAssetMissingDigestAndOtherHost | 0.0
+OK | complet | org.koitharu.kotatsu.core.image.AvifDetectionTest.looking does not use anything up | 0.027
+OK | complet | org.koitharu.kotatsu.core.image.AvifDetectionTest.an AVIF is known by its content whatever it is called | 0.001
+OK | complet | org.koitharu.kotatsu.core.image.AvifDetectionTest.HEIC shares the container but is not an AVIF | 0.0
+OK | complet | org.koitharu.kotatsu.core.image.AvifDetectionTest.other images are not an AVIF | 0.0
+OK | complet | org.koitharu.kotatsu.core.image.ImageTransportRetryTest.transientErrorsRetryOnlyOnce | 0.001
+OK | complet | org.koitharu.kotatsu.core.image.JxlDetectionTest.rejectsOtherFormatsAndTruncatedInput | 0.002
+OK | complet | org.koitharu.kotatsu.core.image.JxlDetectionTest.detectionDoesNotConsumeTheSource | 0.0
+OK | complet | org.koitharu.kotatsu.core.image.JxlDetectionTest.detectsContainerAndCodestream | 0.0
+OK | complet | org.koitharu.kotatsu.core.image.JxlDetectionTest.mimeTypeRoundTrip | 0.002
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.sameLinkInRenamedBranch | 0.002
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.otherBranchIsNotTaken | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.ambiguousNumberGivesNothing | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.sameLinkInSameBranch | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.newLinkSameNumberInSameBranch | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.FindSameChapterTest.zeroNumberNeedsSameTitle | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.zipEntryAddresses | 0.001
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.chapterIsTextIfAnyPageIs | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.fileAddressIsText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.webAddressIsNeverText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.extensionMustBeAtTheEnd | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.relativeSiteAddressIsNotText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.zipEntryOfABookIsText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.imagesAreNotText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextPagesTest.dataTextUrlIsText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.theSettingsWrapperIsLookedThrough | 0.001
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.localAndUnknownSourcesAreNot | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.bookSourcesAreText | 0.002
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.novelSourcesAreText | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.otherTypesAreNot | 0.0
+OK | complet | org.koitharu.kotatsu.core.model.TextSourcesTest.contentTypePredicate | 0.0
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.httpsIsUnaffected | 0.03
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.previousConsentDoesNotApplyToChangedDomain | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.credentialsAndCustomHeadersAreRemoved | 0.0
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.credentialQueriesAndPostRequestsAreBlocked | 0.011
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.untaggedAndUnexpectedPortAreBlocked | 0.0
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.authenticatedProxyIsBlocked | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.httpRequiresExplicitConsent | 0.0
+OK | complet | org.koitharu.kotatsu.core.network.SourceCleartextPolicyTest.otherHostsAndSubdomainsAreBlocked | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.onlyTypedExpiryQualifies | 0.031
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.publicCatalogueAndSearchAreEligible | 0.002
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.grantExpiresAndCanBeRevoked | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.changedLeafOrMissingTrustNeverQualifies | 0.06
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.capturedCertificateBuildsOnlyWithinTheDefinedWindow | 0.056
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.revokedOrOtherKnownValidationErrorCannotBeMaskedByExpiry | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.otherSourcesDomainsPortsAndHttpAreNeverEligible | 0.001
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.peerProbeRefusesEvenThePinnedLeafUntilExplicitApproval | 0.011
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.credentialsWritesAndUnknownQueryKeysAreRejected | 0.002
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.approvedPinnedPeerSucceedsAndRevocationStopsIt | 0.011
+OK | complet | org.koitharu.kotatsu.core.network.SourceExpiredTlsPolicyTest.anonymousRequestDropsCookiesAndCustomHeaders | 0.0
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.nothing is read with no key to trust | 0.035
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.a manifest changed after it was signed is refused | 0.021
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.a manifest signed with another key is refused | 0.007
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.a signed manifest that asks for anything out of the way is refused | 0.048
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.any one of several trusted keys will do | 0.008
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.the same dex file cannot be listed twice | 0.006
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.what is not an envelope at all is refused | 0.004
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.a manifest signed with a trusted key is read | 0.006
+OK | complet | org.koitharu.kotatsu.core.parser.bundle.ParsersManifestTest.the keys of a build are read from its configuration | 0.005
+OK | complet | org.koitharu.kotatsu.core.prefs.SourceDomainMigrationTest.onlyOldDefaultsForTheMatchingSourceAreReset | 0.0
+OK | complet | org.koitharu.kotatsu.core.ui.widgets.TopOnlyHeaderOffsetTest.reverseMovementDoesNotExpandMidList | 0.0
+OK | complet | org.koitharu.kotatsu.core.ui.widgets.TopOnlyHeaderOffsetTest.collapseAndExpandAreClamped | 0.0
+OK | complet | org.koitharu.kotatsu.core.util.ext.NetworkErrorTest.does not classify non-network exceptions as network errors | 0.003
+OK | complet | org.koitharu.kotatsu.core.util.ext.NetworkErrorTest.recognizes direct and wrapped network errors | 0.002
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a download fetches the real picture | 0.097
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.data-src replaces an empty or placeholder src | 0.002
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a lone noscript picture takes the place of the noscript | 0.004
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a noscript picture next to a lazy one is dropped | 0.002
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a remote chapter is read with the real picture | 0.01
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a real src is kept | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a javascript address moved into src is still removed | 0.002
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a picture element gives the address when the img has none | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a noscript without pictures is left alone | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.data-srcset becomes srcset and feeds src | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.srcset is parsed and the largest picked | 0.0
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.placeholders are recognised | 0.0
+OK | complet | org.koitharu.kotatsu.core.util.LazyImagesTest.a book chapter is not touched | 0.006
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.orders frames with the crashing one last | 0.005
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.drops elided frame counts | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.orders exceptions root cause first | 0.0
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.marks app frames in-app and native frames native | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.returns nothing for unparseable input | 0.001
+OK | complet | org.koitharu.kotatsu.core.util.SentryStackTraceParserTest.handles an exception with no message and unknown source | 0.0
+OK | complet | org.koitharu.kotatsu.core.zip.ZipFilePoolTest.reusesOpenZipHandleAcrossRepeatedReads | 0.015
+OK | complet | org.koitharu.kotatsu.core.zip.ZipFilePoolTest.detectsModifiedArchiveOnDisk | 0.018
+OK | complet | org.koitharu.kotatsu.core.zip.ZipFilePoolTest.evictedArchiveRemainsReadableUntilActiveStreamCloses | 0.049
+OK | complet | org.koitharu.kotatsu.details.domain.DetailsLocalAndIncognitoTest.resolveIncognitoOption remembers per-series no-incognito under ASK mode | 0.001
+OK | complet | org.koitharu.kotatsu.details.domain.DetailsLocalAndIncognitoTest.merged chapters prefer downloaded local copy over remote even when online | 0.002
+OK | complet | org.koitharu.kotatsu.discover.data.DiscoverMemoryCacheTest.remainsBoundedAfterManyKeys | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DiscoverMemoryCacheTest.replacingAnEntryDoesNotEvictAnother | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DiscoverMemoryCacheTest.evictsLeastRecentlyUsedEntry | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.another name of a passed title matches | 0.008
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.whether the server was told does not change what the index is | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.a stored other name matches a new title | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.placeholders in the field of other names are no names | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.the stored form is small json, and a damaged one still reads | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.the same title matches whatever its punctuation | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.the same address on another source does not match | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.an entry survives being stored | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.an index with nothing in it matches nothing | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.a second name of a letter or two does not stand for every work that shares it | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.a title of nothing but punctuation never stands for the rest | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.a value from before entries were kept as JSON is read as its tags | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.the same address matches under another title | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.a near miss does not match | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedIndexTest.the same work matches under another title and address | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.deleting the account clears what was sent and what waits to be taken back | 0.003
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.a batch is all there for whoever looks next | 0.017
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.switching off turns what is pending into none, and keeps what the server has and what waits to be taken back | 0.002
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.undoing brings the title back | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.marking uploaded is seen by the very next read | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.a restored entry is never sent, and an entry already here wins | 0.0
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.taking an uploaded pass back leaves a withdrawal, and a pending one nothing | 0.001
+OK | complet | org.koitharu.kotatsu.discover.data.DismissedStoreTest.what was stored is read back by a new store | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.the same genre on a source wins over a word that merely looks alike | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a row reads like a heading | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a row the stored suggestions leave short is filled with what else is closest to the taste | 0.002
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a genre already in a row does not get its own | 0.002
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.one prolific source cannot fill the list | 0.003
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.passing on more of a genre than the reader reads of it counts, and reading plenty of it cancels that | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.publishing tags are noise and adult ones are not what that means | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.noHistoryCanStillDiscoverWorksFromCatalogues | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.what a manga is published as is not a taste | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a chart is narrowed down by what it says about each work | 0.002
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a work high on several lists beats one that tops a single list | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.mainLanguageAndPinnedSourcesHavePriority | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a real chart outranks an all-time list at the same position | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.the same work on two sources merges despite punctuation and case | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.taste and the community chart move a title up a list | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.one odd title is not something the reader keeps coming back to | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.type and genre matching | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.the server's chart response parses | 0.003
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a row the stored suggestions fill is left to them | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a source with no popularity order has no chart | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.new finds leave out what the reader already has | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.frenchGenresMatchEquivalentEnglishGenres | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.what the reader passed on counts against its genres | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.taste still moves a matching title up, and more tags do not move it further | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.one site saying a title is adult settles it for every site | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.interleaving puts the top of every list first | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.an empty library has no categories | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.sources that list no tags still produce finds for someone with a taste | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.nothing passed over leaves the row as it was | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.each window prefers its own chart and falls back to the nearest | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.titles passed over on three days go to the end and the rest keep their order | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.genres that usually go together become one row | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.the ways sites say adult are recognised, and never become a row or a chip | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.one pass in a genre the reader loves barely moves it | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a title key is the same with or without the shortcut | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.entryWeight zeroes low-rated titles and boosts five-star titles | 0.002
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a publishing word run together or hyphenated is still noise | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.passed over titles still fill the row when nothing else is left | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.hyphen, underscore and space spellings of one genre are one genre | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a row keeps its top and changes the rest from day to day | 0.005
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.with nothing stored the row is what is closest to the taste, then the rows in turn | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a genre passed on over and over by a reader who never reads it goes clearly negative, but only so far | 0.012
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.personalize averages by the root of the tag count | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.what is closest to a taste comes first and the rest is left out | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.new finds put taste first but still leave room for the unexpected | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.adult manga are recognised from their tags when the rating is empty | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a title is not scored higher for listing more tags | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.a title known under another name is known | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.taste is the share of a library and ignores case and spelling | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.nothing passed on leaves the taste as it was | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.titles with no usable tag still count as passes | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.DiscoverRankingTest.reading says more than opening, and abandoning says nothing | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.ServesOnlyTest.sourceWithoutTypeServesNothing | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.ServesOnlyTest.plainSourceServesItsOwnType | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.ServesOnlyTest.wrappedSourceServesItsOwnType | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.ServesOnlyTest.twiceWrappedSourceIsUnwrappedAll | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.textSourcesOnlyForThoseWhoReadTextAndOnlyOnTheirOwnChips | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.novelAndBookChipsNeedASourceEach | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.bookChipOnlyWhereThereIsABookType | 0.001
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.aBookOnTheDeviceCounts | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.noTextMeansTheTypesAreTheOnesItAlwaysWas | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.oneNovelOrBookIsEnough | 0.0
+OK | complet | org.koitharu.kotatsu.discover.domain.TextReadingTest.aReaderOfComicsOnlyReadsNoText | 0.0
+OK | complet | org.koitharu.kotatsu.discover.ui.DiscoverRefreshStatusTest.distinguishEmptyFallbackAndError | 0.002
+OK | complet | org.koitharu.kotatsu.discover.ui.DiscoverRefreshStatusTest.staleOrOtherTabCannotFinishCurrentRefresh | 0.0
+OK | complet | org.koitharu.kotatsu.download.ui.list.DownloadQueueSummaryTest.taskCountsDistinguishPendingSuccessAndFailure | 0.001
+OK | complet | org.koitharu.kotatsu.download.ui.worker.DownloadTaskTest.networkChangePreservesQueuedSelectionAndDestination | 0.005
+OK | complet | org.koitharu.kotatsu.download.ui.worker.DownloadTaskTest.largeSelectionsAreBoundedAndPreserveNetworkPolicy | 0.004
+OK | complet | org.koitharu.kotatsu.download.ui.worker.DownloadTaskTest.languageAndDownloadPolicy | 0.001
+OK | complet | org.koitharu.kotatsu.explore.domain.FilteredRandomMangaTest.passes active filter to source repository and returns matching manga details | 0.005
+OK | complet | org.koitharu.kotatsu.explore.domain.FilteredRandomMangaTest.falls back to another sort order when one order returns empty or errors | 0.001
+OK | complet | org.koitharu.kotatsu.explore.domain.FilteredRandomMangaTest.throws NoSuchElementException when filter matches nothing | 0.002
+OK | complet | org.koitharu.kotatsu.explore.domain.FilteredRandomMangaTest.falls back to already loaded filtered candidates if fresh fetch fails | 0.001
+OK | complet | org.koitharu.kotatsu.explore.ui.ExploreGridColumnsTest.compactPhoneKeepsTwoColumns | 0.001
+OK | complet | org.koitharu.kotatsu.explore.ui.ExploreGridColumnsTest.largeFontUsesWiderColumns | 0.0
+OK | complet | org.koitharu.kotatsu.explore.ui.ExploreGridColumnsTest.notMeasuredOrNarrowUsesAtLeastOneColumn | 0.0
+OK | complet | org.koitharu.kotatsu.explore.ui.ExploreGridColumnsTest.portraitTabletKeepsSixColumns | 0.0
+OK | complet | org.koitharu.kotatsu.explore.ui.ExploreGridColumnsTest.standardPhoneKeepsThreeColumns | 0.0
+OK | complet | org.koitharu.kotatsu.list.domain.QuickFilterGenresTest.MangaQueryBuilder groups multiple TagTitle genres with OR and combines with other filters using AND | 0.004
+OK | complet | org.koitharu.kotatsu.list.domain.QuickFilterGenresTest.Genres picker option has its own groupKey distinct from tag filters | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.EpubDetectionTest.epubExtensionIsAnArchiveAndABook | 0.004
+OK | complet | org.koitharu.kotatsu.local.data.EpubDetectionTest.zipWithEpubMimetypeIsABook | 0.018
+OK | complet | org.koitharu.kotatsu.local.data.EpubDetectionTest.ordinaryArchivesAreNotBooks | 0.017
+OK | complet | org.koitharu.kotatsu.local.data.EpubDetectionTest.bookWithAnIndexIsStillABook | 0.01
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.scriptsAndHandlersAreDroppedAndRemotePicturesDeclared | 0.036
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.picturesBecomeFilesOfThePackage | 0.017
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.parsesBackWithChaptersTitlesAndCover | 0.031
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.partLabelComesFromTheCaller | 0.007
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.everyXmlPartIsWellFormed | 0.054
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.foreignNamespaceMarkupAndOddAttributesDoNotBreakXml | 0.004
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.textBookCoverIsFoundByEpubPackage | 0.017
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.convertAddsDrawnCoverAndSkipsItWhenDrawingFails | 0.034
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.bookWithoutCoverHasNone | 0.016
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubExportTest.undecodablePictureIsLeftAlone | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.convertWritesNextToExistingFilesWithoutReplacingThem | 0.023
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.everyXmlPartIsWellFormed | 0.014
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.singleChapterBookWithoutHeading | 0.015
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.mimetypeIsFirstAndStored | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.escapesMarkupAndDropsIllegalCharacters | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.titleIsTheFileNameWithoutExtension | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.roundTripThroughEpubPackage | 0.022
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.EpubTextBookTest.emptyTextLeavesNothingBehind | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.chaptersFollowTheOutlineWhenThereIsOne | 0.005
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.emptyPagesGiveNoParagraphs | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.chaptersGroupPagesInTens | 0.004
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.scannedPdfWritesNothing | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.largeVerticalGapStartsAParagraph | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.copyIsWrittenNextToThePdfAndNeverReplacesOne | 0.021
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.usualLengthIsOfTheWholeDocumentNotOfThePage | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.paragraphGoesOnOverAPageBreak | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.hyphenBeforeACapitalOrADashIsKept | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.shortLineWithoutTerminalPunctuationDoesNotEndIt | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.pageNumbersAreDropped | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.shortLineWithoutPunctuationBeforeLowercaseIsNotAHeading | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.copyTitleCarriesTheSuffix | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.linesOfAParagraphAreJoinedWithASpace | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.shortLineEndingAStatementEndsTheParagraph | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.blankLineStartsAParagraph | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.headingAndParagraphsOfTextOnlyPage | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.PdfReflowTest.wordCutByAHyphenIsMadeWhole | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.longTextWithoutHeadingsIsCutIntoParts | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.oneHeadingIsNotEnoughToSplit | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.nonEnglishHeadingsSplit | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.headingsInSeveralLanguages | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.withoutBlankLinesEveryLineIsAParagraph | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.splitsAtHeadings | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.ordinaryLinesAreNotHeadings | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.textBeforeTheFirstHeadingIsAChapterOnlyIfNotBlank | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.headingsInAFileWithoutBlankLines | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextChaptersTest.withBlankLinesWrappedLinesJoinIntoOneParagraph | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.utf16BigEndianBom | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.detectorGuessIsUsedWhenUtf8Fails | 0.019
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.invalidUtf8FallsBackToWindows1252 | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.utf8Bom | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.utf8WithoutBom | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.utf16LittleEndianBom | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.importer.txt.TextDecodingTest.detectorThatFailsOrCannotDecodeIsIgnored | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.readsAZipFileOnDisk | 0.075
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.brokenContainerFallsBackToTheOpfInTheBook | 0.018
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.noPackageFileAtAllIsNotAnError | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.nonLinearItemsMissingFilesAndRepeatsAreLeftOut | 0.023
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.epub3WithNavAndCoverImage | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.epub2WithNcxAndCoverMeta | 0.047
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.packageInSubfolderResolvesRelativeHrefs | 0.024
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.itemMissingFromTocGetsItsFileName | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.garbageOpfIsNotAnError | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPackageTest.resolveEntryPath | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPageProgressionTest.other spines are not | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPageProgressionTest.a spine that turns from the right is read as such | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.epub.EpubPageProgressionTest.the language is still read | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.targetWidthIsUsedAndStaysInTheCap | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.degeneratePagesStillGetAnImage | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.renderSizeIsCappedInPixels | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.pageAddressesDiffer | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.renderSizeIsCappedInWidth | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.renderSizeIsTwiceThePointWidth | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.roundTrip | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.otherAddressesAreNotPdf | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfAddressTest.coverIsPageZero | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.classicTableDeclaringHugeCountGivesNoOutline | 0.006
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.crossReferenceStreamDeclaringHugeCountGivesNoOutline | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.streamUnderTheCapDecodesToExactlyItsBytes | 0.011
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.inflateBombIsRefused | 0.234
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.crossReferenceStreamFullOfEntriesStopsAtTheCap | 0.03
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfLimitsTest.timeIsCheckedWhileEntriesAreRead | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.crossReferenceStreamWithAPredictor | 0.007
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.newerUpdateWinsOverTheOlderOne | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.aChapterWithoutATitleHasNone | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.chaptersRunFromTheirPageToTheOneBeforeTheNext | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.damagedObjectsInsideAGoodFileAreSkippedOrGiveNothing | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.crossReferenceStreamAndObjectStream | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.loopsEndInsteadOfHanging | 0.002
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.classicTableWithExplicitAndActionDestinationsAndNestedEntries | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.encryptedDocumentHasNoOutline | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.noChapterBeforeAnEntryOnTheFirstPage | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.entriesAreSortedAndOnesOnTheSamePageMerged | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.pagesAreNumberedInTreeOrderThroughNestedNodes | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.noOutlineAtAll | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.cacheParsesOncePerVersionOfAFile | 0.006
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.aStreamWhoseLengthIsItselfDoesNotRecurse | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.documentTitleFromTheInfoDictionary | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.chapterAddressesHoldTheirPages | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.anOutlineThatDoesNotSplitTheDocumentChangesNothing | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.brokenFilesGiveNothingAndNeverThrow | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.textStrings | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.titlesInPdfDocEncodingAndUtf16 | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.namedDestinationsInTheCatalogAndInANameTree | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.input.pdf.PdfOutlineTest.otherFiltersMeanNoOutline | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.askingForBothOrNeitherAsksForNothing | 0.001
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.aDownloadOfANovelOrBookIsABook | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.novelsAndBooksAskForBooksOtherTypesForComics | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.everythingElseIsAComic | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.epubsAndPdfsAreBooksWhateverTheirCase | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.LocalKindsTest.aZipThatIsAnEpubIsABook | 0.0
+OK | complet | org.koitharu.kotatsu.local.data.output.ArchivePayloadTest.onlyCompleteBatchesSucceed | 0.003
+OK | complet | org.koitharu.kotatsu.local.data.output.ArchivePayloadTest.archive with intact directory but corrupted page is rejected | 0.018
+OK | complet | org.koitharu.kotatsu.local.data.output.ArchivePayloadTest.completeChapterSurvivesReopenAndEmptyPageFails | 0.024
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.retryDelayMs uses bounded exponential backoff | 0.008
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.rejects HTML error page served with HTTP 200 | 0.009
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.replaceFileAtomically replaces target and cleans up backup | 0.009
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.writeTextAtomically writes full index without leaving tmp file | 0.017
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.rejects empty file and content length mismatch | 0.006
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.rejects truncated JPEG PNG WebP and GIF files | 0.017
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.verifyZipArchive validates structure entry count and required entry | 0.02
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.ZipOutput refuses reopen after close instead of appending corrupt stream | 0.019
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadIntegrityTest.accepts valid JPEG PNG WebP and GIF images | 0.013
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadPageStoreTest.cleanupOnlyExpiresOwnedCheckpoints | 0.006
+OK | complet | org.koitharu.kotatsu.local.data.output.DownloadPageStoreTest.restartReusesOnlyThePreviouslyVerifiedPage | 0.014
+OK | complet | org.koitharu.kotatsu.local.domain.ChapterIdRemapTest.deletedChaptersAreNotMapped | 0.0
+OK | complet | org.koitharu.kotatsu.local.domain.ChapterIdRemapTest.deletingTheLastChapterChangesNothing | 0.0
+OK | complet | org.koitharu.kotatsu.local.domain.ChapterIdRemapTest.anIdLandingOnAnotherOldIdIsLeftOut | 0.0
+OK | complet | org.koitharu.kotatsu.local.domain.ChapterIdRemapTest.deletingTheFirstChapterMovesTheOthers | 0.0
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.calibreNavigationFeed | 0.012
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.fileNames | 0.004
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.externalEntitiesAreNotLoaded | 0.002
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.plainHttpPasswordIsWarnedAbout | 0.001
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.credentialsStayOnTheCataloguesHost | 0.002
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.notAFeedGivesAnErrorResult | 0.001
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.truncatedFeedDoesNotThrow | 0.014
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.searchTemplateWithoutOptionalParts | 0.002
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.calibreAcquisitionFeed | 0.003
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.urlResolution | 0.001
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.openSearchDescriptionAndSearchUrl | 0.007
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.uniqueFileNeverOverwrites | 0.005
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.gutenbergFeed | 0.016
+OK | complet | org.koitharu.kotatsu.opds.OpdsFeedParserTest.downloadValidation | 0.037
+OK | complet | org.koitharu.kotatsu.reader.data.erase.HiddenImagesUpgradeTest.preservesRulesAndRebuildsOnlyDerivedScans | 0.211
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a GIF of one frame is a still picture | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.an old phone plays smaller frames, and a usual page still fits them whole | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.an AVIF cut short anywhere, or saying a length that cannot be, is read without failing | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.only the list an AVIF starts with is read for what it holds | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.where the system cannot play an AVIF, one that moves is a still picture | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.anything else is a still picture | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a GIF cut short anywhere is read without failing | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a picture too large for memory is played smaller, by halves | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.an AVIF that names a sequence of pictures moves | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a frame of many parts is gone over whole before the next one counts | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a WebP says for itself whether it moves | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.AnimatedImageSnifferTest.a GIF of several frames moves | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.ChapterPagesTest.subList | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.ChapterPagesTest.removeFirst | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.ChapterPagesTest.getChaptersSize | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.ChapterPagesTest.clear | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.ChapterPagesTest.removeLast | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.giving up on a page while it waits frees its place | 0.008
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.a page coming on screen goes ahead of those waiting | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.a slot left by a page that stops being on screen goes to the next | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.the page on screen starts straight away, with others already running | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.pages go in the order they asked, nearest first | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.giving up on a page while it downloads frees its slot | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.two others can go once what is on screen is here | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.DownloadSlotsTest.only one other page goes while what is on screen is still coming | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a second finger rejects the touch for good | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a brief hesitation mid rub is forgiven | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a steep thumb arc counts | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.one reversal only arms it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.scrolling a webtoon up and down is rejected | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.an arc that starts going almost straight up is not thrown away | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a thumb scrubbing back and forth is recognised | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a plain swipe is not an erase | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.wobbles too small to be strokes never arm it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a new touch starts over | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.a thumb arc with real vertical travel still counts | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.EraseGestureDetectorTest.slowly panning a zoomed page is rejected | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a plain credit page is recognised again after re-encoding | 0.018
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.borders set by hand around an image take the blank around it too | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.no rules means no work and nothing hidden | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a whole blank page hidden by its own rule hides the page | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.borders set by hand in the middle of art stay exactly where they were set | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.rows map both ways around what was taken out | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.tightening something all blank leaves it alone | 0.006
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the rest of a cut off image is taken from the end of the page before | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a corner watermark becomes a patch in the same place | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.cut off at the bottom means the rest starts the next page | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.other art on other pages does not match | 0.121
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.too little of an image left on the page is not worth guessing at | 0.015
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a panel at the end of a page, far taller than what is missing, is left alone | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an ad pasted straight into the art with no gutter is still found by its hard edges | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the same image at another resolution still matches | 0.007
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an ad on an otherwise blank page hides the page, not just the ad | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a scrub across an ad between gutters finds exactly the ad | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a small rub in a panel starts the borders around the rub, not the panel | 0.005
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the borders start on the image itself, and the blank around it still goes with it | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a saved position is found by its number whichever way round the list is | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.hidden pages leave the list but keep their numbers, and a chapter is never emptied | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a whole page unlike the pages around it goes without asking | 0.006
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.with nothing to compare a page to, it always asks | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an ad is found at every possible height | 0.064
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.what was selected goes from its own page without being recognised | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an image with blank at its sides takes the whole width | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.blank space in a rule does not count as being on the page next door | 0.01
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.with no edges to go by the borders start around the whole page, if it is about a screen of it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a plain page with its text elsewhere is a different page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a page ending in blank has no rest of anything | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a white page edge does not match the blank part of a rule | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a tile across a band joins the rows either side of it | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the sample size keeps pages small and long strips bounded | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.regions survive being saved | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an image is found on the very page it was erased from, wherever its edges fall | 0.009
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a mask makes the page shorter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a rule with a signature still finds its image at every height | 0.054
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a banner that looks nothing like the panels around it goes without asking | 0.006
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an image with its bottom cut off by the page is found | 0.035
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a strip with no blank above it is left alone | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.snapping moves to a near edge and ignores a far one | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a match takes the same blank with it on another page | 0.005
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a band is found again at another height on another page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a matching start of a page with no blank after it is not a cut off image | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a blank page can not match anything by its looks | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.tightening takes the blank off and says how much there was | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a blank panel is not distinctive enough to remember | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.every visible row comes from the file exactly once, however it is tiled | 0.005
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.borders set by hand next to something else stay exactly where they were set | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.taking the rest of an object never runs on into the next panel | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an ad repeated twice on a page is cut twice | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a speech bubble is not another bubble of the same shape saying something else | 0.139
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the same thing with a different gap around it is the same thing | 0.009
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an image with its top cut off by the page is found, however much is missing | 0.029
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a mask starting at the very top or running to the very bottom | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.an image filling the page hides the page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a panel in the same style as the rest of the page always asks | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a tile on one side of a band is one stretch of the file | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a logo on a plain patch in the middle of a long page of art is found by its own edges | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.other art starting at the top of a page is not mistaken for a cut off image | 0.147
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a page that just carries on is left alone | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a colour ad in a black and white manga goes without asking, even if the same brightness | 0.01
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a whole page like the pages around it always asks | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a thin outline has too little in it to be looked for elsewhere | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.rubbing up and down most of a panel means the panel | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a match that lands a little short takes the rest of the object with it | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.dark art at the top of a page is not a cut off banner on black | 0.063
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a rub across a banner still means the banner | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.like one neighbour is enough to ask | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a cut off image says how much of it is on the page next door | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.against a hard edge with no blank the borders stay on the object | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a scrub that wanders off the image always asks | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.the same ad with a narrower gap still matches, and the art is not cut | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.with blank all around the borders go a little past the object | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.nothing tall is looked for cut off | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.borders offer the detected edges to snap to | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.on screens of art with no edges the borders start around what was rubbed | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.borders never go past the blank space into the art | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.HiddenImageMatchingTest.a rule for one page applies exactly where it was made | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.brightness cannot tell those two apart without colour | 0.008
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.the same image in the same colours is found | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.grey lettering is not the same lettering in a colour | 0.009
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.the same image in another colour as bright stays | 0.009
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.a page read without colours leaves it to brightness | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.a colour is judged on the cells that have one, so white around it changes nothing | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.only what is on the page counts | 0.002
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageColourTest.an outline is not looked for elsewhere, and a banner is | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.the same image with a part changed stays | 0.203
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found at the size it was erased | 0.09
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.colours a saving apart are the same, and other colours are not | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found at another size | 0.054
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.the same image with its red an orange stays | 0.127
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found by its points, the matcher hides it and says what is next door | 0.056
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.the same image in other colours stays | 0.085
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.saved again with its blacks a dark grey, it is the same image | 0.117
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.a rule comes back as it was saved | 0.006
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found each time it is on a page | 0.085
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.saved again with its colours more vivid, it is the same image | 0.073
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.a long strip is looked over smaller, in the same proportions | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.the same image in the red next to its own stays | 0.052
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.shrinking by a share that does not divide keeps the brightness | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.the same banner with a small part of it changed is left alone | 0.08
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.not on a page without it | 0.057
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.a smaller image is the average of what each pixel covers | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.a rule in a format it does not know is no rule at all | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.both sizes of a page come from one decode | 0.033
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.what was the same colour before still is | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.only the rules that are on a page are looked at properly | 0.171
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found cut off by the bottom of the page, and says how much is missing | 0.042
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.found cut off by the top of the page | 0.043
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.points of the same picture are the same points every time | 0.008
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageKeypointsTest.with next to no colour, what counts as the same colour is as it was | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.an ad that is a file of its own is found at another size | 0.022
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.at another size it still has to be the same banner | 0.065
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.in the same colour a few cells far off is not the same image | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.an ad with something added is another ad | 0.005
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a caption is too little ink to be an ad | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a banner is found at another size on the page | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.smooth art inside a page is not an ad | 0.004
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.another colour is not how another banner gets through | 0.06
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.the same shape on another background is something else | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a banner erased in red leaves the same banner in gold alone | 0.006
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a banner right up against the art is found at another size | 0.005
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.many cells off from the shape is not the same image | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.the same image is the same shape | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a speech bubble alone on a page is not another saying something else | 0.5
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.what cannot be told by its shape is never matched by it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.another banner up against the art at another size is not that banner | 0.037
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.one diagonal edge is not enough to recognise anything by | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.a flat signature correlates with nothing | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.erase.ImageShapeMatchTest.another ad of the same proportions is not that ad | 0.024
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.enough windows from too few chapters never reads as complete | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.webtoon velocity follows a change of width | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.a pace that is not ready reports how far along it is | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.paged delay is kept between one and sixty seconds | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.paged delay is the seconds in milliseconds | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.webtoon velocity stays within what the slider can make | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.webtoon velocity is nothing without a width or a rate | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.nothing learned yet is zero of the total | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.a ready pace carries its value | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.AutoscrollPaceTest.webtoon velocity is the rate times the width | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.pagedRoundTrip | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.webtoonItemsNeedAChapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.webtoonRoundTrip | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.longListsKeepTheNewest | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.corruptAndUnknownTextLoadsAsEmpty | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.oneBadItemDropsTheWholeString | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceCodecTest.emptyRoundTrip | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.tenMinuteIdleGapChangesNothing | 0.021
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedStaysLongerThanTheIdleCapAreDiscarded | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.savedDataComesBackAsTheSameEstimate | 0.01
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedReadinessAndEstimate | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.eventsWhileTheClockIsStoppedAreIgnored | 0.011
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.tooLittleDataIsNotReady | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedStaysUnderEightTenthsOfASecondAreIgnored | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedEstimateIgnoresAFewOutliers | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.windowSpanningAChapterChangeIsDropped | 0.001
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.steadyReaderGivesTheirRate | 0.009
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedStayThatSpansAStoppedClockIsDiscarded | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.reReadBurstsChangeNothing | 0.012
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.enoughWindowsInOneChapterIsNotReady | 0.008
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.skipFlingsChangeNothing | 0.014
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.estimateFollowsANewPaceWithinFiftyWindows | 0.013
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.pagedStaysAreRecordedOnlyForPlusOneMoves | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.pace.PaceEstimatorTest.stoppingTheClockDoesNotCountTheTimeAway | 0.003
+OK | complet | org.koitharu.kotatsu.reader.domain.PageResponseValidationTest.allowsImagesAndUnknownMime | 0.0
+OK | complet | org.koitharu.kotatsu.reader.domain.PageResponseValidationTest.rejectsErrorDocuments | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.a noscript is no block and hides nothing | 0.005
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.what the cleaning removes is not in the text | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.a page without blocks is one block holding the body | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.block numbers agree with the numbering of the page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.texts are those of the numbered blocks | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.a line break adds no character | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BlockTextsTest.line breaks are single characters as in the browser | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.the chapter address gives the file and the entry | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.other hosts and schemes are not the book's | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.a path that climbs out of the archive is refused | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.spaces and accents in names survive the round trip | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.a path next to the chapter stays in its folder | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.a chapter at the root of the book | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.the reader's font has a reserved address that is never an entry of the book | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.a path with dots is resolved against the chapter's folder | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookPathsTest.types follow the extension | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.blocks are searched in order and carry their number | 0.003
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.offsets are those of the original text and cover whole letters | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.accents are ignored in the text and in the query | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.matches do not overlap and come in order | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.white space of any kind matches a space | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.a letter that folds to more characters keeps the offsets right | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.case is ignored | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.a query that is too short finds nothing | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.the snippet is the match with what is around it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.a short text has no ellipsis | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.BookSearchTest.the number of results is limited | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.the lengths agree with what the search sees | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a body of only pictures is one block | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a book cannot move the base address | 0.004
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.event handler attributes are removed | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a lazy picture is taken from its noscript before it goes | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.scripts and other active elements are removed | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.an empty body is one block | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.the content security policy and the placeholders are present | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.deeply nested containers with many paragraphs are numbered in linear time | 0.037
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.nothing inside a numbered block is numbered again | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.our own script is no text of the book | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a div that holds blocks is not one itself | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.the book's own stylesheet and style are kept | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a div with its own text counts as a block | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.blocks are numbered in document order | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.injectInitialState embeds user css and script-safe init config | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.the characters of each block are counted for the time left | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.a noscript is removed with what could hide in it | 0.003
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterHtmlTest.javascript links are neutralised however they are disguised | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.the query is part of the address | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.escapes and dots in the path are undone | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.the name of the host is not case sensitive, the path is | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.a chapter with an address that is no address is left out | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.http and https are alike | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.of two chapters with one address the first is found | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.a trailing slash does not matter, either way | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.a plus is a plus | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.the fragment is the place to go to, not part of the address | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.other places stay outside | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLinkMatcherTest.the same address leads to its chapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.an EPUB chapter is its own entry whatever its extension | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.a chapter of a site is remote even if its address looks like a document | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.a downloaded chapter is read from its page | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.a local chapter without text is an error | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.an EPUB chapter is its own entry | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ChapterLocationsTest.a downloaded chapter in a folder is not taken for an entry | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.no file means no version | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.a font that is too big is refused whatever it holds | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.a file that grows past the limit is refused while it is read | 0.05
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.every font signature is accepted | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.the type follows the signature | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.a new font replaces the earlier one and gets a new version | 0.008
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.a refused file leaves the earlier font as it was | 0.009
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.a font is copied into the fonts folder | 0.012
+OK | complet | org.koitharu.kotatsu.reader.text.CustomFontTest.too short and unrelated files are refused | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a short place named like a note is a footnote for a novel | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a target marked as a note makes any link to it a footnote link | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a note is read from the document by its id | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.scripts and styles never reach the text | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.an empty anchor before a paragraph points at that paragraph | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.the name attribute of an anchor is found too | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.the name guess needs a short text and a name | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a missing place is no note | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a long note is cut | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.fragments are decoded the way a link names them | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a tiny anchor is replaced by the paragraph around it | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.a link marked as a note reference is a footnote link | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.FootnotesTest.markup from the page is reduced to its lines | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.extracts same-page footnotes and anchor map | 0.005
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.paginator findPageIndex maps block and offset to the right page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.regularNonFictionBookStaysNeutralWithSingleNarrator | 0.011
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.dictionary and translation parsers handle valid and malformed json | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.parses blocks, headings, formatting spans, and strips scripts | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.resolves remote and epub images and rejects script urls | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.speechSanitizerStripsBracketsFootnotesAndSceneBreaks | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.typography and reader behavior settings round-trip through codec | 0.004
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.supertonicVoicesAndLanguageResolution | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.prosodyEnricherCastsDialogueAndInjectsExpressionTags | 0.011
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.parses ruby furigana annotations cleanly without polluting base text | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.NativeChapterParserTest.sentence speech queue splits blocks with exact highlight ranges | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.active elements are removed | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.a picture that cannot be had keeps its address | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.a picture shown twice is fetched once | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.data pictures and anchors are left as they are | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.srcset and picture sources are removed | 0.003
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.a picture over the limit is not inlined | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.pictures past the chapter budget stay on the web | 0.463
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.a network failure is not swallowed | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.pictures are inlined as data addresses | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.links and pictures are made absolute | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.OfflineChapterHtmlTest.a file that is not a picture is not inlined | 0.002
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.an unknown place in the book gives only the chapter | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.smoothing moves the speed a little towards each sample | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.a steady forward stretch gives a sample | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.a jump is no reading | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.a speed out of range is held in range | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.chapters not on the device are the average of the known ones, and the figure is approximate | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.later chapters that are known are added as they are | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.the chapter's time is what is left of it at the speed | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.minutes are shown rounded up and never as nothing | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.a long pause is no reading | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.going back or standing still gives nothing | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.what is left can be neither negative nor more than the chapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.the last chapter has no later ones to guess | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.defaults depend on the script | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.another chapter or an absent screen begins again | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.ReadingTimeTest.a short window waits and then counts as a whole | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextCacheBudgetTest.sanitized v3 cache stores one file per chapter and round-trips block lengths | 0.016
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextCacheBudgetTest.caches both chapters and images and evicts oldest across both when budget shrinks | 0.028
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextCacheBudgetTest.storagePercentBudget scales with free plus current cache bytes and preserves headroom | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.absoluteAndSpecialAddressesAreLeftAlone | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.anUnusableBaseLeavesTheAddress | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.sizesDecideHowManyAreDropped | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.relativeAddressesBecomeAbsolute | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.theNewestSurvivesEvenWhenTooBig | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.nothingIsEvictedUnderTheCap | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.decodesPercentEncoded | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.decodesBase64 | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.utf8IsTheDefaultAndTheFallback | 0.017
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.onlyPicturesAreHandedBack | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.remotePolicyLetsPicturesInAndLocalOneDoesNot | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.plusIsKeptInPercentEncodedText | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.onlyPlainGetsOfWebAddressesAreFetched | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.cacheKeyIsStableAndTellsChaptersApart | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.theOldestGoFirstUntilItFits | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.cacheStoresAndEvictsOnDisk | 0.019
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.peekDoesNotTouchTheTimeOfUse | 0.009
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.brokenPercentEscapesAreKeptAsTheyAre | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.readsTheCharsetOfTheAddress | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.imageAddressesAreNotText | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.malformedAddressesGiveNull | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.byteOrderMarkAndLineWrapsAreIgnored | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.preparedChapterPointsAtTheSite | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.chaptersCachedPreparedByAnOlderVersionAreDropped | 0.015
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.srcSetKeepsItsDescriptors | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.RemoteTextTest.nonAsciiFrenchSurvivesBothEncodings | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.a language is remembered whatever its country | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.the end of the chapter has no clock | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.the choices are the ones that were asked for | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.voices of the exact country come first, then offline ones, then the better ones | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.only the voices of the language are offered | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.the time left is shown as minutes and seconds, a started second counting whole | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.a saved voice that is gone leaves the default | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.off is no timer | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechExtrasTest.a timer with minutes ends that long after it began | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.blocks with nothing to say are skipped | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.whitespace is folded the way the page shows it | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.a long block is cut at sentence ends and loses nothing | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.only letters and digits make a block worth saying | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.blocks are spoken in order from the start block | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.the end of a chapter is an empty queue | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.finding where a block's speech begins | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.a start before the first block starts at the first | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.a long block without sentence ends is cut at spaces, then anywhere | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.SpeechQueueTest.all pieces of a long block belong to it | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.chapters have distinct ids for the same block | 0.012
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.the same place gives the same id again | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.the newest bookmark comes first | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.the detail line joins what is there | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.the percent is whole and empty when unknown | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookmarksTest.blocks of a chapter have distinct ids | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.an explicit null font name is no custom font | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.fields that are missing take the global value | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.what is written is read back | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.fields of the wrong kind or from another version are ignored | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.the format has a version | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.a missing text is the global settings | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.the speeds are the global ones whatever was stored | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.the look of a book goes onto the global settings and leaves the speeds | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextBookSettingsTest.values out of range are pulled back | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.vertical pages are columns stacked down the page | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.speech language is detected from book text and never falls back to app locale | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.a right to left book in another language, or a japanese one that is not, is not | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.vertical text is set away from the ends of its lines by the margin | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.a book that is not vertical gets the style it had | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.a book turned from the right in a vertical language is vertical | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.vertical rules only apply under the marks the script sets | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.chinese japanese and korean are told from the rest | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.languages are told by their first part | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextDirectionsTest.stored names of the direction are read safely | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.a chapter of whole screens has that many pages | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.there is always at least one page | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.pages are kept inside the chapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.the page holding a point of the document | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.page index and offset are each other's reverse | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.a scroll position between pages counts as the nearer one | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.the margin left over after the last column still counts as that page | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.book autoscroll is slow enough to read | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.turning past either end leaves the chapter | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextPagingTest.a pixel or two of rounding does not make a blank page | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.an unknown chapter has no progress | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a position is taken as reported when not at the end | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.first block of the first chapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.last block of the last chapter is the whole book | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a later chapter counts the chapters before it whole | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a chapter reported as end with no blocks is block zero | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a book of one chapter | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a page beyond the blocks counts as the last one | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.the end of the document maps to the last block | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextProgressTest.a block beyond the count is clamped | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderScriptTest.the script knows the direction of the text | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderScriptTest.the script has no characters a raw string would change | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderScriptTest.the script offers what the app calls | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderScriptTest.vertical scrolling goes through its own container | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.out of range settings are pulled back | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.a custom font without a file looks like the book's own | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.the block being read is marked in the colour of links | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.the page starts below the status bar | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.a custom font is declared from the reserved address and used for the text | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.colours of the theme override the book's | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.speech rate and autoscroll speed stay in range | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.font and justification are only forced when asked for | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.horizontal scroll mode prevents sideways scrolling without affecting vertical or paged layouts | 0.001
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.the layout is columns only in page mode | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.following the app picks light or dark | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.the custom font is only declared when it is chosen | 0.0
+OK | complet | org.koitharu.kotatsu.reader.text.TextReaderStyleTest.stored names of the reading mode are read safely | 0.0
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.nothingMovesWhileNotMoving | 0.0
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.stallIsCappedAt50Ms | 0.0
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.movementAfterAHoldStartsFromZeroAndOnlyGrows | 0.002
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.subPixelAccumulationFollowsVelocityTimesTime | 0.0
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.unevenFramesStillSumToVelocityTimesTime | 0.0
+OK | complet | org.koitharu.kotatsu.reader.ui.AutoscrollFrameMathTest.easeInNeverFallsAndReachesFullSpeed | 0.001
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.doesNotLabelEveryTlsRejectionAsExpiry | 0.003
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.imagePrefixCheckRejectsHtmlAndAcceptsCommonFormats | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.failureMessagesAreNeverCopied | 0.001
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.sourceAndBundleFieldsDoNotExposeArbitraryText | 0.007
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.paginationDistinguishesNewRepeatedAndEnd | 0.001
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.hostAcceptsPublicDomainOnlyAsAnAddress | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.rejectsRawUrlAsOutcome | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.incompleteStagesAreNotReportedAsSuccess | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.classifiesTlsExpiryThroughWrapper | 0.001
+OK | complet | org.koitharu.kotatsu.remotelist.diagnostic.SourceDiagnosticReportTest.classifiesDnsTimeoutAndGenericIo | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.ui.SourceBrowserUrlTest.explicitPortAndWhitespace | 0.005
+OK | complet | org.koitharu.kotatsu.remotelist.ui.SourceBrowserUrlTest.malformedDomainIsRejected | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.ui.SourceBrowserUrlTest.configuredMirrorIsUsed | 0.0
+OK | complet | org.koitharu.kotatsu.remotelist.ui.SourceBrowserUrlTest.unavailableDomainIsRejected | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.comick.data.ComickHidTest.roundTripsValidComickHids | 0.001
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.shikimoriLiveFetchUserListParsesRealPublicAccount | 0.04
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.mangaBakaLiveSearchAndTitleMatcher | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.aniListLiveSearchAndTitleMatcher | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.hardcoverTestModeLivePopularBookImportList | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.malLiveUserMangaListParsesRealPublicAccount | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.comickLiveTrendingImportList | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.comickLiveSearchAndTitleMatcher | 0.001
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.kitsuLiveFetchUserListParsesRealPublicAccount | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.shikimoriLiveSearchAndTitleMatcher | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.kitsuLiveSearchAndTitleMatcher | 0.001
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.malLiveSearchAndTitleMatcher | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.hardcoverTestModeLiveBookSearchAndMatcher | 0.001
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.mangaBakaLivePopularImportList | 0.002
+skipped | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerPublicApiSmokeTest.aniListLiveFetchUserListParsesRealPublicAccount | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.aniListPropagatesGraphQLErrors | 0.147
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.shikimoriFetchesUserRatesAndBatchEnrichesMangaMetadata | 0.01
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.kitsuJoinsIncludedMangaAndFollowsLinksNext | 0.005
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.malFollowsPagingNextAndMapsStatuses | 0.006
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.kitsuPropagatesApiErrors | 0.003
+OK | complet | org.koitharu.kotatsu.scrobbling.common.data.ScrobblerWireContractTest.aniListParsesAllStatusesAltTitlesAndDeduplicates | 0.004
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.exactMatchViaAltTitle | 0.005
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.formatDisambiguationPreventsNovelStealingManhwaMatch | 0.004
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.buildSearchQueriesSkipsForeignLatinAndJunkPicksEnglishAndHangul | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.digitDifferenceNeverFalseAutoLinksSequel | 0.002
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.emptyCandidatesReturnsNoMatch | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.tiedExactCandidatesReturnAmbiguousInsteadOfGuessing | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.dualTitleCorroborationBreaksIdenticalTitleTie | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.rankCandidatesOrdersMostProbableFirst | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.bookSubtitleMatchesBaseTitleWhenExpectNovel | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.cleanExactTitleBeatsBracketedEditionVariant | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.cleanSearchQueryStripsTagsAndSubtitles | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.singleCharScanlationTypoStillAutoLinksUniquely | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.spinoffNeverAutoLinksToBaseSeries | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.buildSearchQueriesUnpacksSemicolonAltTitles | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.exactMatchNormalizesPunctuationAndBrackets | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.common.domain.TrackerTitleMatcherTest.leadingArticleDifferenceStillAutoLinksUniquely | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a missing cover falls back to the icon | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a one character title is wrapped | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.the browsing card falls back to the app name for a long label and cuts a long text | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a cut never splits a surrogate pair | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.an app name over 32 characters is cut when it has to serve as a label | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.an http cover falls back to the icon and drops the small image | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a cover of 300 characters falls back to the icon and drops the small image | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a title of 300 characters is cut to 127 plus an ellipsis | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a label over 32 characters is replaced by the app name | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a missing or one character chapter line gives no state | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.an app link of 600 characters drops only the first button | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a normal card carries the title, chapter, cover, icon and both buttons | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a long chapter line is cut | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.the large text is cut like the others | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.the title is trimmed | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.a manga with no link to give out has only the download button | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordCardsTest.the browsing card has the app as its large image and only the download button | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.a full card has every member | 0.006
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.parse recognises an error with its code and message | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.parse recognises ready, including null nonce | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.a minimal card matches the frame the official client sends | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.other kinds of event are other | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.a successful reply with a null evt is other | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.empty members are left out | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.malformed text is other | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordFramesTest.the clear frame matches the frame the official client sends | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.a refused card sets the refused state | 0.011
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.after a link that never answered was cleared, the wait still holds | 0.002
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.no app card while a reading card is shown changes nothing on the wire | 0.002
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.the app leaving from the reader sends only the clear frame | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.a card that came too soon after a failed attempt is tried once the wait is over | 0.003
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.updates are throttled to one per 15 seconds and only the newest is sent | 0.002
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.an equal app card is not sent again | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.at most one connection attempt per 30 seconds | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.the card is sent only after ready | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.an abnormal close sets the disconnected state | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.clear sends the clear frame and closes, and the same card is then sent again | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.clear is not throttled | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.a close with a refusing code sets the refused state | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.after a link that worked was cleared, the next card connects at once | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.nothing is tried after the wait if the card was cleared meanwhile | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.an app card alone is sent 2 seconds after ready | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.the card is sent after 5 seconds without ready | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.no app card and nothing else wanted sends the clear frame and closes | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.an identical card is not sent twice | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.a reading card replaces the app card once the throttle allows | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.without the Discord app nothing more is opened for 30 seconds | 0.002
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.clear with an app card waits for the settle time when the throttle is over | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.clear with an app card sends no clear frame and the app card follows after the throttle | 0.001
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.a reading card is not delayed by the settle wait | 0.0
+OK | complet | org.koitharu.kotatsu.scrobbling.discord.DiscordPresenceTest.what was refused is still told after the status is cleared, until a card is shown again | 0.001
+OK | complet | org.koitharu.kotatsu.search.ui.multi.SearchStateFilterTest.clientSideStateFilterMatchesSelectedStatesAndDropsEmptyRows | 0.003
+OK | complet | org.koitharu.kotatsu.search.ui.multi.SearchStateFilterTest.emptyStateFilterReturnsAllRowsUnchanged | 0.0
+OK | complet | org.koitharu.kotatsu.search.ui.multi.SearchStateFilterTest.serverFilteredRowKeepsUnknownStateCardsWhileStillRejectingMismatchedStates | 0.0
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.every setting is in exactly one place | 0.043
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.every screen linked to exists | 0.051
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.the first screen has four headings and twelve entries | 0.022
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.about exposes Yomea updates and credits instead of inherited links | 0.019
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.inherited community and sponsorship are not reachable in Yomea settings | 0.02
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.no setting has gone missing | 0.022
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.insecure access is source specific and the global SSL bypass is absent | 0.018
+OK | complet | org.koitharu.kotatsu.settings.SettingsLayoutTest.what a setting depends on is on the same screen | 0.017
+skipped | complet | org.koitharu.kotatsu.sourcescore.CommunityPerformanceBenchmarkTest.decode and order a maximum size comment page | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a page from a server too old to send rules still decodes | 0.003
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.similar works decode optional Stage 2 reasons, relation and creators with legacy defaults | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.unordered recursive replies are grouped under ranked roots chronologically | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.notifications carry the cursor that stops a reply being announced twice | 0.004
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.fingerprint encodes alt_titles and authors | 0.004
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a vote says whether withdrawing it restores the one it replaced | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.the other rejections the sheet switches on decode | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a pass is encoded the way the server reads it | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.the answer to a pass decodes, with or without a work | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.scores from a server with per-operation figures still decode | 0.007
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a comment page decodes | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a filter rejection carries the term, the rules link and the block id | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.a tombstone decodes as empty rather than missing | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.source score response keeps the server generation timestamp | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.CommunityWireFormatTest.similar works decode, including a work the server knows little about | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.nothing restored from a backup is ever sent | 0.004
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.taking a pass back while it is on its way ends with a withdrawal | 0.004
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a pass made while off is never sent after turning on | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a manga the server does not know ends as none, so taking it back sends nothing | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a server that does not know the call yet, is busy or is not there leaves it pending and stops the run | 0.003
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.withdrawals go first and count against the fifty | 0.016
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.entries from before addresses were kept are never sent | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a work id is kept whenever the server gives one | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.no work id is looked up while community features are off | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.the cached work id goes with the request, and a resolve is never asked for | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.after the account is deleted nothing is left to send | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.passing again cancels a withdrawal that was waiting, and the server keeps the pass | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a recorded pass ends uploaded with the work id the server gave | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.what was waiting when community features went off is dropped by the next run | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.passing again on what the server has sends nothing, and taking it back after sends a withdrawal | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a withdrawal that cannot be sent waits for the next run | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.only a manga the server could know starts out pending | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a refusal as invalid ends as none and is not tried again | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.nothing is sent while community features are off | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.a run sends at most fifty | 0.009
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DismissalUploaderTest.the cached work id is stored in the entry even when nothing is sent | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DonationReminderTest.a clock set backwards does not ask | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DonationReminderTest.nobody is asked before the clock has started | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DonationReminderTest.asked once the month is up | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.domain.DonationReminderTest.not again within the month | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.HotSourcesTest.the reader's own language is preferred before the rest fill in | 0.003
+OK | complet | org.koitharu.kotatsu.sourcescore.HotSourcesTest.the long tail never gets a flame however few sources there are | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.HotSourcesTest.a score for a source this build cannot open takes no place | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.HotSourcesTest.the limit keeps the flame meaningful | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.HotSourcesTest.unproven scores never qualify | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.NicknameRejectionTest.not being able to deliver it is not a rejection | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.NicknameRejectionTest.the server refusing the name is a rejection | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.ProbeFailureFilterTest.nothing counts without validated internet | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.ProbeFailureFilterTest.a connection error is discarded when nothing else has worked either | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.ProbeFailureFilterTest.a wrapped connection error is still recognised | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.ProbeFailureFilterTest.a dead domain still counts when other sources are answering | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.ProbeFailureFilterTest.failures after connecting always count against the source | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.every generated key validates | 0.021
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.generated keys are unique and the expected length | 0.004
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.generated keys use the url-safe alphabet | 0.002
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.normalising leaves a clean key untouched | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.obvious non-keys are rejected | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.two generated keys are different identities | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.surrounding and internal whitespace is tolerated | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.a truncated key is rejected | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.RecoveryKeyTest.a key with characters outside the alphabet is rejected | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.an unproven source scores at the median rather than at zero | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.backoff grows with consecutive failures but is capped | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.with no local history the global score decides | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.a success closes the breaker | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.local stability punishes a source that fails for this device | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.a source returning empty results is penalised locally too | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.a source that is healthy globally but broken locally is demoted | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.local confidence grows with evidence | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.a completely unknown source is not scored as bad | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.the breaker stays closed below the failure threshold | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.one lucky success does not outrank a proven source | 0.001
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.affinity breaks ties between equally reliable sources | 0.0
+OK | complet | org.koitharu.kotatsu.sourcescore.SourceRankTest.the breaker opens after repeated failures and reopens later | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.what the file already says about today is not logged again after a restart | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.a title is shown once a day on a surface and again the next day | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.trimming drops what is too old and what is not an event | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.trimming by size keeps the newest lines that fit | 0.003
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.the lines are the documented json | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.an empty log has an empty summary | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.a damaged or unknown line is skipped rather than failing | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.the summary counts lists, titles, opens and conversions per path and surface | 0.005
+OK | complet | org.koitharu.kotatsu.suggestions.data.SuggestionLogTest.every kind of event survives writing and parsing | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.pickSeedCandidates keeps the weights of what it picks | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.an older server's shared genre count is used when there is no weight | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.spellings of one tag count together when picking the distinctive ones | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.seed weights apply with the heaviest seed counting as one | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.agreement across seeds adds up with consensus lift | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.each source starts the tag list at another place | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.relevance never throws and stays finite for any number of tags | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.seeds, adult works and works without a source are left out and do not set the top | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.answers with nothing to weigh and seeds with no weight do not break it | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.the same matches with many unmatched tags score lower | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.relevance is the place in the search over the root of the tag count | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.one answer with huge raw weights no longer decides the list | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.CombiningAnswersTest.every answer preserves within-seed ratios with smooth confidence saturation | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.DistinctWorksTest.a title that is another's alternative title is the same work | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.DistinctWorksTest.the same title on two sources keeps the first, best scored copy | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.DistinctWorksTest.distinct works are all kept and nothing is merged through an empty name | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.DistinctWorksTest.an alternative title shared by two entries merges them | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.an open resets the count | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.other surfaces are not the row | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.an open from before the window still resets | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.being shown again later the same day as an open counts | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.only the last thirty days count | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.an open of another title changes nothing | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.each day a title was shown counts once | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PassedOverTest.an open on any surface resets it | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.a title read for longer is a better place to start | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.what was read long ago says less but never nothing | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.of two equally alike titles the one this reader reads comes first | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.nothing known about the reader or the title changes nothing | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.it nudges rather than overturns how alike they are | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.piling on genres does not make a title closer | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.how much was read is worked out from progress when nothing recorded it | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.PersonalizationTest.time spent on a title counts for more, up to a point | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.fiveChaptersIsReadInALongSeries | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.unknownChapterCountFallsBackToPercent | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.multiPageChaptersRoundToChapters | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.caughtUpIsNeverDropped | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.openingTheFirstChapterOfAShortSeriesThenLeavingIsDropped | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.unknownProgressIsNotEvidence | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.weightsFollowTheSameVerdict | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.singlePageChaptersOfAShortSeries | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.ReadingExtentTest.aLongPauseInALongSeriesIsNotDropped | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.RecommendationFeedTest.disabledFeedDoesNotReadStorageAndResumesOnEnable | 0.02
+OK | complet | org.koitharu.kotatsu.suggestions.domain.RecommendationFeedTest.updatesAfterInitiallyEmptyStorage | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SeedPickingTest.recent, finished and favourite titles say the most | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SeedPickingTest.seeds are not all alike | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SeedPickingTest.fewer candidates than asked for are all kept | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.distinctiveTagsBeatMerelyFrequentOnes | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.varietyBeatsANearCopy | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.unreadFavouriteRecencyOffsetKeepsActiveReadsAhead | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.worksWithoutGenresAreNeverDiscounted | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.calibratedConfidenceRanksStrongSeedAboveWeakSeedAndTracksConsensus | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.droppedNeighboursAreRankedDownNotOut | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.a score that is not a number, or below nothing, counts as nothing | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.genreOverlapIsJaccard | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.scores within one are stored as they are | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.sharingARareTagCountsForMoreThanSharingACommonOne | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.popularityIsDampedMildly | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.diversifySoftCapsCreatorsAndRelationsInTopFifteen | 0.002
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.diversifyHandlesFewerCandidatesThanAskedFor | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.ratingAwareSeedWeightExcludesLowRatedAndBoostsFiveStar | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.droppedMeansBarelyReadAndLeftForWeeks | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.discountedScoresComeOutInDescendingOrder | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.withoutStatisticsTagsRankByFrequency | 0.001
+OK | complet | org.koitharu.kotatsu.suggestions.domain.SuggestionRankingTest.scores past one keep their order instead of all becoming one | 0.0
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.no more requests than the limit however many works there are | 0.006
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.no more at once than allowed | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.a failed attempt counts against the limit | 0.01
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.a known work does not use up the limit | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.a work moves on to its next source when one fails | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.a failing site is not asked again in the same pass | 0.007
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.one missing page says nothing about the site | 0.004
+OK | complet | org.koitharu.kotatsu.suggestions.domain.WorkResolutionTest.what the device already has costs no request | 0.002
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.added again here after it was removed on another device, it stays | 0.0
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.added again on another device after it was removed here, it comes back | 0.0
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.removed on another device after it was added here, it goes here too | 0.0
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.with nothing to tell which is later, the copy here is kept | 0.0
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.two copies that agree on whether it is a favourite are left to the rest of the sync | 0.0
+OK | complet | org.koitharu.kotatsu.sync.domain.SyncMergeTest.removed here, the copy another device still has does not bring it back | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.mostly long gaps are not regular even if none reaches four weeks | 0.001
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.several chapters on one day count once, without shrinking the gaps | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.chapters without a date say nothing | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.no known date at all is not stale | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a chapter found recently counts even if the source dates it old | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.everything stale goes into one list, longest silent first | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.only the recent schedule matters, not how it was years ago | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.at most once a week | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.monthly and three-weekly series are not, four weeks is normal for them | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a clock set back does not silence it | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a stored list that stopped long before the last chapter is not evidence of a schedule | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a newer chapter in the stored list counts even before the track catches up | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.weekly and fortnightly series are regular | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.over weeks a silent series is reported once, then again only after a new chapter and a new silence | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.only ongoing or unknown state can be stale | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a recent hiatus means four weeks of silence has happened before | 0.001
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a long dead series is left alone | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.three release days are too few to call it a schedule | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.nothing stale selects nothing | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.reported stays remembered while silent, and is forgotten once it updates or stops being tracked | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a series never checked is not stale | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.no chapter for four weeks makes a regular series stale, not a day sooner | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a series going quiet during the cooldown waits for the next week | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a whole archive uploaded on one day is one release | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a series that was never regular is not stale | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.what was already reported is not reported again | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.a source that fails every check still qualifies from what was stored before it died | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.domain.StaleTrackPolicyTest.weeks without a check prove nothing | 0.0
+OK | complet | org.koitharu.kotatsu.tracker.ui.feed.FeedSelectionTest.dateBoundsUseCalendarDaysInLocalZone | 0.001
+OK | complet | org.koitharu.kotatsu.tracker.ui.feed.FeedSelectionTest.onlyAnnouncedChaptersAreSelected | 0.001
+OK | complet | org.koitharu.kotatsu.util.MultiMutexTest.cancelledWaiterAndFailedHolderReleaseTheirReferences | 0.004
+OK | complet | org.koitharu.kotatsu.util.MultiMutexTest.handoffDoesNotSplitTheQueue | 0.019
+OK | complet | org.koitharu.kotatsu.util.MultiMutexTest.cancellation | 0.004
+skipped | complet | org.koitharu.kotatsu.util.MultiMutexTest.doubleLock | 0.0
+OK | complet | org.koitharu.kotatsu.util.MultiMutexTest.singleLock | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.the derived highlights match the story copy | 0.004
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.sources are ranked and fit inside the chapter count | 0.002
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.every top title has an https cover | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.every series covers the whole year | 0.002
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.a year with nothing to show is refused up front | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.formats and seasons split the same total | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.nothing is read after the as-of date | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.the summer streak is the longest run | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.the binge day is the longest session's day | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.top titles are ranked by time | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.format titles match their format and fit inside its time | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.SampleWrapStatsTest.days hours and months add up to the same total | 0.001
+OK | complet | org.koitharu.kotatsu.wrap.domain.WrapAvailabilityTest.hiddenAfter2026 | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.domain.WrapAvailabilityTest.availableThroughout2026 | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.domain.WrapAvailabilityTest.popupShownOnlyOnceIn2026WithEnoughStatsAndNeverAfter | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.domain.WrapAvailabilityTest.requiresAtLeastOneMonthOfStats | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.a box too small for several covers keeps the first ones | 0.002
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.the wide webtoon column shows four big covers | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.covers never grow past the cap | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.the narrow manga arch keeps four readable covers | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.nothing to pile gives no slots | 0.0
+OK | complet | org.koitharu.kotatsu.wrap.ui.story.CoverPileLayoutTest.covers stay inside the box for every count and shape | 0.002
+
+Vérification Git
+Branche chatgpt/android-0.2.7-rc. HEAD 0005616291a79b6365437ec7fb547b55add86df2. Aucun changement indexé, aucune suppression suivie, git diff --check sans anomalie. Les adaptateurs de liste, RemoteListFragment, RemoteListViewModel, les autres fichiers du lot 5.7 et tools/Sign-Yomea-0.2.7.ps1 figurent toujours dans le travail local. Le dépôt frère des parseurs ne présente aucune modification de source suivie. Aucun commit, reset, clean, publication ou release.
+Les tests de réduction conservent un fichier de téléchargement témoin octet pour octet. Aucun appel ADB d’écriture ni opération sur les téléchargements de l’utilisateur. Les vérifications sur téléphone ont uniquement lu les informations du paquet, la préférence et les dimensions des fichiers de cache.
+Le test de très faible espace du lot 5.7 attendait un plancher de 10 Mio à zéro octet disponible. Il a été adapté pour vérifier le nouveau contrat de plafonds nuls. Le test de capacité invalide vérifie maintenant le rejet d’une valeur négative. Les 16 cas ignorés du passage complet sont identifiés individuellement ci-dessus.
+
+Compilation et contrôles de l’artefact
+gradlew.bat :app:assembleDebug --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process -PyomeaVersionName=0.2.8 -PyomeaVersionCode=20 --init-script <script temporaire>
+Le script initialise un répertoire de build isolé et fixe signingConfig du buildType debug à null via finalizeDsl. Le code 20 suit le code 19 de 0.2.7. BUILD SUCCESSFUL en 9 min 36 s. Avertissements Gradle/AGP sur le SDK 37, des API dépréciées, le manifeste et certaines bibliothèques natives.
+app/build/lot58-unsigned/outputs/apk/debug/app-debug-unsigned.apk
+53 003 648 octets. SHA-256 8F105A21E94FA30C9CA6CDDAC278F96C3029EB5B9F264F6E1384C3FFA6CB5BA1
+aapt dump badging : com.dofsan.yomea.debug, versionName 0.2.8, versionCode 20.
+apksigner verify : DOES NOT VERIFY, Missing META-INF/MANIFEST.MF, résultat attendu pour cet APK non signé. L’ancien APK debug est resté dans son répertoire d’origine.
+Validation partielle sur appareil : l’artefact non signé n’a pas été installé. La relecture du sélecteur après redémarrage de cette version reste à vérifier sur un appareil de test.
+
+LOT_5_8_VALIDATED=PARTIAL
+TESTS_PASSED=1254
+TESTS_FAILED=0
+TESTS_SKIPPED=16
+BUILD_SUCCESS=YES
+DOWNLOADS_PRESERVED=YES
+COMMIT_CREATED=NO
+APK_CREATED=YES (debug non signé)

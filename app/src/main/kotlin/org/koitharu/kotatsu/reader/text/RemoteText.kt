@@ -144,7 +144,7 @@ object RemoteText {
 			return false
 		}
 		// The book's own address space is never the site's
-		return host != "book.invalid"
+		return host != "book.invalid" && uri.rawUserInfo == null
 	}
 
 	/** Only pictures are handed to the page; style sheets, scripts, fonts and pages of the site are refused. */

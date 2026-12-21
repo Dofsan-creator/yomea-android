@@ -280,7 +280,7 @@ class HardcoverRepository @Inject constructor(
 			?: error("Hardcover did not return insert_user_book result")
 		val err = res.getStringOrNull("error")
 		if (!err.isNullOrBlank()) {
-			Log.w(TAG, "insert_user_book($bookId) action error: $err")
+			Log.w(TAG, "Operation diagnostic")
 			error("Hardcover error: $err")
 		}
 		val ub = res.optJSONObject("user_book")
@@ -298,7 +298,7 @@ class HardcoverRepository @Inject constructor(
 			}
 		}
 		if (rateId <= 0) {
-			Log.w(TAG, "insert_user_book($bookId) returned no user_book id: $res")
+			Log.w(TAG, "Operation diagnostic")
 			error("Hardcover failed to add book #$bookId to your library")
 		}
 		return Triple(rateId, resolvedStatus, ratingVal)
@@ -354,7 +354,7 @@ class HardcoverRepository @Inject constructor(
 				val err = resData.optJSONObject("update_user_book")?.getStringOrNull("error")
 				if (!err.isNullOrBlank()) Log.w(TAG, "update_user_book(${existing.id}) error: $err")
 			}.onFailure {
-				Log.w(TAG, "update_user_book(${existing.id}) failed", it)
+				Log.w(TAG, "Operation diagnostic")
 			}
 		}
 
@@ -363,7 +363,7 @@ class HardcoverRepository @Inject constructor(
 			runCatching {
 				syncHardcoverReadProgress(existing.id, existing.targetId, percent)
 			}.onFailure {
-				Log.w(TAG, "syncHardcoverReadProgress(${existing.id}) failed", it)
+				Log.w(TAG, "Operation diagnostic")
 			}
 		}
 
@@ -495,7 +495,7 @@ class HardcoverRepository @Inject constructor(
 		)
 		val err = resData.optJSONObject("update_user_book")?.getStringOrNull("error")
 		if (!err.isNullOrBlank()) {
-			Log.w(TAG, "update_user_book(${existing.id}) error: $err")
+			Log.w(TAG, "Operation diagnostic")
 			error("Hardcover error: $err")
 		}
 		db.getScrobblingDao().upsert(
@@ -782,7 +782,7 @@ class HardcoverRepository @Inject constructor(
 				)
 			}
 		}.onFailure {
-			Log.w(TAG, "findExistingUserBook($bookId) failed", it)
+			Log.w(TAG, "Operation diagnostic")
 		}.getOrNull() ?: return null
 		data.optJSONArray("user_books")?.optJSONObject(0)?.let { return it }
 		val me = data.optJSONArray("me")?.optJSONObject(0) ?: data.optJSONObject("me") ?: return null
@@ -838,7 +838,7 @@ class HardcoverRepository @Inject constructor(
 		}
 		val json = runCatching { JSONObject(rawBody) }.getOrNull()
 		if (httpCode == 401) {
-			Log.w(TAG, "GraphQL HTTP 401: ${rawBody.take(300)}")
+			Log.w(TAG, "Operation diagnostic")
 			throw ScrobblerAuthRequiredException(ScrobblerService.HARDCOVER)
 		}
 		if (httpCode !in 200..299) {
@@ -848,7 +848,7 @@ class HardcoverRepository @Inject constructor(
 				?: errCode
 				?: rawBody.take(240)
 			val missingScope = json?.getStringOrNull("scope")
-			Log.w(TAG, "GraphQL HTTP $httpCode (error=$errCode, scope=$missingScope): $errDesc")
+			Log.w(TAG, "Operation diagnostic")
 			if (httpCode == 403 && errCode == "insufficient_scope") {
 				val scopeHint = if (!missingScope.isNullOrBlank()) " ($missingScope)" else ""
 				throw IllegalStateException("Hardcover permission missing$scopeHint — reconnect Hardcover and grant library write access.")
@@ -860,13 +860,13 @@ class HardcoverRepository @Inject constructor(
 		}
 		json.optJSONArray("errors")?.let { errors ->
 			if (errors.length() > 0) {
-				Log.w(TAG, "GraphQL errors: ${errors.toString().take(400)}")
+				Log.w(TAG, "Operation diagnostic")
 				throw GraphQLException(errors)
 			}
 		}
 		json.getStringOrNull("error")?.takeIf { it.isNotBlank() }?.let { topErr ->
 			val desc = json.getStringOrNull("error_description") ?: topErr
-			Log.w(TAG, "GraphQL top-level error: $desc")
+			Log.w(TAG, "Operation diagnostic")
 			throw IOException("Hardcover API error: $desc")
 		}
 		return json.optJSONObject("data") ?: JSONObject()

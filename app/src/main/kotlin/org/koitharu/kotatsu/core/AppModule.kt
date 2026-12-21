@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.room.InvalidationTracker
 import androidx.work.WorkManager
 import coil3.ImageLoader
+import org.koitharu.kotatsu.core.cache.TemporaryCachePolicy
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.gif.AnimatedImageDecoder
@@ -123,6 +124,12 @@ interface AppModule {
 				val rootDir = context.externalCacheDir ?: context.cacheDir
 				DiskCache.Builder()
 					.directory(rootDir.resolve(CacheDir.THUMBS.dir))
+                    .maxSizeBytes(
+                        TemporaryCachePolicy.budget(
+                            context,
+                            rootDir,
+                        ).images.coerceAtLeast(1L)
+                    )
 					.build()
 			}
 			val okHttpClientLazy = lazy {
@@ -248,11 +255,17 @@ interface AppModule {
 			val dir = java.io.File(context.cacheDir, CacheDir.TEXT.dir)
 			return RemoteChapterCache(dir) { currentBytes ->
 				val probe = if (dir.exists()) dir else context.cacheDir
-				RemoteText.storagePercentBudget(
-					freeBytes = probe.usableSpace,
-					currentCacheBytes = currentBytes,
-					percent = settings.textCachePercent,
-				)
+				minOf(
+                    RemoteText.storagePercentBudget(
+                        freeBytes = probe.usableSpace,
+                        currentCacheBytes = currentBytes,
+                        percent = settings.textCachePercent,
+                    ),
+                    TemporaryCachePolicy.budget(
+                        context,
+                        probe,
+                    ).text,
+                )
 			}
 		}
 	}

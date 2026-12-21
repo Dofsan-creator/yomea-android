@@ -43,7 +43,7 @@ class WebViewRequestInterceptorExecutor @Inject constructor(
         config: InterceptionConfig
     ): List<InterceptedRequest> = mutex.withLock {
         withTimeout(config.timeoutMs + 5000) {
-            Log.d(TAG_VRF, "interceptRequests start url=$url injectPageScript=${!config.pageScript.isNullOrBlank()} hasFilterScript=${!config.filterScript.isNullOrBlank()}")
+            Log.d(TAG_VRF, "Operation diagnostic")
             withContext(Dispatchers.Main.immediate) {
             suspendCancellableCoroutine { continuation ->
                 val resultDeferred = CompletableDeferred<List<InterceptedRequest>>()
@@ -55,7 +55,7 @@ class WebViewRequestInterceptorExecutor @Inject constructor(
                             if (config.filterScript.isNullOrBlank()) true
                             else evaluateFilterPredicate(config.filterScript, request.url)
                         } catch (e: Throwable) {
-                            Log.w(TAG_VRF, "Filter error ${e.message}")
+                            Log.w(TAG_VRF, "Operation diagnostic")
                             false
                         }
                         val match = urlOk && scriptOk
@@ -75,14 +75,14 @@ class WebViewRequestInterceptorExecutor @Inject constructor(
                     }
 
                     override fun onInterceptionComplete(capturedRequests: List<InterceptedRequest>) {
-                        Log.d(TAG_VRF, "Interception complete captured=${capturedRequests.size}")
+                        Log.d(TAG_VRF, "Operation diagnostic")
                         if (!resultDeferred.isCompleted) {
                             resultDeferred.complete(capturedRequests)
                         }
                     }
 
                     override fun onInterceptionError(error: Throwable) {
-                        Log.w(TAG_VRF, "Interception error", error)
+                        Log.w(TAG_VRF, "Operation diagnostic")
                         if (!resultDeferred.isCompleted) {
                             resultDeferred.completeExceptionally(error)
                         }
@@ -91,10 +91,10 @@ class WebViewRequestInterceptorExecutor @Inject constructor(
 
                 val callback = object : BrowserCallback {
                     override fun onLoadingStateChanged(isLoading: Boolean) {
-                        Log.v(TAG_VRF, "Loading state changed isLoading=$isLoading")
+                        Log.v(TAG_VRF, "Operation diagnostic")
                     }
                     override fun onTitleChanged(title: CharSequence, subtitle: CharSequence?) {
-                        Log.v(TAG_VRF, "Title changed title=$title subtitle=$subtitle")
+                        Log.v(TAG_VRF, "Operation diagnostic")
                     }
                     override fun onHistoryChanged() {
                         Log.v(TAG_VRF, "History changed")
@@ -226,11 +226,11 @@ class WebViewRequestInterceptorExecutor @Inject constructor(
 
 // If you added evaluateFilterPredicate earlier, keep it here.
 fun evaluateFilterPredicate(script: String, requestUrl: String): Boolean {
-    Log.v(TAG_VRF, "Full script: '$script'")
+    Log.v(TAG_VRF, "Operation diagnostic")
 
     val returnIdx = script.lastIndexOf("return")
     if (returnIdx == -1) {
-        Log.v(TAG_VRF, "No return in script, capturing all. url=$requestUrl")
+        Log.v(TAG_VRF, "Operation diagnostic")
         return true
     }
 
@@ -243,17 +243,17 @@ fun evaluateFilterPredicate(script: String, requestUrl: String): Boolean {
     }
 
     if (expr.isEmpty()) {
-        Log.v(TAG_VRF, "Empty return expression, capturing all. url=$requestUrl")
+        Log.v(TAG_VRF, "Operation diagnostic")
         return true
     }
 
-    Log.v(TAG_VRF, "Evaluating predicate for url=$requestUrl expr='$expr'")
+    Log.v(TAG_VRF, "Operation diagnostic")
 
     // Simple check for url.includes('vrf=') - handle it directly without complex parsing
     if (expr == "url.includes('vrf=')" || expr == """url.includes("vrf=")""") {
         val contains = requestUrl.contains("vrf=")
         val status = if (contains) "Predicate MATCH" else "Predicate MISS"
-        Log.d(TAG_VRF, "$status url=$requestUrl expr=$expr contains=$contains")
+        Log.d(TAG_VRF, "Operation diagnostic")
         return contains
     }
 
@@ -264,10 +264,10 @@ fun evaluateFilterPredicate(script: String, requestUrl: String): Boolean {
             .split("&&").map { it.trim() }.filter { it.isNotEmpty() }
         var allMatch = true
 
-        Log.v(TAG_VRF, "Checking clause: '$clause' with ${andTerms.size} AND terms")
+        Log.v(TAG_VRF, "Operation diagnostic")
 
         for (term in andTerms) {
-            Log.v(TAG_VRF, "Processing term: '$term'")
+            Log.v(TAG_VRF, "Operation diagnostic")
 
             // Handle url.includes('...') or url.includes("...")
             val singleQuoteMatch = Regex("""url\.includes\(\s*'([^']*)'\s*\)""").find(term)
@@ -277,22 +277,22 @@ fun evaluateFilterPredicate(script: String, requestUrl: String): Boolean {
             if (match != null) {
                 val needle = match.groupValues[1]
                 val contains = requestUrl.contains(needle)
-                Log.v(TAG_VRF, "Term: '$term' -> needle: '$needle' -> contains: $contains")
+                Log.v(TAG_VRF, "Operation diagnostic")
                 if (!contains) {
                     allMatch = false
                     break
                 }
             } else {
-                Log.v(TAG_VRF, "Term does not match url.includes pattern: '$term'")
+                Log.v(TAG_VRF, "Operation diagnostic")
                 allMatch = false
                 break
             }
         }
         if (allMatch) {
-            Log.d(TAG_VRF, "Predicate MATCH url=$requestUrl clause='$clause'")
+            Log.d(TAG_VRF, "Operation diagnostic")
             return true
         }
     }
-    Log.d(TAG_VRF, "Predicate MISS url=$requestUrl expr='$expr'")
+    Log.d(TAG_VRF, "Operation diagnostic")
     return false
 }

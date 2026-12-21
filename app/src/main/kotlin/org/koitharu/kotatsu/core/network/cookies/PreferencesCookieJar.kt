@@ -21,6 +21,27 @@ class PreferencesCookieJar(
 	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 	private var isLoaded = false
 
+	@Synchronized
+	override fun hasCookies(): Boolean {
+		loadPersistent()
+		return cache.values.any { !it.isExpired() }
+	}
+
+    @WorkerThread
+    @Synchronized
+    override fun hasCookies(url: HttpUrl): Boolean {
+        loadPersistent()
+        val host = url.host
+        return cache.values.any { wrapper ->
+            val domain = wrapper.cookie.domain
+            !wrapper.isExpired() && (
+                host == domain ||
+                host.endsWith(".$domain") ||
+                domain.endsWith(".$host")
+            )
+        }
+    }
+
 	@WorkerThread
 	@Synchronized
 	override fun loadForRequest(url: HttpUrl): List<Cookie> {
@@ -38,6 +59,7 @@ class PreferencesCookieJar(
 			cache.removeAll(expired)
 			removePersistent(expired)
 		}
+		if (result.isNotEmpty()) org.koitharu.kotatsu.core.cache.CatalogueSessionGuard.markSensitiveRequest()
 		return result
 	}
 

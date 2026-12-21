@@ -54,33 +54,33 @@ class RemoteTextCacheBudgetTest {
 		val dir = tmp.newFolder("text-cache")
 		val cache = RemoteChapterCache(dir) { budget }
 
-		cache.put("ch1", RemoteChapterText("<p>" + "a".repeat(500) + "</p>", "https://example.org/1"))
-		File(dir, "ch1").setLastModified(1_000L)
+		cache.put("c3762d5a124cda880818b093a0c76da8e5851c36a84d042f3948e001d5574309", RemoteChapterText("<p>" + "a".repeat(500) + "</p>", "https://example.org/1"))
+		File(dir, "c3762d5a124cda880818b093a0c76da8e5851c36a84d042f3948e001d5574309").setLastModified(1_000L)
 
 		val imgBytes = ByteArray(500) { 0x5A }
-		cache.putImage("img1", "image/webp", imgBytes)
-		File(dir, "img_img1").setLastModified(2_000L)
+		cache.putImage("44fe1c66a42249be9d2e86a55360c5d5359afba138c4d73366711e78fc7434ad", "image/webp", imgBytes)
+		File(dir, "img_44fe1c66a42249be9d2e86a55360c5d5359afba138c4d73366711e78fc7434ad").setLastModified(2_000L)
 
-		cache.put("ch2", RemoteChapterText("<p>" + "b".repeat(500) + "</p>", "https://example.org/2"))
-		File(dir, "ch2").setLastModified(3_000L)
+		cache.put("93cf08a34fe90376d2d9d48242347721a38d726b8e1f367a32c54b6c5ab572ea", RemoteChapterText("<p>" + "b".repeat(500) + "</p>", "https://example.org/2"))
+		File(dir, "93cf08a34fe90376d2d9d48242347721a38d726b8e1f367a32c54b6c5ab572ea").setLastModified(3_000L)
 
 		// Reading ch1 refreshes its recency, making img1 the oldest
-		val ch1 = cache.get("ch1")
+		val ch1 = cache.get("c3762d5a124cda880818b093a0c76da8e5851c36a84d042f3948e001d5574309")
 		assertNotNull(ch1)
-		File(dir, "ch1").setLastModified(4_000L)
+		File(dir, "c3762d5a124cda880818b093a0c76da8e5851c36a84d042f3948e001d5574309").setLastModified(4_000L)
 
 		// Shrink budget so only 2 of the 3 entries fit; img1 (oldest at t=2000) must be evicted first
 		budget = 1_200L
 		cache.trimNow()
 
-		assertNull(cache.getImage("img1"))
-		assertNotNull(cache.peek("ch1"))
-		assertNotNull(cache.peek("ch2"))
+		assertNull(cache.getImage("44fe1c66a42249be9d2e86a55360c5d5359afba138c4d73366711e78fc7434ad"))
+		assertNotNull(cache.peek("c3762d5a124cda880818b093a0c76da8e5851c36a84d042f3948e001d5574309"))
+		assertNotNull(cache.peek("93cf08a34fe90376d2d9d48242347721a38d726b8e1f367a32c54b6c5ab572ea"))
 
 		// Re-add image and verify round-trip bytes + mime
 		budget = 10_000L
-		cache.putImage("img2", "image/png", imgBytes)
-		val loaded = cache.getImage("img2")
+		cache.putImage("b9b861dbce589b7ef04e8cabcba453782977d015dd2a7a1b549638eb97bead5e", "image/png", imgBytes)
+		val loaded = cache.getImage("b9b861dbce589b7ef04e8cabcba453782977d015dd2a7a1b549638eb97bead5e")
 		assertNotNull(loaded)
 		assertEquals("image/png", loaded!!.mimeType)
 		assertArrayEquals(imgBytes, loaded.bytes)
@@ -94,21 +94,21 @@ class RemoteTextCacheBudgetTest {
 			"<html><body><p>Alpha</p><p>Beta gamma</p></body></html>",
 			remotePageUrl = "https://example.org/book/1",
 		)
-		cache.putSanitized("k1", ChapterHtml.PREP_VERSION, sanitized)
+		cache.putSanitized("bb1448cf37fc6cbac3ffc7e8e22ca78ecddf9144e382ae1d551055307c676333", ChapterHtml.PREP_VERSION, sanitized)
 		assertEquals(1, dir.listFiles()?.size)
 
-		val loaded = cache.getSanitized("k1", ChapterHtml.PREP_VERSION)
+		val loaded = cache.getSanitized("bb1448cf37fc6cbac3ffc7e8e22ca78ecddf9144e382ae1d551055307c676333", ChapterHtml.PREP_VERSION)
 		assertNotNull(loaded)
 		assertEquals("https://example.org/book/1", loaded!!.publicUrl)
 		assertArrayEquals(intArrayOf(5, 10), loaded.blockLengths)
 		assertEquals(sanitized.html, loaded.html)
 
 		// Peek remains compatible for search without keeping a second raw copy on disk
-		val peeked = cache.peek("k1")
+		val peeked = cache.peek("bb1448cf37fc6cbac3ffc7e8e22ca78ecddf9144e382ae1d551055307c676333")
 		assertNotNull(peeked)
 		assertEquals(listOf("Alpha", "Beta gamma"), ChapterHtml.blockTexts(peeked!!.html))
 
 		// Version bump cleanly misses so future sanitizer changes take effect retroactively
-		assertNull(cache.getSanitized("k1", ChapterHtml.PREP_VERSION + 1))
+		assertNull(cache.getSanitized("bb1448cf37fc6cbac3ffc7e8e22ca78ecddf9144e382ae1d551055307c676333", ChapterHtml.PREP_VERSION + 1))
 	}
 }

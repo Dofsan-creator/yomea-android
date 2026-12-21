@@ -77,13 +77,13 @@ interface NetworkModule {
 			installExtraCertificates(contextProvider.get())
 			cache(cache)
 			//addInterceptor(GZipInterceptor())
+			addInterceptor(org.koitharu.kotatsu.core.cache.CatalogueRequestPrivacyInterceptor())
+			addNetworkInterceptor(org.koitharu.kotatsu.core.cache.CatalogueRequestPrivacyInterceptor())
 			addInterceptor(UnexpectedErrorInterceptor())
 			addInterceptor(proxyProvider.configInterceptor)
 			addInterceptor(CloudFlareInterceptor())
 			addInterceptor(RateLimitInterceptor())
-			if (BuildConfig.DEBUG) {
-				addInterceptor(CurlLoggingInterceptor())
-			}
+			// Raw HTTP logging disabled for privacy.
 		}.build()
 
 		@Provides

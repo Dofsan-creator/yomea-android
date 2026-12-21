@@ -235,18 +235,18 @@ class RemoteTextTest {
 			val cache = RemoteChapterCache(dir, maxBytes = 400)
 			val html = "x".repeat(150)
 			fun text(n: Int) = RemoteChapterText(html, "https://site.example/chapter/$n")
-			cache.put("a", text(3))
-			cache.put("b", text(4))
-			dir.resolve("a").setLastModified(1_000)
-			dir.resolve("b").setLastModified(2_000)
-			assertEquals(text(4), cache.get("b"))
-			// "a" is now the oldest; the third chapter pushes the total over the cap
-			dir.resolve("b").setLastModified(3_000)
-			cache.put("c", text(5))
-			assertNull(cache.get("a"))
-			assertEquals(text(4), cache.get("b"))
-			assertEquals(text(5), cache.get("c"))
-			assertNull(cache.get("missing"))
+			cache.put("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4", text(3))
+			cache.put("a3a41d3751e35f41bc83fa5621c9b994185ef221f3dee6ad8a3e6f075dc466d7", text(4))
+			dir.resolve("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4").setLastModified(1_000)
+			dir.resolve("a3a41d3751e35f41bc83fa5621c9b994185ef221f3dee6ad8a3e6f075dc466d7").setLastModified(2_000)
+			assertEquals(text(4), cache.get("a3a41d3751e35f41bc83fa5621c9b994185ef221f3dee6ad8a3e6f075dc466d7"))
+			// "3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4" is now the oldest; the third chapter pushes the total over the cap
+			dir.resolve("a3a41d3751e35f41bc83fa5621c9b994185ef221f3dee6ad8a3e6f075dc466d7").setLastModified(3_000)
+			cache.put("012c59dc79c5602d224db625258f609b86a34ef49cd5eed3a806c9b21940d8ad", text(5))
+			assertNull(cache.get("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4"))
+			assertEquals(text(4), cache.get("a3a41d3751e35f41bc83fa5621c9b994185ef221f3dee6ad8a3e6f075dc466d7"))
+			assertEquals(text(5), cache.get("012c59dc79c5602d224db625258f609b86a34ef49cd5eed3a806c9b21940d8ad"))
+			assertNull(cache.get("5390bf3d023db0800de5fb9103b248b3ad234fbb43f974479f0b2437c928b154"))
 		} finally {
 			dir.deleteRecursively()
 		}
@@ -258,13 +258,13 @@ class RemoteTextTest {
 		try {
 			val cache = RemoteChapterCache(dir)
 			val chapter = RemoteChapterText("<p>a</p>", "https://x.example/a")
-			cache.put("a", chapter)
-			dir.resolve("a").setLastModified(1_000)
-			assertEquals(chapter, cache.peek("a"))
-			assertEquals(1_000L, dir.resolve("a").lastModified())
-			assertEquals(chapter, cache.get("a"))
-			assertTrue(dir.resolve("a").lastModified() > 1_000L)
-			assertNull(cache.peek("missing"))
+			cache.put("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4", chapter)
+			dir.resolve("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4").setLastModified(1_000)
+			assertEquals(chapter, cache.peek("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4"))
+			assertEquals(1_000L, dir.resolve("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4").lastModified())
+			assertEquals(chapter, cache.get("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4"))
+			assertTrue(dir.resolve("3b90282caae56ae1f8bdc848100462036afaf42efd3cb7fbf9858cf7d28303d4").lastModified() > 1_000L)
+			assertNull(cache.peek("5390bf3d023db0800de5fb9103b248b3ad234fbb43f974479f0b2437c928b154"))
 		} finally {
 			dir.deleteRecursively()
 		}
@@ -275,13 +275,13 @@ class RemoteTextTest {
 		val dir = java.nio.file.Files.createTempDirectory("kr-text-cache").toFile()
 		try {
 			// The old format: block count, then the prepared page with that version's policy
-			dir.resolve("old").writeText("12\n<html><head><meta http-equiv=\"Content-Security-Policy\"></head></html>")
+			dir.resolve("76923f94c5905e384cd58b6ba027cf5b1ebda224dec897d08a8e5190c4cc5e3f").writeText("12\n<html><head><meta http-equiv=\"Content-Security-Policy\"></head></html>")
 			val cache = RemoteChapterCache(dir)
-			assertNull(cache.get("old"))
-			assertFalse(dir.resolve("old").exists())
+			assertNull(cache.get("76923f94c5905e384cd58b6ba027cf5b1ebda224dec897d08a8e5190c4cc5e3f"))
+			assertFalse(dir.resolve("76923f94c5905e384cd58b6ba027cf5b1ebda224dec897d08a8e5190c4cc5e3f").exists())
 			// An address with a line break would split the header; it is kept on one line
-			cache.put("new", RemoteChapterText("<p>a\nb</p>", "https://x.example/a\nb"))
-			assertEquals(RemoteChapterText("<p>a\nb</p>", "https://x.example/a b"), cache.get("new"))
+			cache.put("3b755ae35bc3ec8240359434e8f85af2307a82d5ed3a187b6f990e64ed5e2319", RemoteChapterText("<p>a\nb</p>", "https://x.example/a\nb"))
+			assertEquals(RemoteChapterText("<p>a\nb</p>", "https://x.example/a b"), cache.get("3b755ae35bc3ec8240359434e8f85af2307a82d5ed3a187b6f990e64ed5e2319"))
 		} finally {
 			dir.deleteRecursively()
 		}

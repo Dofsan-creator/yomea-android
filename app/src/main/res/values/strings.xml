@@ -1637,4 +1637,17 @@ Optional — skip it and you appear as anon.</string>
     <string name="text_reader_supertonic_unsupported_32bit">Read Aloud is not available on 32-bit devices.</string>
     <string name="text_reader_autoscroll_pace_learning">Learning your book reading pace (%1$d of %2$d)… Using the speed above until ready.</string>
     <string name="text_reader_autoscroll_pace_following">Following your book reading pace (separate from webtoons).</string>
+    <string name="yomea_cache_capacity_title">Cache capacity</string>
+    <string name="yomea_cache_measured">%1$d MiB target. Catalogues %2$s / %3$s. Cover index %4$s / %5$s.</string>
+    <string name="yomea_cache_capacity_summary">%1$d MiB target for temporary cache. Currently applied to catalogues and cover index.</string>
+    <string name="yomea_cache_capacity_error">Unable to apply cache capacity. Please try again.</string>
+    <string name="yomea_offline_catalogue">Offline mode: saved catalogue</string>
+    <string name="yomea_cache_covers">Manga covers</string>
+    <string name="yomea_cache_pages">Chapter pages</string>
+    <string name="yomea_cache_network">Network cache</string>
+    <string name="yomea_cache_favicons">Source icons</string>
+    <string name="yomea_cache_catalogues">Source catalogues</string>
+    <string name="yomea_cache_cover_index">Cover index</string>
+    <string name="yomea_cache_text">Books and novels cache</string>
+    <string name="yomea_cache_clear_confirm">Clear this temporary cache? Downloaded chapters, favourites, accounts and installed sources are preserved.</string>
 </resources>

@@ -254,25 +254,46 @@ class RemoteChapterCache(
 		}
 	}
 
-	private fun moveIntoPlace(temp: File, target: File): Boolean {
+	@Synchronized
+    fun clear() {
+        val files = dir.listFiles() ?: return
+        for (file in files) {
+            if (file.isFile && isCacheEntry(file.name)) {
+                file.delete()
+            }
+        }
+    }
+
+    private fun isCacheEntry(name: String): Boolean =
+        CACHE_ENTRY_NAME.matches(name)
+
+    private fun moveIntoPlace(temp: File, target: File): Boolean {
 		if (temp.renameTo(target)) return true
 		if (target.exists() && target.delete() && temp.renameTo(target)) return true
 		return false
 	}
 
 	private fun trim() {
-		val files = dir.listFiles { file -> file.isFile && !file.name.endsWith(".tmp") } ?: return
+		val files = dir.listFiles { file -> file.isFile && isCacheEntry(file.name) && !file.name.endsWith(".tmp") } ?: return
 		val entries = files.map { RemoteText.CacheEntry(it.name, it.length(), it.lastModified()) }
 		val currentBytes = entries.sumOf { it.size }
-		val maxBytes = maxBytesProvider(currentBytes)
-		for (name in RemoteText.entriesToEvict(entries, maxBytes)) {
-			File(dir, name).delete()
-		}
+		val maxBytes = maxBytesProvider(currentBytes).coerceAtLeast(0L)
+		var remaining = currentBytes
+        for (entry in entries.sortedBy { it.lastModified }) {
+            if (remaining <= maxBytes) break
+            val file = File(dir, entry.name)
+            val size = file.length()
+            if (file.delete()) {
+                remaining -= size
+            }
+        }
 	}
 
 	companion object {
 
-		const val DEFAULT_MAX_BYTES = 30L * 1024 * 1024
+		private val CACHE_ENTRY_NAME = Regex("^(?:img_)?[0-9a-f]{64}(?:[.]tmp)?$")
+
+        const val DEFAULT_MAX_BYTES = 30L * 1024 * 1024
 
 		private const val FORMAT_PREFIX = "kr-text-v2 "
 		private const val SANITIZED_PREFIX = "kr-text-v3 "

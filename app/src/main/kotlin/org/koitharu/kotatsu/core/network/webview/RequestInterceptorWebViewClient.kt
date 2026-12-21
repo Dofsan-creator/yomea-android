@@ -83,7 +83,7 @@ class RequestInterceptorWebViewClient(
         if (script.isNullOrBlank() || !isCapturing.get() || isTimeoutReached()) {
             return
         }
-        Log.v(TAG_VRF, "Injecting pageScript for URL: $url")
+        Log.v(TAG_VRF, "Operation diagnostic")
         view.evaluateJavascript(script, null)
     }
 
@@ -140,7 +140,7 @@ class RequestInterceptorWebViewClient(
 
                 // If we've reached maxRequests, stop capturing immediately
                 if (shouldComplete) {
-                    Log.d(TAG_VRF, "Reached maxRequests (${config.maxRequests}), stopping capture immediately")
+                    Log.d(TAG_VRF, "Operation diagnostic")
                     stopCapturing()
                 }
                 return true

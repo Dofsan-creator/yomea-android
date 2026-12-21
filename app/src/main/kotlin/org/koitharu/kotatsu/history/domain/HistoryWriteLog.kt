@@ -40,7 +40,7 @@ object HistoryWriteLog {
 	}
 
 	fun deleted(title: String?, mangaId: Long, reason: String) {
-		Log.i(TAG, "DELETE id=$mangaId title=\"${title.orEmpty()}\" ($reason)\n    from ${caller()}")
+		Log.i(TAG, "Operation diagnostic")
 	}
 
 	fun skipped(manga: Manga) {

@@ -33,6 +33,8 @@ import kotlin.coroutines.suspendCoroutine
 @HiltViewModel
 class DataCleanupSettingsViewModel @Inject constructor(
     private val storageManager: LocalStorageManager,
+    private val remoteChapterCache: org.koitharu.kotatsu.reader.text.RemoteChapterCache,
+    private val yomeaFactory: org.koitharu.kotatsu.core.parser.MangaRepository.Factory,
     private val httpCache: Cache,
     private val searchRepository: MangaSearchRepository,
     private val trackingRepository: TrackingRepository,
@@ -40,6 +42,9 @@ class DataCleanupSettingsViewModel @Inject constructor(
     private val deleteReadChaptersUseCase: DeleteReadChaptersUseCase,
     private val mangaDataRepositoryProvider: Provider<MangaDataRepository>,
     private val coil: ImageLoader,
+    @org.koitharu.kotatsu.local.data.PageCache private val pages: org.koitharu.kotatsu.local.data.LocalStorageCache,
+    @org.koitharu.kotatsu.local.data.FaviconCache private val favicons: org.koitharu.kotatsu.local.data.LocalStorageCache,
+
 ) : BaseViewModel() {
 
     val onActionDone = MutableEventFlow<ReversibleAction>()
@@ -47,7 +52,16 @@ class DataCleanupSettingsViewModel @Inject constructor(
 
     val searchHistoryCount = MutableStateFlow(-1)
     val feedItemsCount = MutableStateFlow(-1)
+    val pageLimit: Long? get() = pages.openedCapacity
+    val httpLimit: Long get() = httpCache.maxSize()
+    @Volatile var thumbnailLimit: Long? = null
+        private set
     val httpCacheSize = MutableStateFlow(-1L)
+    val catalogueSize = MutableStateFlow(-1L)
+    val coverIndexSize = MutableStateFlow(-1L)
+
+    val faviconLimit: Long?
+        get() = favicons.openedCapacity
     val cacheSizes = EnumMap<CacheDir, MutableStateFlow<Long>>(CacheDir::class.java)
 
     val onChaptersCleanedUp = MutableEventFlow<Pair<Int, Long>>()
@@ -67,6 +81,7 @@ class DataCleanupSettingsViewModel @Inject constructor(
         }
         CacheDir.entries.forEach { cache ->
             launchJob(Dispatchers.Default) {
+                if (cache == CacheDir.THUMBS) thumbnailLimit = coil.diskCache?.maxSize
                 checkNotNull(cacheSizes[cache]).value = storageManager.computeCacheSize(cache)
             }
         }
@@ -80,12 +95,52 @@ class DataCleanupSettingsViewModel @Inject constructor(
             try {
                 loadingKeys.update { it + key }
                 for (cache in caches) {
-                    storageManager.clearCache(cache)
-                    checkNotNull(cacheSizes[cache]).value = storageManager.computeCacheSize(cache)
-                    if (cache == CacheDir.THUMBS) {
-                        coil.memoryCache?.clear()
+                    when (cache) {
+                        CacheDir.THUMBS -> {
+                            coil.diskCache?.clear()
+                            coil.memoryCache?.clear()
+                        }
+                        CacheDir.PAGES -> pages.clear()
+                        CacheDir.FAVICONS -> favicons.clear()
+                        CacheDir.TEXT -> remoteChapterCache.clear()
+                        else -> storageManager.clearCache(cache)
                     }
+                    checkNotNull(cacheSizes[cache]).value = storageManager.computeCacheSize(cache)
                 }
+            } finally {
+                loadingKeys.update { it - key }
+            }
+        }
+    }
+
+    fun refreshYomeaCacheSizes() {
+        launchJob(Dispatchers.IO) {
+            catalogueSize.value =
+                yomeaFactory.catalogueCacheManager.sizeBytes()
+            coverIndexSize.value =
+                yomeaFactory.coverIndexStore.sizeBytes()
+        }
+    }
+
+    fun clearYomeaCatalogueCache(key: String) {
+        launchJob(Dispatchers.IO) {
+            try {
+                loadingKeys.update { it + key }
+                catalogueSize.value =
+                    yomeaFactory.catalogueCacheManager.clear()
+            } finally {
+                loadingKeys.update { it - key }
+            }
+        }
+    }
+
+    fun clearYomeaCoverIndex(key: String) {
+        launchJob(Dispatchers.IO) {
+            try {
+                loadingKeys.update { it + key }
+                yomeaFactory.coverIndexStore.clear()
+                coverIndexSize.value =
+                    yomeaFactory.coverIndexStore.sizeBytes()
             } finally {
                 loadingKeys.update { it - key }
             }

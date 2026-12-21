@@ -19,6 +19,10 @@ fun mangaListItemAD(
 
 	AdapterDelegateClickListenerAdapter(this, clickListener).attach(itemView)
 
+	onViewRecycled {
+		binding.imageViewCover.disposeImage()
+	}
+
 	bind {
 		itemView.setTooltipCompat(item.getSummary(context))
 		binding.textViewTitle.text = item.title

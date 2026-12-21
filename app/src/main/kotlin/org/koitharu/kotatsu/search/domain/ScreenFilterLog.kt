@@ -21,16 +21,16 @@ object ScreenFilterLog {
 
 	/** What the user's tap turned into, and where it came from. */
 	fun applied(scope: SearchSuggestionScope, value: String, origin: String) {
-		Log.i(TAG, "APPLY scope=$scope origin=$origin text=\"$value\"")
+		Log.i(TAG, "Operation diagnostic")
 	}
 
 	/** The predicate the text produced. */
 	fun condition(table: String, sql: String) {
-		Log.i(TAG, "SQL   $table -> $sql")
+		Log.i(TAG, "Operation diagnostic")
 	}
 
 	/** How many rows came back for it. */
 	fun result(scope: SearchSuggestionScope, query: String, count: Int) {
-		Log.i(TAG, "RESULT scope=$scope text=\"$query\" rows=$count")
+		Log.i(TAG, "Operation diagnostic")
 	}
 }

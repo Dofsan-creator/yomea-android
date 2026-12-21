@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
 import androidx.core.view.GravityCompat
 import androidx.core.view.ancestors
+import androidx.fragment.app.FragmentContainerView
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -106,13 +107,13 @@ class FastScroller @JvmOverloads constructor(
 			if (isEnabled) {
 				when (newState) {
 					RecyclerView.SCROLL_STATE_DRAGGING -> {
-						handler.removeCallbacks(scrollbarHider)
+						handler?.removeCallbacks(scrollbarHider)
 						showScrollbar()
 						if (showBubbleAlways && sectionIndexer != null) showBubble()
 					}
 
 					RecyclerView.SCROLL_STATE_IDLE -> if (hideScrollbar && !binding.thumb.isSelected) {
-						handler.postDelayed(scrollbarHider, SCROLLBAR_HIDE_DELAY)
+						handler?.postDelayed(scrollbarHider, SCROLLBAR_HIDE_DELAY)
 					}
 				}
 			}
@@ -186,7 +187,7 @@ class FastScroller @JvmOverloads constructor(
 				requestDisallowInterceptTouchEvent(true)
 				setHandleSelected(true)
 
-				handler.removeCallbacks(scrollbarHider)
+				handler?.removeCallbacks(scrollbarHider)
 				showScrollbar()
 				if (showBubble && sectionIndexer != null) showBubble()
 
@@ -205,7 +206,7 @@ class FastScroller @JvmOverloads constructor(
 				requestDisallowInterceptTouchEvent(false)
 				setHandleSelected(false)
 
-				if (hideScrollbar) handler.postDelayed(scrollbarHider, SCROLLBAR_HIDE_DELAY)
+				if (hideScrollbar) handler?.postDelayed(scrollbarHider, SCROLLBAR_HIDE_DELAY)
 				if (!showBubbleAlways) hideBubble()
 
 				fastScrollListener?.onFastScrollStop(this)
@@ -323,7 +324,7 @@ class FastScroller @JvmOverloads constructor(
 		}
 		this.recyclerView = recyclerView
 
-		if (parent is ViewGroup) {
+		if (parent is ViewGroup && parent !is FragmentContainerView) {
 			setLayoutParams(parent as ViewGroup)
 		} else {
 			val viewGroup = findValidParent(recyclerView)
@@ -470,11 +471,12 @@ class FastScroller @JvmOverloads constructor(
 
 	private fun getRecyclerViewTargetPosition(y: Float) = recyclerView?.let { recyclerView ->
 		val itemCount = recyclerView.adapter?.itemCount ?: 0
+        if (viewHeight <= 0 || itemCount <= 0 || !y.isFinite()) return@let 0
 
 		val proportion = when {
 			binding.thumb.y == 0f -> 0f
 			binding.thumb.y + handleHeight >= viewHeight - TRACK_SNAP_RANGE -> 1f
-			else -> y / viewHeight.toFloat()
+			else -> if (viewHeight > 0 && y.isFinite()) y / viewHeight.toFloat() else 0f
 		}
 
 		var scrolledItemCount = (proportion * itemCount).roundToInt()
@@ -487,13 +489,16 @@ class FastScroller @JvmOverloads constructor(
 	} ?: 0
 
 	private fun setRecyclerViewPosition(y: Float) {
-		val layoutManager = recyclerView?.layoutManager ?: return
+        if (viewHeight <= 0 || !y.isFinite()) return
+		if ((recyclerView?.adapter?.itemCount ?: 0) == 0) return
+        val layoutManager = recyclerView?.layoutManager ?: return
 		val targetPos = getRecyclerViewTargetPosition(y)
 		layoutManager.scrollToPosition(targetPos)
 		if (showBubble) sectionIndexer?.let { bindBubble(it.getSectionText(context, targetPos)) }
 	}
 
 	private fun setViewPositions(y: Float) {
+        if (viewHeight <= 0 || !y.isFinite()) return
 		bubbleHeight = binding.bubble.measuredHeight
 		handleHeight = binding.thumb.measuredHeight
 
@@ -544,7 +549,9 @@ class FastScroller @JvmOverloads constructor(
 		return BubbleSize.entries.getOrNull(ordinal) ?: defaultValue
 	}
 
-	private fun findValidParent(view: View): ViewGroup? = view.ancestors.firstNotNullOfOrNull { p ->
+	private fun findValidParent(view: View): ViewGroup? = view.ancestors
+        .takeWhile { it !is FragmentContainerView }
+        .firstNotNullOfOrNull { p ->
 		if (p is FrameLayout || p is ConstraintLayout || p is CoordinatorLayout || p is RelativeLayout) {
 			p
 		} else {

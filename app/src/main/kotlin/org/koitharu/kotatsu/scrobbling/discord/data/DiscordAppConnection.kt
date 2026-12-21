@@ -56,7 +56,7 @@ class DiscordAppConnection(
 				return
 			}
 			if (BuildConfig.DEBUG) {
-				Log.d(TAG, "Frame received: $frame")
+				Log.d(TAG, "Frame received")
 			}
 			when (val event = DiscordFrames.parse(frame)) {
 				DiscordEvent.Ready -> listener.onReady()
@@ -116,7 +116,7 @@ class DiscordAppConnection(
 			return false
 		}
 		if (BuildConfig.DEBUG) {
-			Log.d(TAG, "Frame sent: $frame")
+			Log.d(TAG, "Frame sent")
 		}
 		return try {
 			conn.sendFrame(frame)

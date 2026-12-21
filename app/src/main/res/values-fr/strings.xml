@@ -1273,4 +1273,17 @@
         <item quantity="one">%1$d partie</item>
         <item quantity="other">%1$d parties</item>
     </plurals>
+    <string name="yomea_cache_capacity_title">Capacité du cache</string>
+    <string name="yomea_cache_measured">Objectif %1$d Mio. Catalogues %2$s / %3$s. Index des couvertures %4$s / %5$s.</string>
+    <string name="yomea_cache_capacity_summary">Objectif : %1$d Mio de cache temporaire. Actuellement appliqué aux catalogues et à l’index des couvertures.</string>
+    <string name="yomea_cache_capacity_error">Impossible d’appliquér la capacité du cache. Réessayez.</string>
+    <string name="yomea_offline_catalogue">Mode hors connexion : catalogue enregistré</string>
+    <string name="yomea_cache_covers">Couvertures des mangas</string>
+    <string name="yomea_cache_pages">Pages des chapitres</string>
+    <string name="yomea_cache_network">Cache r&#233;seau</string>
+    <string name="yomea_cache_favicons">Ic&#244;nes des sources</string>
+    <string name="yomea_cache_catalogues">Catalogues des sources</string>
+    <string name="yomea_cache_cover_index">Index des couvertures</string>
+    <string name="yomea_cache_text">Cache des romans</string>
+    <string name="yomea_cache_clear_confirm">Vider ce cache temporaire ? Les chapitres t&#233;l&#233;charg&#233;s, favoris, comptes et sources install&#233;es sont conserv&#233;s.</string>
 </resources>

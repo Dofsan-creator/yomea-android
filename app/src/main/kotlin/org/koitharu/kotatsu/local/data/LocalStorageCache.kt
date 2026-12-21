@@ -1,6 +1,7 @@
 package org.koitharu.kotatsu.local.data
 
 import android.content.Context
+import org.koitharu.kotatsu.core.cache.TemporaryCachePolicy
 import android.graphics.Bitmap
 import android.os.StatFs
 import android.webkit.MimeTypeMap
@@ -28,7 +29,7 @@ import java.io.File
 import java.util.UUID
 
 class LocalStorageCache(
-	context: Context,
+	private val context: Context,
 	private val dir: CacheDir,
 	private val defaultSize: Long,
 	private val minSize: Long,
@@ -42,8 +43,15 @@ class LocalStorageCache(
 	}
 	private val lruCache = suspendLazy {
 		val dir = cacheDir.get()
-		val availableSize = (getAvailableSize() * 0.8).toLong()
-		val size = defaultSize.coerceAtMost(availableSize).coerceAtLeast(minSize)
+		val budget = TemporaryCachePolicy.budget(context, dir)
+        val size = when (this.dir.dir) {
+            "pages" -> budget.pages
+            "favicons" -> budget.favicons
+            else -> {
+                val availableSize = (getAvailableSize() * 0.8).toLong()
+                defaultSize.coerceAtMost(availableSize).coerceAtLeast(minSize)
+            }
+        }.coerceAtLeast(1L)
 		runCatchingCancellable {
 			DiskLruCache.create(dir, size)
 		}.recoverCatching { error ->
@@ -53,6 +61,9 @@ class LocalStorageCache(
 			DiskLruCache.create(dir, size)
 		}.getOrThrow()
 	}
+
+    internal val openedCapacity: Long?
+        get() = lruCache.peek()?.cacheSize
 
 	suspend operator fun get(url: String): File? = withContext(Dispatchers.IO) {
 		val cache = lruCache.get()

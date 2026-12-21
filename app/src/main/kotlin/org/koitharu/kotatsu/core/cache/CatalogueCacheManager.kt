@@ -1,0 +1,148 @@
+package org.koitharu.kotatsu.core.cache
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.koitharu.kotatsu.parsers.model.Manga
+
+internal class CatalogueCacheManager(
+    private val store: CatalogueDiskStore,
+) {
+
+    private val locks = Array(64) { Mutex() }
+
+    private companion object {
+        const val MAX_RETENTION_MILLIS =
+            7L * 24 * 60 * 60 * 1000
+    }
+
+    suspend fun load(
+        key: String,
+        source: String,
+        forceRefresh: Boolean = false,
+        allowOfflineFallback: Boolean = false,
+        isOffline: () -> Boolean = { false },
+        isCurrent: () -> Boolean,
+        onOfflineCache: () -> Unit = {},
+        fetch: suspend () -> List<Manga>,
+    ): List<Manga> = withContext(Dispatchers.IO) {
+
+        val index = (key.hashCode() and Int.MAX_VALUE) % locks.size
+
+        locks[index].withLock {
+
+            if (!isCurrent()) {
+                return@withLock fetch()
+            }
+
+            val entry = store.get(key, MAX_RETENTION_MILLIS)
+
+            val cached = entry?.let {
+                CatalogueCodec.decode(it.payload, source)
+            }
+
+            if (entry != null && cached == null) {
+                store.remove(key)
+            }
+
+            if (!forceRefresh &&
+                cached != null &&
+                isOffline() &&
+                isCurrent()
+            ) {
+                CatalogueCacheAudit.event(source, "OFFLINE_HIT")
+                onOfflineCache()
+                return@withLock cached
+            }
+
+            if (!forceRefresh &&
+                entry?.isFresh == true &&
+                cached != null &&
+                isCurrent()
+            ) {
+                return@withLock cached
+            }
+
+            try {
+                val result = fetch()
+
+                if (isCurrent()) {
+                    if (result.isEmpty()) {
+                        store.remove(key)
+                    } else if (
+                        result.all { it.source.name == source }
+                    ) {
+                        val payload = runCatching {
+                            CatalogueCodec.encode(result)
+                        }.getOrNull()
+
+                        if (isCurrent()) {
+                            if (payload != null) {
+                                store.put(key, payload)
+                                CatalogueCacheAudit.event(source, "CATALOGUE_WRITE_ATTEMPT")
+                            } else {
+                                CatalogueCacheAudit.event(source, "URL_OR_CODEC_REJECTED")
+                                store.remove(key)
+                            }
+                        }
+                    }
+                } else {
+                    CatalogueCacheAudit.event(source, "SESSION_OR_SCOPE_CHANGED")
+                }
+
+                result
+
+            } catch (error: java.net.UnknownHostException) {
+
+                if (!forceRefresh &&
+                    (allowOfflineFallback || isOffline()) &&
+                    cached != null &&
+                    store.get(key, MAX_RETENTION_MILLIS)?.savedAt == entry?.savedAt &&
+                    isCurrent()
+                ) {
+                    onOfflineCache()
+                    cached
+                } else {
+                    throw error
+                }
+            }
+        }
+    }
+
+    suspend fun remove(key: String) =
+        withContext(Dispatchers.IO) {
+            val index =
+                (key.hashCode() and Int.MAX_VALUE) % locks.size
+
+            locks[index].withLock {
+                store.remove(key)
+            }
+        }
+
+    suspend fun resize(maxBytes: Long): Long =
+        withContext(Dispatchers.IO) {
+            store.resize(maxBytes)
+        }
+
+    suspend fun capacityBytes(): Long =
+        withContext(Dispatchers.IO) {
+            store.capacityBytes()
+        }
+
+    suspend fun trimToCapacity(): Long =
+        withContext(Dispatchers.IO) {
+            store.trimToCapacity()
+        }
+
+    suspend fun clear(): Long =
+        withContext(Dispatchers.IO) {
+            store.clear()
+            store.sizeBytes()
+        }
+
+    suspend fun sizeBytes(): Long =
+        withContext(Dispatchers.IO) {
+            store.sizeBytes()
+        }
+}

@@ -80,7 +80,18 @@ open class RemoteListViewModel @Inject constructor(
 	protected val repository = mangaRepositoryFactory.create(source)
 	val sourceBrowserUrl: String?
 		get() = sourceHomeUrl((repository as? ParserMangaRepository)?.domain)
-	private val mangaList = MutableStateFlow<List<Manga>?>(null)
+	private val coverRefreshRevision = MutableStateFlow(0L)
+
+    internal fun refreshCachedCovers() {
+        if (repository is ParserMangaRepository) {
+            coverRefreshRevision.value =
+                coverRefreshRevision.value + 1L
+        }
+    }
+
+    internal val offlineCatalogue = MutableStateFlow(false)
+
+    private val mangaList = MutableStateFlow<List<Manga>?>(null)
 	private val hasNextPage = MutableStateFlow(false)
 	private val listError = MutableStateFlow<Throwable?>(null)
 	private val isResolvingCaptcha = MutableStateFlow(false)
@@ -89,7 +100,20 @@ open class RemoteListViewModel @Inject constructor(
 	private var initialOpenMayStartVerification = true
 
 	override val content = combine(
-		mangaList.map { it?.skipNsfwIfNeeded() },
+		combine(mangaList, coverRefreshRevision) { items, _ ->
+            val parserRepository = repository as? ParserMangaRepository
+
+            val restored = if (
+                items != null &&
+                parserRepository != null
+            ) {
+                parserRepository.restoreCachedCatalogueCovers(items)
+            } else {
+                items
+            }
+
+            restored?.skipNsfwIfNeeded()
+        },
 		observeListModeWithTriggers(),
 		listError,
 		hasNextPage,
@@ -129,6 +153,7 @@ open class RemoteListViewModel @Inject constructor(
 			.debounce(FILTER_MIN_INTERVAL)
 			.onEach { filterState ->
 				loadingJob?.cancelAndJoin()
+				offlineCatalogue.value = false
 				mangaList.value = null
 				loadList(filterState, false)
 			}.catch { error ->
@@ -146,11 +171,11 @@ open class RemoteListViewModel @Inject constructor(
 	}
 
 	override fun onRefresh() {
-		loadList(filterCoordinator.snapshot(), append = false)
+		loadList(filterCoordinator.snapshot(), append = false, forceRefresh = true)
 	}
 
 	override fun onRetry() {
-		loadList(filterCoordinator.snapshot(), append = !mangaList.value.isNullOrEmpty())
+		loadList(filterCoordinator.snapshot(), append = !mangaList.value.isNullOrEmpty(), forceRefresh = true)
 	}
 
 	fun loadNextPage() {
@@ -165,7 +190,11 @@ open class RemoteListViewModel @Inject constructor(
 		isResolvingCaptcha.value = resolving
 	}
 
-	protected fun loadList(filterState: FilterCoordinator.Snapshot, append: Boolean): Job {
+	protected fun loadList(
+        filterState: FilterCoordinator.Snapshot,
+        append: Boolean,
+        forceRefresh: Boolean = false,
+    ): Job {
 		loadingJob?.let {
 			if (it.isActive) return it
 		}
@@ -174,7 +203,7 @@ open class RemoteListViewModel @Inject constructor(
 		return launchLoadingJob(Dispatchers.Default) {
 			try {
 				listError.value = null
-				val list = getListResolvingCaptcha(filterState, append, mayStartVerification)
+				val list = getListResolvingCaptcha(filterState, append, mayStartVerification, forceRefresh)
 				val prevList = mangaList.value.orEmpty()
 				if (!append) {
 					mangaList.value = list.distinctById()
@@ -208,10 +237,47 @@ open class RemoteListViewModel @Inject constructor(
 		filterState: FilterCoordinator.Snapshot,
 		append: Boolean,
 		mayStartVerification: Boolean,
+		forceRefresh: Boolean,
 	): List<Manga> {
 		val offset = if (append) mangaList.value.sizeOrZero() else 0
-		return try {
-			repository.getList(offset = offset, order = filterState.sortOrder, filter = filterState.listFilter)
+        return try {
+            val parserRepository = repository as? ParserMangaRepository
+
+            if (parserRepository != null) {
+                val result = parserRepository.loadCatalogueWithOrigin(
+                    offset = offset,
+                    order = filterState.sortOrder,
+                    filter = filterState.listFilter,
+                    forceRefresh = forceRefresh,
+                )
+
+                kotlinx.coroutines.currentCoroutineContext().let {
+                    if (it[kotlinx.coroutines.Job]?.isActive == false) {
+                        throw CancellationException()
+                    }
+                }
+
+                offlineCatalogue.value =
+                    if (append) {
+                        offlineCatalogue.value || result.offline
+                    } else {
+                        result.offline
+                    }
+
+                result.items
+            } else if (forceRefresh) {
+                repository.getListFresh(
+                    offset = offset,
+                    order = filterState.sortOrder,
+                    filter = filterState.listFilter,
+                )
+            } else {
+                repository.getList(
+                    offset = offset,
+                    order = filterState.sortOrder,
+                    filter = filterState.listFilter,
+                )
+            }
 		} catch (e: Exception) {
 			val cfException = e.findCloudFlareException() ?: throw e
 			// Only fire the auto-resolve handoff if the per-source "Disable automatic CAPTCHA solving"

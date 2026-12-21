@@ -41,6 +41,12 @@ interface MangaRepository {
 
 	suspend fun getList(offset: Int, order: SortOrder?, filter: MangaListFilter?): List<Manga>
 
+    suspend fun getListFresh(
+        offset: Int,
+        order: SortOrder?,
+        filter: MangaListFilter?,
+    ): List<Manga> = getList(offset, order, filter)
+
 	suspend fun getDetails(manga: Manga): Manga
 
 	suspend fun getPages(chapter: MangaChapter): List<MangaPage>
@@ -61,6 +67,7 @@ interface MangaRepository {
 		@ApplicationContext private val context: Context,
 		private val localMangaRepository: LocalMangaRepository,
 		private val loaderContext: MangaLoaderContext,
+		private val cookieJar: org.koitharu.kotatsu.core.network.cookies.MutableCookieJar,
 		private val contentCache: MemoryContentCache,
 		private val mirrorSwitcher: MirrorSwitcher,
 		private val parsersUpdater: ParsersUpdater,
@@ -68,8 +75,42 @@ interface MangaRepository {
 
 		private val cache = ArrayMap<MangaSource, WeakReference<MangaRepository>>()
 
-		@AnyThread
-		fun create(source: MangaSource): MangaRepository {
+        internal val catalogueCacheController by lazy(
+            LazyThreadSafetyMode.SYNCHRONIZED
+        ) {
+            org.koitharu.kotatsu.core.cache.CatalogueCacheController(
+                context = context,
+                catalogues = catalogueCacheManager,
+                covers = coverIndexStore,
+            )
+        }
+
+        internal val catalogueCacheManager by lazy(
+            LazyThreadSafetyMode.SYNCHRONIZED
+        ) {
+            org.koitharu.kotatsu.core.cache.CatalogueCacheManager(
+                org.koitharu.kotatsu.core.cache.CatalogueDiskStore(
+                    directory = java.io.File(
+                        context.cacheDir,
+                        "catalogues-v1",
+                    ),
+                ),
+            )
+        }
+
+        internal val coverIndexStore by lazy(
+            LazyThreadSafetyMode.SYNCHRONIZED
+        ) {
+            org.koitharu.kotatsu.core.cache.CoverIndexStore(
+                directory = java.io.File(
+                    context.cacheDir,
+                    "cover-index-v1",
+                ),
+            )
+        }
+
+        @AnyThread
+        fun create(source: MangaSource): MangaRepository {
 			when (source) {
 				is MangaSourceInfo -> return create(source.mangaSource)
 				LocalMangaSource -> return localMangaRepository
@@ -94,6 +135,16 @@ interface MangaRepository {
 					parser = LiveMangaParser(source.name, loaderContext, parsersUpdater),
 					cache = contentCache,
 					mirrorSwitcher = mirrorSwitcher,
+                    hasCookies = cookieJar::hasCookies,
+                    catalogueCacheProvider = { catalogueCacheManager },
+                    catalogueOfflineProvider = {
+                        org.koitharu.kotatsu.core.cache.CatalogueOfflineState.isOffline(context)
+                    },
+                    coverIndexProvider = { coverIndexStore },
+                    cacheBudgetUpdater = {
+                        catalogueCacheController.applyBudget()
+                        Unit
+                    },
 				)
 			} else {
 				// A source of parsers that are not in use any more, held on to by whoever asks. Not kept: the next

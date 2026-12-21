@@ -86,6 +86,10 @@ fun mangaGridItemAD(
 		}
 	}
 
+	onViewRecycled {
+		binding.imageViewCover.disposeImage()
+	}
+
 	bind { payloads ->
 		itemView.setTooltipCompat(item.getSummary(context))
 		titleView.text = item.title

@@ -12,9 +12,16 @@ class AndroidCookieJar : MutableCookieJar {
 
 	private val cookieManager = CookieManager.getInstance()
 
+	override fun hasCookies(): Boolean = cookieManager.hasCookies()
+
+    // CookieManager cannot enumerate cookies scoped to arbitrary paths.
+    // Do not assume a source is anonymous from its root URL alone.
+    override fun hasCookies(url: HttpUrl): Boolean = !cookieManager.getCookie(url.toString()).isNullOrBlank()
+
 	@WorkerThread
 	override fun loadForRequest(url: HttpUrl): List<Cookie> {
 		val rawCookie = cookieManager.getCookie(url.toString()) ?: return emptyList()
+		if (rawCookie.isNotBlank()) org.koitharu.kotatsu.core.cache.CatalogueSessionGuard.markSensitiveRequest()
 		return rawCookie.split(';').mapNotNull {
 			Cookie.parse(url, it)
 		}
