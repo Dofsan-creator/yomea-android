@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.history.data
 
+import org.koitharu.kotatsu.core.db.AdultContentFilter
 import android.database.DatabaseUtils.sqlEscapeString
 import androidx.room.Dao
 import androidx.room.Insert
@@ -266,7 +267,7 @@ abstract class HistoryDao : MangaQueryBuilder.ConditionCallback {
 		ListFilterOption.Macro.COMPLETED -> "percent >= $PROGRESS_COMPLETED"
 		ListFilterOption.Macro.NEW_CHAPTERS -> "(SELECT chapters_new FROM tracks WHERE tracks.manga_id = history.manga_id) > 0"
 		ListFilterOption.Macro.FAVORITE -> "EXISTS(SELECT * FROM favourites WHERE history.manga_id = favourites.manga_id)"
-		ListFilterOption.Macro.NSFW -> "manga.nsfw = 1"
+		ListFilterOption.Macro.NSFW -> AdultContentFilter.condition("history.manga_id")
 		is ListFilterOption.Tag -> "EXISTS(SELECT * FROM manga_tags WHERE history.manga_id = manga_tags.manga_id AND tag_id = ${option.tagId})"
 		is ListFilterOption.TagTitle -> "EXISTS(SELECT * FROM manga_tags LEFT JOIN tags ON tags.tag_id = manga_tags.tag_id WHERE history.manga_id = manga_tags.manga_id AND tags.title = ${sqlEscapeString(option.titleText)} COLLATE NOCASE)"
 		ListFilterOption.Downloaded -> "EXISTS(SELECT * FROM local_index WHERE local_index.manga_id = history.manga_id)"

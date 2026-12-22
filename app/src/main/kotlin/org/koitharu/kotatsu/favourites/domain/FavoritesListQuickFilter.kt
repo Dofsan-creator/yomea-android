@@ -23,6 +23,10 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 			add(ListFilterOption.Macro.NEW_CHAPTERS)
 		}
 		add(ListFilterOption.Macro.COMPLETED)
+		// 0.2.8 (point 11): every adult title at once; not offered while adult content is turned off
+		if (!settings.isNsfwContentDisabled) {
+			add(ListFilterOption.Macro.NSFW)
+		}
 		add(ListFilterOption.ContentType(ContentType.MANGA))
 		add(ListFilterOption.ContentType(ContentType.MANHWA))
 		add(ListFilterOption.ContentType(ContentType.MANHUA))
