@@ -21,7 +21,14 @@ class CloudFlareInterceptor : Interceptor {
 		if (!request.url.isHttps || !response.request.url.isHttps ||
 			response.request.tag(ExpiredTlsAnonymous::class.java) != null
 		) return response
-		return when (CloudFlareHelper.checkResponseForProtection(response)) {
+		val protection = CloudFlareHelper.checkResponseForProtection(response).let {
+			if (it == CloudFlareHelper.PROTECTION_NOT_DETECTED && isChallengeServedAsPage(response)) {
+				CloudFlareHelper.PROTECTION_CAPTCHA
+			} else {
+				it
+			}
+		}
+		return when (protection) {
 			CloudFlareHelper.PROTECTION_BLOCKED -> response.closeThrowing(
 				CloudFlareBlockedException(
 					url = request.url.toString(),
@@ -42,6 +49,33 @@ class CloudFlareInterceptor : Interceptor {
 	}
 
 	internal companion object {
+
+		private const val CHALLENGE_PEEK_BYTES = 64L * 1024
+
+		/**
+		 * A Cloudflare check that does not come as a 403 or 503: some sites answer a redirected
+		 * request (www to bare domain, old domain to new) with the check page and a 200. Cloudflare
+		 * marks those with `cf-mitigated: challenge`; older pages are recognised by their title and
+		 * challenge script. Without this the check page is parsed as an empty list.
+		 */
+		fun isChallengeServedAsPage(response: Response): Boolean {
+			if (response.header("cf-mitigated").equals("challenge", ignoreCase = true)) {
+				return true
+			}
+			if (response.code != 200 || response.header("Server")?.contains("cloudflare", ignoreCase = true) != true) {
+				return false
+			}
+			if (response.header("Content-Type")?.contains("text/html", ignoreCase = true) != true) {
+				return false
+			}
+			val head = try {
+				response.peekBody(CHALLENGE_PEEK_BYTES).string()
+			} catch (_: Exception) {
+				return false
+			}
+			return head.contains("<title>Just a moment...</title>", ignoreCase = true) &&
+				head.contains("/cdn-cgi/challenge-platform/", ignoreCase = true)
+		}
 
 		/**
 		 * The page the verification WebView should open. A challenged POST (e.g. a Madara
