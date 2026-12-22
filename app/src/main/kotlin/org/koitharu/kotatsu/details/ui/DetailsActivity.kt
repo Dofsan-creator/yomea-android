@@ -570,6 +570,9 @@ class DetailsActivity :
 				TextDrawable.compound(infoBinding.textViewTranslation, it)
 			}
 			infoBinding.textViewTranslationLabel.isVisible = infoBinding.textViewTranslation.isVisible
+			// 0.2.8 (A4): the team that translated the chapters, when the source names it
+			textViewTeam.textAndVisible = scanlatorsOf(details.allChapters.mapNotNull { it.scanlator })
+			textViewTeamLabel.isVisible = textViewTeam.isVisible
 			textViewAuthor.textAndVisible = manga.getAuthorsString()
 			textViewAuthorLabel.isVisible = textViewAuthor.isVisible
 			if (manga.hasRating) {
@@ -850,3 +853,24 @@ class DetailsActivity :
 	}
 
 }
+
+/**
+ * The teams named on the chapters, most frequent first, at most [MAX_TEAMS] of them (0.2.8, A4).
+ * Null when the source names none.
+ */
+internal fun scanlatorsOf(names: List<String>): String? {
+	val counts = LinkedHashMap<String, Pair<String, Int>>()
+	for (raw in names) {
+		val name = raw.trim()
+		if (name.isEmpty()) continue
+		val key = name.lowercase(Locale.ROOT)
+		val (shown, count) = counts[key] ?: (name to 0)
+		counts[key] = shown to count + 1
+	}
+	if (counts.isEmpty()) return null
+	val sorted = counts.values.sortedByDescending { it.second }.map { it.first }
+	val shown = sorted.take(MAX_TEAMS).joinToString(", ")
+	return if (sorted.size > MAX_TEAMS) "$shown…" else shown
+}
+
+private const val MAX_TEAMS = 3

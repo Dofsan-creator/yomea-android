@@ -108,6 +108,38 @@
 		tools:text="English" />
 
 	<TextView
+		android:id="@+id/textView_team_label"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="12dp"
+		android:layout_marginTop="8dp"
+		android:singleLine="true"
+		android:text="@string/yomea_details_team"
+		android:textAppearance="?attr/detailsMetadataLabelTextAppearance"
+		android:visibility="gone"
+		app:layout_constraintStart_toStartOf="@id/card_details"
+		app:layout_constraintTop_toBottomOf="@id/textView_translation_label"
+		tools:visibility="visible" />
+
+	<TextView
+		android:id="@+id/textView_team"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="@dimen/margin_normal"
+		android:layout_marginEnd="@dimen/margin_normal"
+		android:ellipsize="end"
+		android:maxLines="2"
+		android:textAppearance="?textAppearanceBodyMedium"
+		android:visibility="gone"
+		app:layout_constrainedWidth="true"
+		app:layout_constraintBaseline_toBaselineOf="@id/textView_team_label"
+		app:layout_constraintEnd_toEndOf="@id/card_details"
+		app:layout_constraintHorizontal_bias="0"
+		app:layout_constraintStart_toEndOf="@id/barrier_table"
+		tools:text="Team name"
+		tools:visibility="visible" />
+
+	<TextView
 		android:id="@+id/textView_rating_label"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content"
@@ -117,7 +149,7 @@
 		android:text="@string/rating"
 		android:textAppearance="?attr/detailsMetadataLabelTextAppearance"
 		app:layout_constraintStart_toStartOf="@id/card_details"
-		app:layout_constraintTop_toBottomOf="@id/textView_translation_label" />
+		app:layout_constraintTop_toBottomOf="@id/textView_team_label" />
 
 	<RatingBar
 		android:id="@+id/ratingBar_rating"
@@ -268,6 +300,6 @@
 		android:layout_width="0dp"
 		android:layout_height="wrap_content"
 		app:barrierDirection="end"
-		app:constraint_referenced_ids="textView_source_label,textView_author_label,textView_rating_label,textView_state_label,textView_progress_label,textView_chapters_label,textView_local_label,textView_translation_label" />
+		app:constraint_referenced_ids="textView_source_label,textView_author_label,textView_rating_label,textView_state_label,textView_progress_label,textView_chapters_label,textView_local_label,textView_translation_label,textView_team_label" />
 
 </merge>
