@@ -83,6 +83,8 @@ interface NetworkModule {
 			addInterceptor(proxyProvider.configInterceptor)
 			addInterceptor(CloudFlareInterceptor())
 			addInterceptor(RateLimitInterceptor())
+			// 0.2.8 (E8): a site slow or overloaded for a moment is tried again, a little later each time
+			addInterceptor(SlowSiteRetryInterceptor())
 			// Raw HTTP logging disabled for privacy.
 		}.build()
 
