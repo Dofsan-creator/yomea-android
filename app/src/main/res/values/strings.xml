@@ -1665,4 +1665,8 @@ Optional — skip it and you appear as anon.</string>
     <string name="unofficial_source_title">Third-party sources</string>
     <string name="unofficial_source_message">Sources are websites run by third parties, often unofficial. Yomea does not run them, host their content or check it. Where an official edition exists (MANGA Plus, Webtoons, publishers\' apps), reading it there supports the authors.</string>
     <string name="unofficial_source_confirm">I understand</string>
+    <string name="yomea_takedown">Removal request</string>
+    <string name="yomea_takedown_summary">For rights holders: how to have a source removed</string>
+    <string name="yomea_takedown_text">Yomea hosts no content: each source is a website that the app opens from the reader\'s device.\n\nA rights holder can ask for a source to be removed by opening an issue on the project, naming the source and the work. The source is then removed from Yomea in an update.</string>
+    <string name="yomea_takedown_contact">Open the project</string>
 </resources>

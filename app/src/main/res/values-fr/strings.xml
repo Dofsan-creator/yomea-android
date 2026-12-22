@@ -1302,4 +1302,8 @@
     <string name="unofficial_source_title">Sources tierces</string>
     <string name="unofficial_source_message">Les sources sont des sites tenus par des tiers, souvent non officiels. Yomea ne les gère pas, n\'héberge pas leur contenu et ne le vérifie pas. Quand une édition officielle existe (MANGA Plus, Webtoons, applications des éditeurs), lire là-bas soutient les auteurs.</string>
     <string name="unofficial_source_confirm">J\'ai compris</string>
+    <string name="yomea_takedown">Demande de retrait</string>
+    <string name="yomea_takedown_summary">Pour les ayants droit : faire retirer une source</string>
+    <string name="yomea_takedown_text">Yomea n\'héberge aucun contenu : chaque source est un site que l\'application ouvre depuis l\'appareil du lecteur.\n\nUn ayant droit peut demander le retrait d\'une source en ouvrant un ticket sur le projet, avec le nom de la source et de l\'œuvre. La source est alors retirée de Yomea lors d\'une mise à jour.</string>
+    <string name="yomea_takedown_contact">Ouvrir le projet</string>
 </resources>

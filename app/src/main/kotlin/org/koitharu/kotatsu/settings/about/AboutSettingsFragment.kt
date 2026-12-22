@@ -70,6 +70,19 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 				true
 			}
 
+			"yomea_about_takedown" -> {
+				// 0.2.8 (A5): how a rights holder asks for a source to be removed, and where
+				com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+					.setTitle(R.string.yomea_takedown)
+					.setMessage(R.string.yomea_takedown_text)
+					.setNegativeButton(android.R.string.cancel, null)
+					.setPositiveButton(R.string.yomea_takedown_contact) { _, _ ->
+						openLink("$PROJECT_URL/issues", preference.title)
+					}
+					.show()
+				true
+			}
+
 			KEY_PARSERS_VERSION -> {
 				if (viewModel.isParsersUpdateSupported) {
 					viewModel.checkParsers()
