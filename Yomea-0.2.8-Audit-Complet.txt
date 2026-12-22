@@ -150,3 +150,41 @@ Attention : l'arbre 0.2.8 se relie par défaut à ../yomea-parsers (commit a02e9
 - 8 h 52 : coupure passagère du Wi-Fi simulé de l'émulateur (passage en « 3G »). « Erreur réseau » sur le catalogue, puis OK au 2e essai. Cause : environnement.
 - Commits 0.2.8 : ea68a95 traductions, bd61fed point 6, 3970447 point 5, a22fcb7 cache des catalogues, 97a9653 E2. Parseurs : e2c7118 MangaHub (2/2 tests). Le message de 97a9653 cite MangaHub, dont le parseur est commité juste après (e2c7118).
 - Restent hors commit : tools/Sign-Yomea-0.2.7.ps1 et docs/PASSATION-CLAUDE-CODE-0.2.7.md (antérieurs à la session, laissés tels quels).
+
+--- Plan de fin (Yomea-0.2.8-Plan-de-Fin.txt), 22 décembre, à partir de 9 h 15 ---
+- L1 couvertures hors connexion : sous-domaines du site acceptés (cdn2.mangakawaii.fr pour www.mangakawaii.fr), sosies refusés (mangakawaii.fr.evil.org). Les noms existants restent inchangés.
+- L2 page du site dans le lecteur :
+  - A suivi de la navigation du site (titre, historique, précédent et suivant) ; les adresses de chapitre en « /page-1/ » sont reconnues ;
+  - C bouton plein écran et touches de volume ;
+  - D chapitre compté lu en bas de page ;
+  - E menu « Recharger la page » et « Ouvrir dans le navigateur », zoom au pincement ;
+  - F traceurs bloqués (Google Tag Manager, Analytics, Cloudflare Insights…) ;
+  - G mode sombre selon le thème ;
+  - H page « Le site ne répond pas » avec « Réessayer », barre de progression ;
+  - I blocs d'affiliation et emplacements publicitaires du site masqués (une feuille de style, le chapitre n'est pas touché).
+  - B révisé (D2) : l'agent de la source est gardé à cause de cf_clearance.
+  - Défaut trouvé sur l'émulateur : les zones de tap du lecteur captaient les appuis sur la page du site. Corrigé : la page du site reçoit seule ses appuis.
+- L3 E1-bis : défi Cloudflare servi avec un 200 (en-tête cf-mitigated, ou titre « Just a moment… » et script challenge-platform) traité comme un défi, et non plus comme une liste vide.
+- L4 B3/A6 :
+  - consentement au certificat de SushiScan.fr révoqué seulement sur une erreur TLS ;
+  - 502, 503 et 504 affichent « Le site ne répond pas (504)… » ;
+  - un délai dépassé affiche « Le site met trop de temps à répondre ».
+- L5 A1 : contenu adulte masqué à la nouvelle installation, réglage des installations existantes inchangé ; confirmation d'âge, demandée une fois, avant d'afficher le contenu adulte ou d'ajouter une source adulte.
+- L6 A3 : QUERY_ALL_PACKAGES retirée et remplacée par une requête ciblée sur app.kotatsu.parser.PROVIDE_MANGA. Les autres permissions servent :
+  - mise à jour intégrée ;
+  - désinstallation d'une extension de sources ;
+  - dossier de téléchargement externe ;
+  - comptes de synchronisation.
+- L7 A2 : politique de confidentialité dans « À propos » (lisible hors connexion).
+- L8 B5 :
+  - page évincée du cache rechargée une fois au lieu de « Fichier introuvable » ;
+  - téléchargement proposé tant qu'un chapitre de la sélection n'est pas enregistré (l'icône disparaissait dès qu'un chapitre déjà téléchargé était sélectionné).
+  - Le compteur webtoon reste à reproduire.
+- L9 B2 : déjà livré (fdf9267).
+- L10 points 9 et 10 :
+  - résultats de recherche avec les cartes des recommandations et « Pas intéressé » ;
+  - recommandations qui continuent au défilement : 3 sources par étape, page suivante, arrêt propre.
+  - Point 11 : filtre « 18+ » dans Collection et Historique, qui couvre le marquage adulte, les sources adultes et les genres adultes.
+- L11 : archive d'un titre inutilisable nommée d'après l'adresse (fini les « _1.cbz »).
+- Tests : 187 tests ciblés, 0 échec (dont 6 Cloudflare, 6 filtre de site, 2 nom d'archive, TLS).
+- 10 h 28 : ANR sur l'émulateur. LeakCanary a vidé la mémoire puis ouvert sa demande de permission dans une autre tâche, qui a pris le focus. Fil principal au repos, 0 fuite de l'application. Débogage seulement.

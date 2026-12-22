@@ -1,0 +1,43 @@
+YOMEA 0.2.8 — PLAN DE TRAVAIL POUR TERMINER LA VERSION (22 décembre 2026, 9 h 15)
+==================================================================================
+Demande du mainteneur : « fais un plan de travail pour terminer la 2.8 prend les meilleurs decisions et ne m'averti que lorsque tu a fini ».
+Référence des constats : Yomea-0.2.8-Audit-Complet.txt. Un lot = un commit ciblé sur chatgpt/android-0.2.8, sans push.
+Validation : tests unitaires, compilation (une seule à la fois, 2,5 Go, Kotlin dans le processus), émulateur. Le TECNO reste au mainteneur.
+
+DÉCISIONS PRISES (mandat du mainteneur)
+D1. Lecteur « page du site » : améliorations A à H toutes retenues. I (masquer les blocs publicitaires écrits par le site) retenu : c'est le rôle d'un bloqueur de publicité, et cela ne touche ni au contenu du chapitre ni aux défis. J (mode lecture qui réorganise la page) écarté : fragile site par site, et il risquerait de masquer des pages du chapitre.
+D2. Identité de navigateur de la page du site : RÉVISÉE. On garde celle de la source, car les autorisations Cloudflare (cf_clearance) sont liées à l'agent et le parseur continue de s'en servir. Changer d'agent dans la page casserait la lecture du parseur après un défi résolu. Pour les sites qui ne servent qu'une mise en page de bureau : zoom au pincement et vue d'ensemble.
+D3. Couvertures hors connexion : accepter les images du site et de ses sous-domaines (cdn.*). Les adresses avec paramètres restent refusées : aucune requête réseau supplémentaire pour les vérifier.
+D4. Contenu adulte (A1) : masqué par défaut à la nouvelle installation seulement, confirmation d'âge avant d'activer une source adulte ou de réafficher ce contenu. Les réglages des utilisateurs existants restent intacts.
+D5. Permissions (A3) : retirer seulement celles qu'aucun code ni aucune bibliothèque n'utilise. Le doute vaut maintien, avec une justification.
+D6. Erreurs (B3) : distinguer « site indisponible ou lent » (5xx, délai dépassé) et « pas de réseau ». Le consentement au certificat n'est révoqué que sur une erreur TLS.
+D7. Ordre : d'abord terminer ce qui est livré mais incomplet (couvertures, page du site), puis la fiabilité (E1-bis, B3), la mise en règle (A1, A3, A2), le lecteur (B5), Cloudflare (B2), et enfin les demandes d'interface (9, 10, 11).
+
+LOTS
+L1. Couvertures hors connexion : sous-domaines du site (CoverIndexPolicy) et tests.
+L2. Page du site dans le lecteur :
+    - A : suivre la navigation interne du site (titre, historique, précédent/suivant) ;
+    - B : agent mobile ;
+    - C : plein écran par un bouton et les touches de volume ;
+    - D : chapitre marqué lu en bas de la page ;
+    - E : menu recharger, ouvrir dans le navigateur, zoom ;
+    - F : traceurs bloqués ;
+    - G : sombre selon le thème ;
+    - H : page d'erreur et barre de chargement ;
+    - I : blocs publicitaires du site masqués.
+L3. E1-bis : défi Cloudflare reconnu sur une réponse 200 après redirection (cf-mitigated, titre « Just a moment… »).
+L4. B3 et A6 : messages d'erreur et révocation du consentement au certificat.
+L5. A1 : contenu adulte et confirmation d'âge.
+L6. A3 : permissions.
+L7. A2 : politique de confidentialité dans « À propos ».
+L8. B5 : compteur en mode webtoon, page évincée du cache rechargée, téléchargement depuis la sélection.
+L9. B2 : POST challengé résolu sur la fiche, snackbar « Résoudre » persistante.
+L10. Points 9, 10 et 11 : recherche d'Explorer, recommandations progressives, filtre +18 de Collection.
+L11. Divers : nom d'archive sans titre, case incognito.
+L12. Validation finale :
+    - suite complète des tests unitaires ;
+    - APK 0.2.8 ;
+    - émulateur : MangaDex, ScantradUnion, MangaKawaii, MangaFire, hors connexion ;
+    - rapport dans RAPPORTS.
+
+JOURNAL : voir la section 6 de Yomea-0.2.8-Audit-Complet.txt.
