@@ -168,4 +168,13 @@ class SourceExpiredTlsPolicyTest {
 		assertTrue(runCatching { manager.checkServerTrusted(chain(), "RSA") }.exceptionOrNull() is CertificateException)
 		assertFalse(manager.confirmationRequired)
 	}
+
+	@Test
+	fun onlyTlsFailuresRevokeTheConsent() {
+		assertTrue(isTlsFailure(SSLHandshakeException("expired")))
+		assertTrue(isTlsFailure(java.io.IOException("wrapped", CertificateExpiredException())))
+		assertFalse(isTlsFailure(java.net.SocketTimeoutException("timeout")))
+		assertFalse(isTlsFailure(java.io.IOException("HTTP 504")))
+		assertFalse(isTlsFailure(java.net.ConnectException("refused")))
+	}
 }

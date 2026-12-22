@@ -131,8 +131,10 @@ private fun Throwable.getDisplayMessageOrNull(resources: Resources): String? = w
     is ParseException -> shortMessage
     is ConnectException,
     is UnknownHostException,
-    is NoRouteToHostException,
-    is SocketTimeoutException -> resources.getString(R.string.network_error)
+    is NoRouteToHostException -> resources.getString(R.string.network_error)
+
+    // The network works but the site takes too long: say so, it is not the reader's connection
+    is SocketTimeoutException -> resources.getString(R.string.site_too_slow)
 
     is ImageDecodeException -> {
         val type = format?.substringBefore('/')
@@ -223,7 +225,10 @@ fun Throwable.getCauseUrl(): String? = when (this) {
 private fun getHttpDisplayMessage(statusCode: Int, resources: Resources): String? = when (statusCode) {
     HttpURLConnection.HTTP_NOT_FOUND -> resources.getString(R.string.not_found_404)
     HttpURLConnection.HTTP_FORBIDDEN -> resources.getString(R.string.access_denied_403)
-    HttpURLConnection.HTTP_GATEWAY_TIMEOUT -> resources.getString(R.string.network_unavailable)
+    // A 504 comes from the site's own gateway: the reader's network is fine
+    HttpURLConnection.HTTP_GATEWAY_TIMEOUT,
+    HttpURLConnection.HTTP_BAD_GATEWAY,
+    HttpURLConnection.HTTP_UNAVAILABLE -> resources.getString(R.string.site_not_responding, statusCode)
     in 500..599 -> resources.getString(R.string.server_error, statusCode)
     else -> null
 }

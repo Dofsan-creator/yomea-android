@@ -1290,4 +1290,6 @@
     <string name="reader_site_error">Le site ne répond pas.</string>
     <string name="reader_site_toggle_ui">Afficher ou masquer les barres du lecteur</string>
     <string name="reader_site_reload">Recharger la page</string>
+    <string name="site_too_slow">Le site met trop de temps à répondre. Réessayez plus tard.</string>
+    <string name="site_not_responding">Le site ne répond pas (%1$d). Réessayez plus tard.</string>
 </resources>

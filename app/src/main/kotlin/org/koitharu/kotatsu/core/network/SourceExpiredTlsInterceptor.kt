@@ -103,6 +103,9 @@ internal class SourceExpiredTlsInterceptor(private val baseClient: OkHttpClient)
 		} catch (error: SourceExpiredTlsConsentException) {
 			throw error
 		} catch (error: IOException) {
+			// A slow or failing site (time-out, 5xx, dropped connection) says nothing about its
+			// certificate: keep the user's consent and report the network error as it is.
+			if (!isTlsFailure(error)) throw error
 			if (approved) ExpiredTlsAccess.grant.revoke()
 			throw SourceExpiredTlsRejectedException(error)
 		} catch (error: GeneralSecurityException) {
@@ -186,3 +189,8 @@ internal class SourceExpiredTlsInterceptor(private val baseClient: OkHttpClient)
 			}
 	}
 }
+
+/** True when [error] comes from the TLS handshake or certificate check, not from the site or the network. */
+internal fun isTlsFailure(error: Throwable): Boolean = generateSequence(error) { it.cause }
+	.take(8)
+	.any { it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException }

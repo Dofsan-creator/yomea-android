@@ -1653,4 +1653,6 @@ Optional — skip it and you appear as anon.</string>
     <string name="reader_site_error">The site could not be reached.</string>
     <string name="reader_site_toggle_ui">Show or hide the reader bars</string>
     <string name="reader_site_reload">Reload the page</string>
+    <string name="site_too_slow">The site is taking too long to respond. Try again later.</string>
+    <string name="site_not_responding">The site is not responding (%1$d). Try again later.</string>
 </resources>
