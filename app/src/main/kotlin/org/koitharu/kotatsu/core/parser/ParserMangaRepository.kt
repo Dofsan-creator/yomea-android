@@ -234,11 +234,14 @@ class ParserMangaRepository internal constructor(
     private fun publicTransportSession(): Boolean = try {
         CatalogueEligibility.publicSession(
             false, // Actual auth state is checked separately.
-            hasCookies(
-                HttpUrl.Builder()
-                    .scheme("https")
-                    .host(parser.domain)
-                    .build()
+            CatalogueEligibility.cookiesMakeSessionPrivate(
+                hasLoginProvider = parser.authorizationProvider != null,
+                hasCookies = hasCookies(
+                    HttpUrl.Builder()
+                        .scheme("https")
+                        .host(parser.domain)
+                        .build()
+                ),
             ),
             parser.getRequestHeaders().names(),
         )

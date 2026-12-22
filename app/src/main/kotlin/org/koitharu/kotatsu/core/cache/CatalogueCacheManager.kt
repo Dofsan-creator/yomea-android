@@ -93,9 +93,10 @@ internal class CatalogueCacheManager(
 
                 result
 
-            } catch (error: java.net.UnknownHostException) {
+            } catch (error: java.io.IOException) {
 
-                if (!forceRefresh &&
+                if (isNetworkUnreachable(error, isOffline) &&
+                    !forceRefresh &&
                     (allowOfflineFallback || isOffline()) &&
                     cached != null &&
                     store.get(key, MAX_RETENTION_MILLIS)?.savedAt == entry?.savedAt &&
@@ -145,4 +146,18 @@ internal class CatalogueCacheManager(
         withContext(Dispatchers.IO) {
             store.sizeBytes()
         }
+}
+
+/**
+ * Failures that mean "no way to reach the site", for which the saved catalogue may be shown.
+ * An unknown host always counts. A timeout or a refused connection counts only when the device has no
+ * validated network: on a working network they come from the site, and the error must stay visible.
+ * TLS and HTTP errors never count.
+ */
+internal fun isNetworkUnreachable(error: java.io.IOException, isOffline: () -> Boolean): Boolean = when (error) {
+    is java.net.UnknownHostException -> true
+    is java.net.SocketTimeoutException,
+    is java.net.ConnectException,
+    is java.net.NoRouteToHostException -> isOffline()
+    else -> false
 }

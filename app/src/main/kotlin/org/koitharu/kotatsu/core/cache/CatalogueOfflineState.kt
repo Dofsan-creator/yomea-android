@@ -18,9 +18,10 @@ internal object CatalogueOfflineState {
                 manager.getNetworkCapabilities(network)
                     ?: return false
 
-            !capabilities.hasCapability(
-                NetworkCapabilities.NET_CAPABILITY_INTERNET
-            )
+            // A network Android could not validate (Wi-Fi without Internet, captive portal) gives no
+            // catalogue either: the saved one is offered, as when there is no network at all.
+            !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+                !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         } catch (_: SecurityException) {
             false
         }
