@@ -488,6 +488,11 @@ class MangaSourcesRepository @Inject constructor(
 	private suspend fun List<MangaSourceInfo>.sortedByScoreIfNeeded(
 		order: SourcesSortOrder?,
 	): List<MangaSourceInfo> {
+		// The table sorts by internal identifier: Aniverse (RAIJINSCANS) landed between
+		// Poseidon Scans and MangAnimEDen. Alphabetic order follows the names the user reads.
+		if (order == SourcesSortOrder.ALPHABETIC) {
+			return sortedWith(languageOrder().thenBy(String.CASE_INSENSITIVE_ORDER) { it.getTitle(context) })
+		}
 		if (order?.isExternallyRanked != true || isEmpty()) return this
 		val ranker = sourceRanker ?: return sortedWith(languageOrder())
 		val snapshot = runCatchingCancellable { ranker.snapshot() }.getOrNull() ?: return sortedWith(languageOrder())
