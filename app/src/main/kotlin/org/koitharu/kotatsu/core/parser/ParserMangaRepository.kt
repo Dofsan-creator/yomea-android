@@ -20,6 +20,7 @@ import org.koitharu.kotatsu.core.exceptions.findExpiredTlsConsentException
 import org.koitharu.kotatsu.core.exceptions.findExpiredTlsRejection
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.parsers.MangaParser
+import org.koitharu.kotatsu.parsers.core.AbstractMangaParser
 import org.koitharu.kotatsu.parsers.MangaParserAuthProvider
 import org.koitharu.kotatsu.parsers.config.ConfigKey
 import org.koitharu.kotatsu.parsers.exception.AuthRequiredException
@@ -62,7 +63,11 @@ class ParserMangaRepository internal constructor(
 		get() = parser.filterCapabilities
 
 	override var defaultSortOrder: SortOrder
-		get() = getConfig().defaultSortOrder ?: sortOrders.first()
+		get() = resolveDefaultSortOrder(
+			saved = getConfig().defaultSortOrder,
+			parserDefault = (parser as? AbstractMangaParser)?.defaultSortOrder,
+			available = sortOrders,
+		)
 		set(value) {
 			getConfig().defaultSortOrder = value
 		}
@@ -493,3 +498,15 @@ class ParserMangaRepository internal constructor(
 		},
 	)
 }
+
+/**
+ * Default sort order of a source list (0.2.8, point 6): the user's saved choice, otherwise the
+ * order the parser itself falls back to, otherwise the first order the source offers.
+ */
+internal fun resolveDefaultSortOrder(
+	saved: SortOrder?,
+	parserDefault: SortOrder?,
+	available: Set<SortOrder>,
+): SortOrder = saved
+	?: parserDefault?.takeIf { it in available }
+	?: available.first()
