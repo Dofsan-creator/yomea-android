@@ -352,15 +352,17 @@ class DiscoverFragment :
 		columnResolvers += SpanSizeResolver(page, getColumnWidth()).also { it.attach() }
 		page.addItemDecoration(TypedListSpacingDecoration(page.context, false))
 		if (tab == DiscoverTab.FOR_YOU) {
-			// 0.2.8 (point 10): more recommendations come in near the end of the list
-			page.addOnScrollListener(
-				PaginationScrollListener(
-					MORE_THRESHOLD,
-					object : PaginationScrollListener.Callback {
-						override fun onScrolledToEnd() = viewModel.loadMore()
-					},
-				),
+			// 0.2.8 (point 10): more recommendations come in near the end of the list, with no limit
+			val pagination = PaginationScrollListener(
+				MORE_THRESHOLD,
+				object : PaginationScrollListener.Callback {
+					override fun onScrolledToEnd() = viewModel.loadMore()
+				},
 			)
+			page.addOnScrollListener(pagination)
+			// The end may still be in sight once a batch is in (it brought nothing new to show, or too little to
+			// fill the screen): look again then, without waiting for the reader to scroll
+			listAdapter.addListListener { _, _ -> pagination.postInvalidate(page) }
 		}
 		val content = if (tab == DiscoverTab.FOR_YOU) viewModel.forYouContent else viewModel.topContent
 		content.observe(viewLifecycleOwner, listAdapter)

@@ -462,31 +462,41 @@ class DiscoverRepository @Inject constructor(
 	 * source has been read and [exhausted] the sources with nothing more; both are kept by the caller. Empty when
 	 * no source has anything left. A handful of requests per step, each under the usual time limit.
 	 */
+	/**
+	 * The next titles of the reader's sources, a few sources at a time. [MorePopular.isEnd] says every source
+	 * ran out; an empty list without it only means the titles of these steps were all set aside, and there is more.
+	 * A title already found ([seen]) is not given again, and a source that answers only those (some sites give
+	 * their first page again past the last one) is done.
+	 */
 	suspend fun getMorePopular(
 		filter: DiscoverFilter,
 		offsets: MutableMap<String, Int>,
 		exhausted: MutableSet<String>,
-	): List<Manga> {
-		// A step whose titles the reader's filters all set aside is not the end: the next sources are tried,
-		// so an empty answer means every source ran out
+		seen: MutableSet<Long>,
+		failures: MutableMap<String, Int>,
+	): MorePopular {
 		repeat(MORE_STEPS_PER_CALL) {
 			val sources = chartSources(filter.type, catalog()).filter { it.name !in exhausted }
 			if (sources.isEmpty()) {
-				return emptyList()
+				return MorePopular(emptyList(), isEnd = true)
 			}
-			val found = getMorePopularStep(sources, filter, offsets, exhausted)
+			val found = getMorePopularStep(sources, filter, offsets, exhausted, seen, failures)
 			if (found.isNotEmpty()) {
-				return found
+				return MorePopular(found, isEnd = false)
 			}
 		}
-		return emptyList()
+		return MorePopular(emptyList(), isEnd = false)
 	}
+
+	class MorePopular(val manga: List<Manga>, val isEnd: Boolean)
 
 	private suspend fun getMorePopularStep(
 		sources: List<MangaSource>,
 		filter: DiscoverFilter,
 		offsets: MutableMap<String, Int>,
 		exhausted: MutableSet<String>,
+		seen: MutableSet<Long>,
+		failures: MutableMap<String, Int>,
 	): List<Manga> {
 		val step = sources.sortedBy { offsets[it.name] ?: 0 }.take(MORE_SOURCES_PER_STEP)
 		val pages = coroutineScope {
@@ -496,18 +506,28 @@ class DiscoverRepository @Inject constructor(
 						val order = DiscoverRanking.orderFor(DiscoverWindow.WEEK, repository.sortOrders)?.order
 							?: SortOrder.POPULARITY.takeIf { it in repository.sortOrders }
 							?: repository.defaultSortOrder
-						repository.getFiltered(source, order, filter, offset = offsets[source.name] ?: 0)
+						// Nothing to give is an empty list; null is left for a failure (network, site down, too slow)
+						repository.getFiltered(source, order, filter, offset = offsets[source.name] ?: 0).orEmpty()
 					}
 				}
 			}.map { it.await() }
 		}
 		val result = ArrayList<Manga>()
 		for ((source, page) in pages) {
-			if (page.isNullOrEmpty()) {
+			if (page == null) {
+				// A failure is not the end of a source: it is tried again later, and left only after a few in a row
+				val count = (failures[source.name] ?: 0) + 1
+				failures[source.name] = count
+				if (count >= MORE_FAILURES_TO_GIVE_UP) exhausted += source.name
+				continue
+			}
+			failures.remove(source.name)
+			val fresh = page.filter { seen.add(it.id) }
+			if (fresh.isEmpty()) {
 				exhausted += source.name
 			} else {
 				offsets[source.name] = (offsets[source.name] ?: 0) + page.size
-				result += page
+				result += fresh
 			}
 		}
 		return result.applyReaderFilters()
@@ -688,6 +708,7 @@ class DiscoverRepository @Inject constructor(
 		/** Sources asked at each step of the recommendations further down: few, to stay light on modest phones. */
 		const val MORE_SOURCES_PER_STEP = 3
 		const val MORE_STEPS_PER_CALL = 3
+		const val MORE_FAILURES_TO_GIVE_UP = 3
 		const val MAX_PER_SOURCE = 24
 		const val MAX_TOP = 100
 

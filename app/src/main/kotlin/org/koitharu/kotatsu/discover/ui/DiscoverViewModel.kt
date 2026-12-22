@@ -116,6 +116,8 @@ class DiscoverViewModel @Inject constructor(
 	private var moreJob: kotlinx.coroutines.Job? = null
 	private var moreOffsets = HashMap<String, Int>()
 	private var moreExhausted = HashSet<String>()
+	private var moreSeen = HashSet<Long>()
+	private var moreFailures = HashMap<String, Int>()
 	private var isMoreEnded = false
 	private var moreKey: Pair<DiscoverFilter, Int>? = null
 
@@ -332,21 +334,25 @@ class DiscoverViewModel @Inject constructor(
 			moreKey = key
 			moreOffsets = HashMap()
 			moreExhausted = HashSet()
+			moreSeen = HashSet()
+			moreFailures = HashMap()
 			isMoreEnded = false
 			moreFound.value = emptyList()
 		}
 		if (isMoreEnded) return
 		val offsets = moreOffsets
 		val exhausted = moreExhausted
+		val seen = moreSeen
+		val failures = moreFailures
 		moreJob = viewModelScope.launch(Dispatchers.Default) {
 			isLoadingMore.value = true
 			try {
-				val found = repository.getMorePopular(key.first, offsets, exhausted)
+				val more = repository.getMorePopular(key.first, offsets, exhausted, seen, failures)
 				if (key != moreKey) return@launch
-				if (found.isEmpty()) {
-					isMoreEnded = true
-				} else {
-					moreFound.update { (it + found).distinctBy { manga -> manga.id } }
+				// Only the end of every source ends the list: a batch set aside entirely is followed by the next
+				isMoreEnded = more.isEnd
+				if (more.manga.isNotEmpty()) {
+					moreFound.update { (it + more.manga).distinctBy { manga -> manga.id } }
 				}
 			} catch (e: kotlinx.coroutines.CancellationException) {
 				throw e
