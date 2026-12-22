@@ -456,6 +456,63 @@ class DiscoverRepository @Inject constructor(
 		}
 	}
 
+	/**
+	 * One more step of the recommendations further down the screen (0.2.8, point 10): the next page of the most
+	 * popular titles of a few of the reader's sources, those read least far first. [offsets] holds how far each
+	 * source has been read and [exhausted] the sources with nothing more; both are kept by the caller. Empty when
+	 * no source has anything left. A handful of requests per step, each under the usual time limit.
+	 */
+	suspend fun getMorePopular(
+		filter: DiscoverFilter,
+		offsets: MutableMap<String, Int>,
+		exhausted: MutableSet<String>,
+	): List<Manga> {
+		// A step whose titles the reader's filters all set aside is not the end: the next sources are tried,
+		// so an empty answer means every source ran out
+		repeat(MORE_STEPS_PER_CALL) {
+			val sources = chartSources(filter.type, catalog()).filter { it.name !in exhausted }
+			if (sources.isEmpty()) {
+				return emptyList()
+			}
+			val found = getMorePopularStep(sources, filter, offsets, exhausted)
+			if (found.isNotEmpty()) {
+				return found
+			}
+		}
+		return emptyList()
+	}
+
+	private suspend fun getMorePopularStep(
+		sources: List<MangaSource>,
+		filter: DiscoverFilter,
+		offsets: MutableMap<String, Int>,
+		exhausted: MutableSet<String>,
+	): List<Manga> {
+		val step = sources.sortedBy { offsets[it.name] ?: 0 }.take(MORE_SOURCES_PER_STEP)
+		val pages = coroutineScope {
+			step.map { source ->
+				async {
+					source to fetchFrom(source) { repository ->
+						val order = DiscoverRanking.orderFor(DiscoverWindow.WEEK, repository.sortOrders)?.order
+							?: SortOrder.POPULARITY.takeIf { it in repository.sortOrders }
+							?: repository.defaultSortOrder
+						repository.getFiltered(source, order, filter, offset = offsets[source.name] ?: 0)
+					}
+				}
+			}.map { it.await() }
+		}
+		val result = ArrayList<Manga>()
+		for ((source, page) in pages) {
+			if (page.isNullOrEmpty()) {
+				exhausted += source.name
+			} else {
+				offsets[source.name] = (offsets[source.name] ?: 0) + page.size
+				result += page
+			}
+		}
+		return result.applyReaderFilters()
+	}
+
 	private suspend fun fetchNewest(source: MangaSource, filter: DiscoverFilter): List<Manga>? = fetchFrom(source) { repository ->
 		val order = DiscoverRanking.newestOrder(repository.sortOrders)
 			?: SortOrder.UPDATED.takeIf { it in repository.sortOrders }
@@ -627,6 +684,10 @@ class DiscoverRepository @Inject constructor(
 
 		/** Every one costs a request per chart, so this is what the first open of the screen costs. */
 		const val MAX_SOURCES = 8
+
+		/** Sources asked at each step of the recommendations further down: few, to stay light on modest phones. */
+		const val MORE_SOURCES_PER_STEP = 3
+		const val MORE_STEPS_PER_CALL = 3
 		const val MAX_PER_SOURCE = 24
 		const val MAX_TOP = 100
 

@@ -107,6 +107,18 @@ class DiscoverViewModel @Inject constructor(
 	 */
 	private val hasOpenedTop = MutableStateFlow(tab.value == DiscoverTab.TOP)
 
+	/**
+	 * Recommendations further down (0.2.8, point 10): more titles come in as the reader scrolls past the end, from
+	 * the next pages of their sources. Started again from the top when the filter changes or the screen refreshes.
+	 */
+	private val moreFound = MutableStateFlow<List<Manga>>(emptyList())
+	private val isLoadingMore = MutableStateFlow(false)
+	private var moreJob: kotlinx.coroutines.Job? = null
+	private var moreOffsets = HashMap<String, Int>()
+	private var moreExhausted = HashSet<String>()
+	private var isMoreEnded = false
+	private var moreKey: Pair<DiscoverFilter, Int>? = null
+
 	/** Kept between one drawing of the screen and the next, which happens every time another source answers. */
 	private val models = ConcurrentHashMap<Long, MangaListModel>()
 
@@ -237,10 +249,10 @@ class DiscoverViewModel @Inject constructor(
 		combine(filter, hasSources, dismissed, profile, isTipOpen, ::ForYouSetting),
 		forYou,
 		newFinds,
-		combine(categoryRows, likeRows, ::Pair),
+		combine(categoryRows, likeRows, combine(moreFound, isLoadingMore, ::Pair), ::Triple),
 		passedOver,
-	) { setting, forYou, finds, (rows, likes), passedOver ->
-		ForYouSnapshot(setting, forYou, finds, rows, likes, passedOver)
+	) { setting, forYou, finds, (rows, likes, more), passedOver ->
+		ForYouSnapshot(setting, forYou, finds, rows, likes, passedOver, more.first, more.second)
 	}
 		// Answers come in bursts, and drawing all of it for each is the slowest thing on this screen
 		.debounce { if (it.isSettled) 0L else REDRAW_DELAY_MS }
@@ -310,6 +322,41 @@ class DiscoverViewModel @Inject constructor(
 	}
 
 	fun refresh() = invalidateContent(manual = true)
+
+	/** The reader reached the end of the recommendations: fetch some more, one step at a time. */
+	fun loadMore() {
+		if (tab.value != DiscoverTab.FOR_YOU || moreJob?.isActive == true) return
+		val key = filter.value to refreshes.value
+		if (key != moreKey) {
+			// Another filter, or a refresh: start over from the first pages
+			moreKey = key
+			moreOffsets = HashMap()
+			moreExhausted = HashSet()
+			isMoreEnded = false
+			moreFound.value = emptyList()
+		}
+		if (isMoreEnded) return
+		val offsets = moreOffsets
+		val exhausted = moreExhausted
+		moreJob = viewModelScope.launch(Dispatchers.Default) {
+			isLoadingMore.value = true
+			try {
+				val found = repository.getMorePopular(key.first, offsets, exhausted)
+				if (key != moreKey) return@launch
+				if (found.isEmpty()) {
+					isMoreEnded = true
+				} else {
+					moreFound.update { (it + found).distinctBy { manga -> manga.id } }
+				}
+			} catch (e: kotlinx.coroutines.CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				Log.w("Discover", "More recommendations", e)
+			} finally {
+				isLoadingMore.value = false
+			}
+		}
+	}
 
 	@Synchronized
 	private fun invalidateContent(manual: Boolean) {
@@ -463,9 +510,20 @@ class DiscoverViewModel @Inject constructor(
 			)
 		}
 		val more = recommended.drop(FEATURED_COUNT) + (forYou + rowManga + finds.manga).notShownYet(MAX_GRID)
-		if (more.isNotEmpty()) {
+		// Further down, as the reader scrolls: never a title already on the screen or passed over
+		// Only what was found for this filter, since this refresh
+		val further = if (moreKey == snapshot.setting.filter to refreshes.value) {
+			snapshot.more.notShownYet(Int.MAX_VALUE)
+		} else {
+			emptyList()
+		}
+		if (more.isNotEmpty() || further.isNotEmpty()) {
 			add(ListHeader(R.string.more_for_you))
 			addAll(more.toModels())
+			addAll(further.toModels())
+		}
+		if (snapshot.isLoadingMore) {
+			repeat(MORE_PLACEHOLDERS) { add(DiscoverPlaceholder(PLACEHOLDERS + it)) }
 		}
 		if (shown.isEmpty() && snapshot.isSettled) {
 			add(nothingFound(snapshot.setting.filter))
@@ -548,6 +606,8 @@ class DiscoverViewModel @Inject constructor(
 		val rows: List<Pair<ReaderCategory, DiscoverSection>>,
 		val likes: List<Pair<Manga, DiscoverSection>>,
 		val passedOver: Map<Long, Int>,
+		val more: List<Manga>,
+		val isLoadingMore: Boolean,
 	) {
 		/** Nothing more is on its way, so this is worth drawing right away. */
 		val isSettled: Boolean
@@ -558,6 +618,7 @@ class DiscoverViewModel @Inject constructor(
 		const val FEATURED_COUNT = 6
 		const val ROW_SIZE = 15
 		const val MAX_GRID = 60
+		const val MORE_PLACEHOLDERS = 3
 		const val PLACEHOLDERS = 9
 		const val KEEP_RUNNING_MS = 0L
 		const val REDRAW_DELAY_MS = 120L

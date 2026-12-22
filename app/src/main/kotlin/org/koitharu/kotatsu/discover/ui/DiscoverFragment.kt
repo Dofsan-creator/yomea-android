@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.discover.ui
 
+import org.koitharu.kotatsu.core.ui.list.PaginationScrollListener
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -73,6 +74,10 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 
 private const val MAX_POOLED_COVERS = 24
+
+/** Covers left before the end of the recommendations when more are asked for. */
+private const val MORE_THRESHOLD = 6
+
 private object ResetDiscoverFilters
 
 /**
@@ -346,6 +351,17 @@ class DiscoverFragment :
 		page.layoutManager = grid
 		columnResolvers += SpanSizeResolver(page, getColumnWidth()).also { it.attach() }
 		page.addItemDecoration(TypedListSpacingDecoration(page.context, false))
+		if (tab == DiscoverTab.FOR_YOU) {
+			// 0.2.8 (point 10): more recommendations come in near the end of the list
+			page.addOnScrollListener(
+				PaginationScrollListener(
+					MORE_THRESHOLD,
+					object : PaginationScrollListener.Callback {
+						override fun onScrolledToEnd() = viewModel.loadMore()
+					},
+				),
+			)
+		}
 		val content = if (tab == DiscoverTab.FOR_YOU) viewModel.forYouContent else viewModel.topContent
 		content.observe(viewLifecycleOwner, listAdapter)
 		return page
