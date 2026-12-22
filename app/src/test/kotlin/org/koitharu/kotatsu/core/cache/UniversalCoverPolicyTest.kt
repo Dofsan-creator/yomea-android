@@ -55,6 +55,42 @@ class UniversalCoverPolicyTest {
     }
 
     @Test
+    fun acceptsCoversOnTheSiteSubDomains() {
+        for (url in listOf(
+            "https://cdn2.mangakawaii.fr/uploads/manga/witchriv/cover/cover_250x350.jpg",
+            "https://www.mangakawaii.fr/uploads/cover.webp",
+            "https://mangakawaii.fr/uploads/cover.webp",
+        )) {
+            assertEquals(
+                url,
+                CoverIndexPolicy.publicCover(
+                    "MANGAKAWAII", "www.mangakawaii.fr", url,
+                ),
+            )
+        }
+        for (url in listOf(
+            "https://mangakawaii.fr.evil.org/a.jpg",
+            "https://evilmangakawaii.fr/a.jpg",
+            "https://cdn.other-site.fr/a.jpg",
+        )) {
+            assertNull(
+                CoverIndexPolicy.publicCover(
+                    "MANGAKAWAII", "www.mangakawaii.fr", url,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun storeKeepsSubDomainCovers() {
+        val store = CoverIndexStore(folder.newFolder())
+        val hosts = CoverIndexPolicy.allowedHosts("SOURCE_A", "www.example.org")
+        val url = "https://cdn.example.org/covers/1.jpg"
+        assertTrue(store.put("SOURCE_A", "www.example.org", 1L, url, null, hosts))
+        assertEquals(url, store.get("SOURCE_A", "www.example.org", 1L, hosts)?.url)
+    }
+
+    @Test
     fun rejectsLocalHosts() {
         for (domain in listOf(
             "127.0.0.1",

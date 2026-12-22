@@ -156,8 +156,6 @@ internal class CoverIndexStore(
             uri.rawFragment == null &&
             (uri.port == -1 || uri.port == 443) &&
             !uri.rawPath.isNullOrBlank() &&
-            allowedHosts.any {
-                it.equals(host, ignoreCase = true)
-            }
+            CoverIndexPolicy.isAllowedHost(host, allowedHosts)
     }
 }

@@ -33,8 +33,19 @@ internal object CoverIndexPolicy {
             return emptySet()
         }
 
-        return setOf(host)
+        return setOf(host.removePrefix("www."))
     }
+
+    /**
+     * A cover may sit on the source's own domain or on one of its sub-domains
+     * (cdn.example.org, cdn2.example.org), never on a look-alike such as
+     * example.org.evil.org.
+     */
+    fun isAllowedHost(host: String, allowedHosts: Set<String>): Boolean =
+        allowedHosts.any {
+            host.equals(it, ignoreCase = true) ||
+                host.endsWith(".$it", ignoreCase = true)
+        }
 
     fun publicCover(
         source: String,
@@ -67,9 +78,7 @@ internal object CoverIndexPolicy {
             uri.rawQuery != null ||
             uri.rawFragment != null ||
             (uri.port != -1 && uri.port != 443) ||
-            allowedHosts(source, domain).none {
-                it.equals(host, ignoreCase = true)
-            }
+            !isAllowedHost(host, allowedHosts(source, domain))
         ) {
             return null
         }
