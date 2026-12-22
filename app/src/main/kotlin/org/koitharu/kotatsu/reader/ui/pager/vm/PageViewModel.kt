@@ -46,6 +46,7 @@ class PageViewModel(
 	private var job: Job? = null
 	private var cachedBounds: Rect? = null
 	private var boundPage: MangaPage? = null
+	private var evictedReloads = 0
 
 	/** The page as downloaded. Hidden parts are left out while decoding, so this is always the whole of it. */
 	private var rawUri: Uri? = null
@@ -79,6 +80,7 @@ class PageViewModel(
 	fun isLoading() = job?.isActive == true
 
 	fun onBind(page: MangaPage) {
+		evictedReloads = 0
 		val prevJob = job
 		job = scope.launch(Dispatchers.Default) {
 			prevJob?.cancelAndJoin()
@@ -169,6 +171,9 @@ class PageViewModel(
 
 	private fun onLoadFailed(e: Throwable, canConvert: Boolean) {
 		e.printStackTraceDebug()
+		if (reloadIfEvicted()) {
+			return
+		}
 
 		state.update { currentState ->
 			if (currentState is PageState.Loaded) {
@@ -183,6 +188,26 @@ class PageViewModel(
 				currentState
 			}
 		}
+	}
+
+	/**
+	 * The page cache can let go of a file between the page being loaded and the view opening it (a full cache,
+	 * a long stay on one page). Showing "File not found" then is no use: the page is loaded again, once.
+	 */
+	private fun reloadIfEvicted(): Boolean {
+		val loaded = state.value as? PageState.Loaded ?: return false
+		val uri = (loaded.source as? ImageSource.Uri)?.uri ?: return false
+		val page = boundPage ?: return false
+		if (evictedReloads >= 1 || !uri.isFileUri() || uri.toFile().exists()) {
+			return false
+		}
+		evictedReloads++
+		val prevJob = job
+		job = scope.launch(Dispatchers.Default) {
+			prevJob?.join()
+			doLoad(page, force = true)
+		}
+		return true
 	}
 
 	private fun tryConvert(uri: Uri, e: Throwable) {

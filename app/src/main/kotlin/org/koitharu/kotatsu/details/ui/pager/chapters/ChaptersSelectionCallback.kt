@@ -39,11 +39,13 @@ class ChaptersSelectionCallback(
 		val selectedIds = controller.peekCheckedIds()
 		val allItems = viewModel.chapters.value
 		val items = allItems.withIndex().filter { it.value.chapter.id in selectedIds }
-		var canSave = true
+		// Saving is offered while one chapter of the selection can still be downloaded: a selection that takes in a
+		// chapter already saved used to lose the download button, leaving only the long way through the menu
+		var canSave = false
 		var canDelete = true
 		items.forEach { (_, x) ->
 			val isLocal = x.isDownloaded || x.chapter.source == LocalMangaSource
-			if (isLocal || !permitsDownload(x.chapter.source.name)) canSave = false
+			if (!isLocal && permitsDownload(x.chapter.source.name)) canSave = true
 			if (!isLocal) canDelete = false
 		}
 		menu.findItem(R.id.action_save).isVisible = canSave
@@ -65,7 +67,11 @@ class ChaptersSelectionCallback(
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean {
 		return when (item.itemId) {
 			R.id.action_save -> {
-				val snapshot = controller.snapshot()
+				// Only the chapters not saved yet
+				val notSaved = viewModel.chapters.value.filter {
+					!it.isDownloaded && it.chapter.source != LocalMangaSource
+				}.mapTo(HashSet()) { it.chapter.id }
+				val snapshot = controller.snapshot().filterTo(HashSet()) { it in notSaved }
 				mode?.finish()
 				if (snapshot.isNotEmpty()) {
 					router.askForDownloadOverMeteredNetwork {
