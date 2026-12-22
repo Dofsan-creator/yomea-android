@@ -49,8 +49,13 @@ import kotlinx.coroutines.withContext
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.sourcescore.ui.CommunityRatingDelegate
 import org.koitharu.kotatsu.sourcescore.ui.CommunityCommentsSheet
+import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.resolve.DialogErrorObserver
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.network.CommonHeaders
+import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.core.parser.ParserMangaRepository
+import org.koitharu.kotatsu.reader.ui.site.ReaderSitePage
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.MangaIntent
 import org.koitharu.kotatsu.core.nav.ReaderIntent
@@ -125,6 +130,9 @@ class ReaderActivity :
     @Inject
     lateinit var screenOrientationHelper: ScreenOrientationHelper
 
+    @Inject
+    lateinit var mangaRepositoryFactory: MangaRepository.Factory
+
     private val idlingDetector = IdlingDetector(TimeUnit.SECONDS.toMillis(10), this)
 
     private val viewModel: ReaderViewModel by viewModels()
@@ -140,10 +148,14 @@ class ReaderActivity :
     private lateinit var controlDelegate: ReaderControlDelegate
     private var gestureInsets: Insets = Insets.NONE
     private lateinit var readerManager: ReaderManager
-    private val hideUiRunnable = Runnable { setUiIsVisible(false) }
+    // Taps on the site page go to the site, so the bars could not be brought back: keep them there
+    private val hideUiRunnable = Runnable { if (sitePage?.isShown != true) setUiIsVisible(false) }
     private val hideEInkFlashRunnable = Runnable { einkFlashView.isVisible = false }
     private lateinit var einkFlashView: View
     private var eInkFlashCounter = 0
+
+    /** 0.2.8: the chapter's page on the site, shown inside the reader when Yomea cannot read it. */
+    private var sitePage: ReaderSitePage? = null
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -173,6 +185,9 @@ class ReaderActivity :
         }
         onBackPressedDispatcher.addCallback(this, eraseBackCallback)
         viewBinding.eraseOverlay.onActiveChanged = { eraseBackCallback.isEnabled = it }
+        sitePage = ReaderSitePage(viewBinding.sitePage) { isLoading ->
+            if (isLoading) viewBinding.toastView.show(R.string.loading_) else viewBinding.toastView.hide()
+        }.also { onBackPressedDispatcher.addCallback(this, it.backCallback) }
         offerEraseTutorial()
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
@@ -207,6 +222,9 @@ class ReaderActivity :
             },
         )
         viewModel.onLoadingError.observeEvent(this) { error ->
+            if (error is InteractiveActionRequiredException && showSitePage(error)) {
+                return@observeEvent
+            }
             loadingErrorDialog.emit(error)
         }
         val errorSnackbar = SnackbarErrorObserver(
@@ -275,6 +293,7 @@ class ReaderActivity :
             return
         }
         paceTracker.refresh()
+        sitePage?.onResume()
     }
 
     override fun onPause() {
@@ -282,6 +301,7 @@ class ReaderActivity :
         if (isHandedOver) {
             return
         }
+        sitePage?.onPause()
         paceTracker.refresh()
         paceTracker.persist()
         viewModel.onPause()
@@ -292,6 +312,38 @@ class ReaderActivity :
         if (!isHandedOver) {
             viewModel.onStop()
         }
+    }
+
+    override fun onDestroy() {
+        sitePage?.destroy()
+        sitePage = null
+        super.onDestroy()
+    }
+
+    /**
+     * Shows the chapter's page on the site inside the reader, for sources that Yomea cannot read
+     * itself (the parser asked for a browser action). Returns false to keep the usual dialog.
+     */
+    private fun showSitePage(e: InteractiveActionRequiredException): Boolean {
+        val page = sitePage ?: return false
+        val userAgent = (mangaRepositoryFactory.create(e.source) as? ParserMangaRepository)
+            ?.getRequestHeaders()?.get(CommonHeaders.USER_AGENT)
+        if (!page.show(e.url, userAgent)) {
+            return false
+        }
+        setUiIsVisible(true)
+        // No pages, so no reader state: name the manga and the chapter shown by the site
+        viewModel.siteChapterTitle(resources)?.let { (manga, chapter) ->
+            title = manga
+            supportActionBar?.subtitle = chapter
+        }
+        viewBinding.root.post {
+            page.setInsets(
+                top = if (viewBinding.appbarTop.isVisible) viewBinding.appbarTop.height else 0,
+                bottom = viewBinding.toolbarDocked?.takeIf { it.isVisible }?.height ?: 0,
+            )
+        }
+        return true
     }
 
     private fun openTextReader() {
@@ -386,6 +438,10 @@ class ReaderActivity :
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
         val (isLoading, hasPages) = value
         paceTracker.setLoading(isLoading)
+        if (isLoading || hasPages) {
+            // Another chapter is loading, or Yomea can read this one itself: leave the site page
+            sitePage?.hide()
+        }
         val showLoadingLayout = isLoading && !hasPages
         if (viewBinding.layoutLoading.isVisible != showLoadingLayout) {
             val transition = Fade().addTarget(viewBinding.layoutLoading)

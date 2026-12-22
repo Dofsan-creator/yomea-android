@@ -37,8 +37,10 @@ import org.koitharu.kotatsu.core.model.MangaHistory
 import org.koitharu.kotatsu.bookmarks.domain.Bookmark
 import org.koitharu.kotatsu.bookmarks.domain.BookmarksRepository
 import org.koitharu.kotatsu.core.exceptions.EmptyMangaException
+import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaAutoResolveCoordinator
+import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.core.model.getPreferredBranch
 import org.koitharu.kotatsu.core.model.isTextChapter
 import org.koitharu.kotatsu.core.nav.MangaIntent
@@ -145,6 +147,9 @@ class ReaderViewModel @Inject constructor(
     /** Fired once the title is known to be a book, which the text reader shows and this one cannot. */
     val onOpenTextReader = MutableEventFlow<Unit>()
     private var isBookHandOff = false
+
+    /** First chapter that its source lets read only on its site: the reader settles on it once the error is shown. */
+    private var siteOnlyState: ReaderState? = null
     val uiState = MutableStateFlow<ReaderUiState?>(null)
 
     val isIncognitoMode = MutableStateFlow(savedStateHandle.get<Boolean>(ReaderIntent.EXTRA_INCOGNITO))
@@ -356,13 +361,37 @@ class ReaderViewModel @Inject constructor(
         }?.toMangaPage()
     }
 
+    /**
+     * Loads the chapter of a chapter switch. When its source only lets it be read on its site
+     * (0.2.8, E2), the reader still moves to that chapter, state and history included, and the
+     * activity shows the chapter's site page; previous and next then go on from there.
+     */
+    private suspend fun loadChapterForSwitch(newState: ReaderState): Boolean = try {
+        chaptersLoader.loadSingleChapter(newState.chapterId)
+        true
+    } catch (e: InteractiveActionRequiredException) {
+        saveCurrentState(newState)
+        onLoadingError.call(e)
+        false
+    }
+
+    /** Title of a chapter the reader shows as a site page, for the toolbar. */
+    fun siteChapterTitle(resources: android.content.res.Resources): Pair<String, String>? {
+        val details = mangaDetails.value ?: return null
+        val chapterId = readingState.value?.chapterId ?: return null
+        val chapters = details.allChapters
+        val index = chapters.indexOfFirst { it.id == chapterId }
+        val chapter = chapters.getOrNull(index) ?: return null
+        return details.toManga().title to chapter.getLocalizedTitle(resources, index)
+    }
+
     fun switchChapter(id: Long, page: Int) {
         val prevJob = loadingJob
         loadingJob = launchLoadingJob(Dispatchers.Default) {
             prevJob?.cancelAndJoin()
             content.value = ReaderContent(emptyList(), null)
-            chaptersLoader.loadSingleChapter(id)
             val newState = ReaderState(id, page, 0)
+            if (!loadChapterForSwitch(newState)) return@launchLoadingJob
             publishPages(newState)
             saveCurrentState(newState)
         }
@@ -385,12 +414,12 @@ class ReaderViewModel @Inject constructor(
                 prevState.chapterId
             }
             content.value = ReaderContent(emptyList(), null)
-            chaptersLoader.loadSingleChapter(newChapterId)
             val newState = ReaderState(
                 chapterId = newChapterId,
                 page = if (delta == 0) prevState.page else 0,
                 scroll = if (delta == 0) prevState.scroll else 0,
             )
+            if (!loadChapterForSwitch(newState)) return@launchLoadingJob
             publishPages(newState)
             saveCurrentState(newState)
         }
@@ -520,6 +549,7 @@ class ReaderViewModel @Inject constructor(
                                 chaptersLoader.loadSingleChapter(newState.chapterId)
                             } catch (e: Exception) {
                                 readingState.value = null // try next time
+                                siteOnlyState = newState.takeIf { e is InteractiveActionRequiredException }
                                 exception = e.mergeWith(exception)
                                 return@collect
                             }
@@ -577,6 +607,10 @@ class ReaderViewModel @Inject constructor(
 
                     else -> null
                 } ?: IllegalStateException("Unable to load manga. This should never happen. Please report")
+                // Read on the site (0.2.8, E2): stay on that chapter, so the toolbar names it, history keeps
+                // it, and previous and next go on from it while the activity shows its site page
+                siteOnlyState?.takeIf { loadingError is InteractiveActionRequiredException }?.let { saveCurrentState(it) }
+                siteOnlyState = null
                 onLoadingError.call(loadingError)
             } else exception?.let { e ->
                 // manga has been loaded but error occurred; don't interrupt local reading with remote refresh errors

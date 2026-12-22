@@ -13,6 +13,13 @@
 		android:layout_height="match_parent"
 		tools:background="@color/grey" />
 
+	<FrameLayout
+		android:id="@+id/site_page"
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:background="?android:colorBackground"
+		android:visibility="gone" />
+
 	<org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 		android:id="@+id/zoomControl"
 		android:layout_width="wrap_content"
