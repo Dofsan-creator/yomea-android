@@ -60,6 +60,15 @@ class AboutSettingsFragment : BasePreferenceFragment(R.string.about) {
 			"yomea_about_issues" -> openLink("$PROJECT_URL/issues", preference.title)
 			"yomea_about_license" -> openLink("$PROJECT_URL/blob/v0.1.7/LICENSE", preference.title)
 			"yomea_about_credits" -> openLink("$PROJECT_URL/blob/v0.1.7/README-UPSTREAM.md", preference.title)
+			"yomea_about_privacy" -> {
+				// In the app itself: readable offline, and always the policy of this version
+				com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+					.setTitle(R.string.yomea_privacy_policy)
+					.setMessage(R.string.yomea_privacy_policy_text)
+					.setPositiveButton(android.R.string.ok, null)
+					.show()
+				true
+			}
 
 			KEY_PARSERS_VERSION -> {
 				if (viewModel.isParsersUpdateSupported) {

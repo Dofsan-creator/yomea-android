@@ -31,5 +31,7 @@
             android:title="@string/yomea_about_license" android:summary="@string/yomea_about_license_summary"/>
         <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_info_outline" android:key="yomea_about_credits" android:persistent="false"
             android:title="@string/yomea_about_credits" android:summary="@string/yomea_about_credits_summary"/>
+        <Preference android:layout="@layout/preference_yomea_card" android:icon="@drawable/ic_data_privacy" android:key="yomea_about_privacy" android:persistent="false"
+            android:title="@string/yomea_privacy_policy" android:summary="@string/yomea_privacy_policy_summary"/>
     </PreferenceCategory>
 </PreferenceScreen>
