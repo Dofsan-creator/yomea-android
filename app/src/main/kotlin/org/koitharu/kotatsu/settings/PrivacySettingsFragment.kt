@@ -17,6 +17,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.ScreenshotsPolicy
 import org.koitharu.kotatsu.core.prefs.TriStateOption
 import org.koitharu.kotatsu.core.ui.BasePreferenceFragment
+import org.koitharu.kotatsu.core.ui.dialog.AdultContentConfirmation
 import org.koitharu.kotatsu.core.util.ext.setDefaultValueCompat
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.parsers.util.names
@@ -62,6 +63,17 @@ class PrivacySettingsFragment :
 				router.openStatistic()
 				true
 			}
+		findPreference<TwoStatePreference>(AppSettings.KEY_DISABLE_NSFW)?.setOnPreferenceChangeListener { pref, value ->
+			// Showing adult content: confirm the reader's age first, once
+			if (value != false || settings.isAdultContentConfirmed) {
+				true
+			} else {
+				AdultContentConfirmation.confirm(requireContext(), settings) {
+					(pref as TwoStatePreference).isChecked = false
+				}
+				false
+			}
+		}
 		findPreference<TwoStatePreference>(CommunitySettings.KEY_TELEMETRY)?.setOnPreferenceChangeListener { _, value ->
 			communitySettings.isTelemetryEnabled = value == true
 			true

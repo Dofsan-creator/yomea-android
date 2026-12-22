@@ -1292,4 +1292,7 @@
     <string name="reader_site_reload">Recharger la page</string>
     <string name="site_too_slow">Le site met trop de temps à répondre. Réessayez plus tard.</string>
     <string name="site_not_responding">Le site ne répond pas (%1$d). Réessayez plus tard.</string>
+    <string name="adult_content_title">Contenu pour adultes</string>
+    <string name="adult_content_message">Ce contenu est réservé aux adultes. Confirmez-vous avoir 18 ans ou plus ?</string>
+    <string name="adult_content_confirm">J\'ai 18 ans ou plus</string>
 </resources>

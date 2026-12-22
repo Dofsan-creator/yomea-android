@@ -60,10 +60,18 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	private val mangaListBadgesDefault = ArraySet(context.resources.getStringArray(R.array.values_list_badges))
 
 	init {
+		val isExistingInstall by lazy(LazyThreadSafetyMode.NONE) {
+			prefs.all.isNotEmpty() || context.getDatabasePath("kotatsu-db").exists()
+		}
+		if (!prefs.contains(KEY_DISABLE_NSFW)) {
+			// 0.2.8 (A1): adult content is hidden on a new install. An update keeps what the reader had,
+			// which was shown unless turned off
+			val isNew = !isExistingInstall
+			prefs.edit { putBoolean(KEY_DISABLE_NSFW, isNew) }
+		}
 		if (!prefs.contains(KEY_COLOR_THEME)) {
 			// Preserve the previous default for existing installs upgrading to this version,
 			// while defaulting brand-new installs to Expressive (when Dynamic Colors are available).
-			val isExistingInstall = prefs.all.isNotEmpty() || context.getDatabasePath("kotatsu-db").exists()
 			val initialScheme = if (isExistingInstall) ColorScheme.legacyDefault else ColorScheme.default
 			prefs.edit { putEnumValue(KEY_COLOR_THEME, initialScheme) }
 		}
@@ -156,6 +164,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isNsfwContentDisabled: Boolean
 		get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 		set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
+
+	/** The reader confirmed being of age, once, before adult content was first shown (0.2.8, A1). */
+	var isAdultContentConfirmed: Boolean
+		get() = prefs.getBoolean(KEY_ADULT_CONFIRMED, false)
+		set(value) = prefs.edit { putBoolean(KEY_ADULT_CONFIRMED, value) }
 
 	/** Main catalogue language. Empty follows the app/system language. */
 	var discoverPrimaryLanguage: String
@@ -1159,6 +1172,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_IMAGES_PROXY = "images_proxy_2"
 		const val KEY_LOCAL_MANGA_DIRS = "local_manga_dirs"
 		const val KEY_DISABLE_NSFW = "no_nsfw"
+		const val KEY_ADULT_CONFIRMED = "adult_content_confirmed"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"
