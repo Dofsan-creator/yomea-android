@@ -1,12 +1,11 @@
 package org.koitharu.kotatsu.search.ui.multi.adapter
 
-import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import android.content.Context
-import androidx.recyclerview.widget.RecyclerView.RecycledViewPool
+import android.view.View
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.ui.BaseListAdapter
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.ui.list.fastscroll.FastScroller
-import org.koitharu.kotatsu.list.ui.MangaSelectionDecoration
+import org.koitharu.kotatsu.discover.ui.discoverEditorialAD
 import org.koitharu.kotatsu.list.ui.adapter.ListItemType
 import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
 import org.koitharu.kotatsu.list.ui.adapter.buttonFooterAD
@@ -15,30 +14,18 @@ import org.koitharu.kotatsu.list.ui.adapter.errorStateListAD
 import org.koitharu.kotatsu.list.ui.adapter.loadingFooterAD
 import org.koitharu.kotatsu.list.ui.adapter.loadingStateAD
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.size.ItemSizeResolver
-import org.koitharu.kotatsu.search.ui.multi.SearchResultsListModel
 
+/** 0.2.8: the results in one grid, with the cards of the recommendations ("Not interested" included). */
 class SearchAdapter(
 	listener: MangaListListener,
-	itemClickListener: OnListItemClickListener<SearchResultsListModel>,
 	sizeResolver: ItemSizeResolver,
-	selectionDecoration: MangaSelectionDecoration,
-	onDismissClick: (MangaListModel, android.view.View) -> Unit,
+	onDismissClick: (MangaListModel, View) -> Unit,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
 
 	init {
-		val pool = RecycledViewPool()
-		addDelegate(
-			ListItemType.MANGA_NESTED_GROUP,
-			searchResultsAD(
-				sharedPool = pool,
-				sizeResolver = sizeResolver,
-				selectionDecoration = selectionDecoration,
-				listener = listener,
-				itemClickListener = itemClickListener,
-				onDismissClick = onDismissClick,
-			),
-		)
+		addDelegate(ListItemType.MANGA_GRID, discoverEditorialAD(sizeResolver, listener, onDismissClick))
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())
 		addDelegate(ListItemType.FOOTER_LOADING, loadingFooterAD())
 		addDelegate(ListItemType.STATE_EMPTY, emptyStateListAD(listener))
@@ -47,6 +34,6 @@ class SearchAdapter(
 	}
 
 	override fun getSectionText(context: Context, position: Int): CharSequence? {
-		return (items.getOrNull(position) as? SearchResultsListModel)?.getTitle(context)
+		return (items.getOrNull(position) as? MangaListModel)?.manga?.source?.getTitle(context)
 	}
 }

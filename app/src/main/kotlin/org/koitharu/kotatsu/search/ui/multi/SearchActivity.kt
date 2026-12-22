@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
@@ -21,18 +22,18 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.list.ListSelectionController
-import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
+import org.koitharu.kotatsu.core.ui.util.SpanSizeResolver
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.ui.widgets.TipView
 import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.invalidateNestedItemDecorations
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.databinding.ActivitySearchBinding
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.ui.MangaSelectionDecoration
+import org.koitharu.kotatsu.list.ui.adapter.ListItemType
 import org.koitharu.kotatsu.list.ui.adapter.MangaListListener
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.list.ui.model.ListHeader
@@ -44,6 +45,7 @@ import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.ui.multi.adapter.SearchAdapter
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class SearchActivity :
@@ -77,20 +79,15 @@ class SearchActivity :
 			SearchKind.TAG -> getString(R.string.inline_preference_pattern, getString(R.string.genre), viewModel.query)
 		}
 
-		val itemClickListener = OnListItemClickListener<SearchResultsListModel> { item, view ->
-			val states = viewModel.selectedStates.value
-			if (item.listFilter == null) {
-				router.openSearch(item.source, viewModel.query)
-			} else {
-				val filter = if (states.isNotEmpty() && item.listFilter.states.isEmpty()) {
-					item.listFilter.copy(states = states)
-				} else {
-					item.listFilter
-				}
-				router.openList(item.source, filter, item.sortOrder)
-			}
-		}
-		val sizeResolver = DynamicItemSizeResolver(resources, this, settings, adjustWidth = true)
+		// 0.2.8: the size and the columns of the recommendations, so the results look the same
+		val sizeResolver = DynamicItemSizeResolver(
+			resources = resources,
+			lifecycleOwner = this,
+			settings = settings,
+			adjustWidth = false,
+			sizeKey = AppSettings.KEY_GRID_SIZE_DISCOVER,
+			sizeOf = { it.gridSizeDiscover },
+		)
 		val selectionDecoration = MangaSelectionDecoration(this)
 		selectionController = ListSelectionController(
 			appCompatDelegate = delegate,
@@ -100,14 +97,22 @@ class SearchActivity :
 		)
 		val adapter = SearchAdapter(
 			listener = this,
-			itemClickListener = itemClickListener,
 			sizeResolver = sizeResolver,
-			selectionDecoration = selectionDecoration,
 			onDismissClick = { item, _ -> dismissWithUndo(item.manga) },
 		)
+		val grid = GridLayoutManager(this, 3)
+		grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+			override fun getSpanSize(position: Int): Int =
+				if (adapter.getItemViewType(position) == ListItemType.MANGA_GRID.ordinal) 1 else grid.spanCount
+		}
+		viewBinding.recyclerView.layoutManager = grid
 		viewBinding.recyclerView.adapter = adapter
 		viewBinding.recyclerView.setHasFixedSize(true)
-		viewBinding.recyclerView.addItemDecoration(TypedListSpacingDecoration(this, true))
+		viewBinding.recyclerView.addItemDecoration(selectionDecoration)
+		viewBinding.recyclerView.addItemDecoration(TypedListSpacingDecoration(this, false))
+		val columnWidth = (resources.getDimension(R.dimen.preferred_grid_width) * settings.gridSizeDiscover / 100f)
+			.coerceAtLeast(108f * resources.displayMetrics.density).roundToInt()
+		SpanSizeResolver(viewBinding.recyclerView, columnWidth).attach()
 
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		supportActionBar?.setSubtitle(R.string.search_results)
@@ -206,7 +211,7 @@ class SearchActivity :
 	override fun onSecondaryButtonClick(tipView: TipView) = Unit
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
-		viewBinding.recyclerView.invalidateNestedItemDecorations()
+		viewBinding.recyclerView.invalidateItemDecorations()
 	}
 
 	override fun onCreateActionMode(

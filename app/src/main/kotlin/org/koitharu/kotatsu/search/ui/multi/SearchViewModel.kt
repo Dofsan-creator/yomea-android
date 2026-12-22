@@ -45,10 +45,10 @@ import org.koitharu.kotatsu.list.ui.model.EmptyState
 import org.koitharu.kotatsu.list.ui.model.ListModel
 import org.koitharu.kotatsu.list.ui.model.LoadingFooter
 import org.koitharu.kotatsu.list.ui.model.LoadingState
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaState
-import org.koitharu.kotatsu.parsers.model.ParserMangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.SearchV2Helper
@@ -101,13 +101,10 @@ class SearchViewModel @Inject constructor(
 		includeDisabledSources,
 		hideEmpty,
 		_selectedStates,
-	) { list, loading, includeDisabled, hideEmptyVal, states ->
-		val stateFiltered = filterResultsByStates(list, states)
-		val filteredList = if (hideEmptyVal) {
-			stateFiltered.filter { it.list.isNotEmpty() }
-		} else {
-			stateFiltered
-		}.sortedForDisplay()
+	) { list, loading, includeDisabled, _, states ->
+		// 0.2.8: one grid, as the recommendations; a source that failed or answered nothing is not shown
+		val rows = filterResultsByStates(list, states).filter { it.list.isNotEmpty() }.sortedForDisplay()
+		val filteredList = flattenForGrid(rows, query)
 		when {
 			filteredList.isEmpty() -> listOf(
 				when {
@@ -259,11 +256,15 @@ class SearchViewModel @Inject constructor(
 		searchHelper(query, kind, states)
 	}.fold(
 		onSuccess = { result ->
-			if (result == null || result.manga.isEmpty()) {
+			// 0.2.8: with adult content hidden, an adult title is left out of the results as everywhere else
+			val manga = result?.manga?.let { found ->
+				if (settings.isNsfwContentDisabled) found.filterNot { it.isNsfw() } else found
+			}
+			if (result == null || manga.isNullOrEmpty()) {
 				null
 			} else {
 				val list = mangaListMapper.toListModelList(
-					manga = result.manga,
+					manga = manga,
 					mode = ListMode.GRID,
 				)
 				SearchResultsListModel(
@@ -278,20 +279,9 @@ class SearchViewModel @Inject constructor(
 			}
 		},
 		onFailure = { error ->
+			// 0.2.8: a source that fails (Cloudflare, captcha, site down) is left out of the results
 			error.printStackTraceDebug()
-			if (source is ParserMangaSource && source.isBroken) {
-				null
-			} else {
-				SearchResultsListModel(
-					titleResId = 0,
-					source = source,
-					listFilter = null,
-					sortOrder = null,
-					list = emptyList(),
-					error = error,
-					isHot = displayRanks[source.name]?.isHot == true,
-				)
-			}
+			null
 		},
 	)
 
@@ -476,6 +466,69 @@ class SearchViewModel @Inject constructor(
 	}
 
 	companion object {
+
+		/**
+		 * The rows of every source made into one grid, as the recommendations show them: the titles closest to
+		 * the query first, then one from each source in turn, best ranked source first. A title found twice
+		 * (in the history and on its source, say) is shown once.
+		 *
+		 * Some sites answer any search with their latest titles. When other sources found titles that match,
+		 * a source none of whose titles matches is left out; when nothing matches anywhere (a title known
+		 * under another name, say), everything is kept.
+		 */
+		internal fun flattenForGrid(rows: List<SearchResultsListModel>, query: String): List<MangaListModel> {
+			val needle = normalizeForSearch(query)
+			val words = needle.split(' ').filter { it.isNotEmpty() }
+			val entries = ArrayList<GridEntry>()
+			rows.forEachIndexed { rowIndex, row ->
+				val own = if (row.titleResId != 0 || row.source == LocalMangaSource) 1 else 0
+				row.list.forEachIndexed { position, item ->
+					entries += GridEntry(item, relevance(item.manga, needle, words), own, position, rowIndex)
+				}
+			}
+			val matchingRows = entries.filter { it.score > 0 }.mapTo(HashSet()) { it.row }
+			if (matchingRows.isNotEmpty()) {
+				entries.retainAll { it.own == 1 || it.row in matchingRows }
+			}
+			val seen = HashSet<Long>()
+			return entries.sortedWith(
+				compareByDescending<GridEntry> { it.score }
+					.thenByDescending { it.own }
+					.thenBy { it.position }
+					.thenBy { it.row },
+			).mapNotNull { entry -> entry.item.takeIf { seen.add(it.id) } }
+		}
+
+		private class GridEntry(val item: MangaListModel, val score: Int, val own: Int, val position: Int, val row: Int)
+
+		/** 3: a title is the query; 2: a title holds it; 1: a title holds each of its words; 0: none of these. */
+		internal fun relevance(manga: Manga, needle: String, words: List<String>): Int {
+			if (needle.isEmpty()) return 0
+			var best = 0
+			for (title in sequenceOf(manga.title) + manga.altTitles.asSequence()) {
+				val t = normalizeForSearch(title)
+				val score = when {
+					t == needle -> 3
+					t.contains(needle) -> 2
+					words.isNotEmpty() && words.all { t.contains(it) } -> 1
+					else -> 0
+				}
+				if (score > best) best = score
+				if (best == 3) break
+			}
+			return best
+		}
+
+		private val MARKS = Regex("\\p{M}+")
+		private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
+
+		internal fun normalizeForSearch(text: String): String = java.text.Normalizer
+			.normalize(text, java.text.Normalizer.Form.NFD)
+			.replace(MARKS, "")
+			.lowercase(Locale.ROOT)
+			.replace(SEPARATORS, " ")
+			.trim()
+
 		val FILTERABLE_STATES: List<MangaState> = listOf(
 			MangaState.ONGOING,
 			MangaState.FINISHED,
