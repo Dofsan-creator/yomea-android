@@ -60,6 +60,18 @@ sealed class LocalMangaOutput(
 			getImpl(root, manga, onlyIfExists = true, format = DownloadFormat.AUTOMATIC)
 		}
 
+		/**
+		 * The archive's name. A title with nothing usable in a file name (empty, or only signs) used to give "_1.cbz":
+		 * the empty name is the download folder itself, so the next one was taken. The address of the manga, then
+		 * its id, name it instead.
+		 */
+		internal fun archiveBaseName(manga: Manga): String {
+			// Unchanged for any usable title: existing downloads are found again under their name
+			manga.title.toFileNameSafe().takeIf { it.trim('_').isNotEmpty() }?.let { return it }
+			val fromAddress = manga.publicUrl.trimEnd('/').substringAfterLast('/').substringBefore('?').toFileNameSafe()
+			return fromAddress.takeIf { it.trim('_').isNotEmpty() } ?: "manga_${manga.id.toULong()}"
+		}
+
 		private suspend fun getImpl(
 			root: File,
 			manga: Manga,
@@ -68,7 +80,7 @@ sealed class LocalMangaOutput(
 		): LocalMangaOutput? {
 			mutex.withLock {
 				var i = 0
-				val baseName = manga.title.toFileNameSafe()
+				val baseName = archiveBaseName(manga)
 				while (true) {
 					val fileName = if (i == 0) baseName else baseName + "_$i"
 					val dir = File(root, fileName)
