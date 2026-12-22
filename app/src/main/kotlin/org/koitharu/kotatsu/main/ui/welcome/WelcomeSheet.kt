@@ -84,6 +84,14 @@ class WelcomeSheet : AppCompatDialogFragment(), ChipsView.OnChipClickListener, V
 		binding.chipSync.setOnClickListener(this)
 		binding.chipDirectories.setOnClickListener(this)
 		binding.chipTrackerImport.setOnClickListener(this)
+		// 0.2.8 (A2): the privacy policy, readable from the first screen of a new install
+		binding.setupPrivacy.setOnClickListener {
+			com.google.android.material.dialog.MaterialAlertDialogBuilder(it.context)
+				.setTitle(R.string.yomea_privacy_policy)
+				.setMessage(R.string.yomea_privacy_policy_text)
+				.setPositiveButton(android.R.string.ok, null)
+				.show()
+		}
 		binding.setupBack.setOnClickListener {
 			if (!applying && step in 1..3) { step--; renderStep() }
 		}
