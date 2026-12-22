@@ -109,7 +109,7 @@ class SourceExpiredTlsPolicyTest {
 		assertFalse(grant.isActive())
 		grant.approve()
 		assertTrue(grant.isActive())
-		monotonic += TimeUnit.MINUTES.toNanos(30)
+		monotonic += TimeUnit.DAYS.toNanos(7)
 		assertFalse(grant.isActive())
 		grant.approve()
 		assertTrue(grant.isActive())
@@ -122,11 +122,25 @@ class SourceExpiredTlsPolicyTest {
 		val grant = TemporaryExpiredTlsGrant { monotonic }
 		assertEquals(0L, grant.remainingMillis())
 		grant.approve()
-		monotonic += TimeUnit.MINUTES.toNanos(10)
-		assertEquals(TimeUnit.MINUTES.toMillis(20), grant.remainingMillis())
-		monotonic += TimeUnit.MINUTES.toNanos(20)
+		monotonic += TimeUnit.DAYS.toNanos(3)
+		assertEquals(TimeUnit.DAYS.toMillis(4), grant.remainingMillis())
+		monotonic += TimeUnit.DAYS.toNanos(4)
 		assertEquals(0L, grant.remainingMillis())
 		assertFalse(grant.isActive())
+	}
+
+	@Test fun grantOutlivesTheApplicationUntilRevoked() {
+		var now = TimeUnit.DAYS.toNanos(100)
+		val store = object : ExpiredTlsGrantStore {
+			override var approvedAt: Long? = null
+		}
+		TemporaryExpiredTlsGrant { now }.apply { attach(store) }.approve()
+		now += TimeUnit.DAYS.toNanos(2)
+		val reopened = TemporaryExpiredTlsGrant { now }.apply { attach(store) }
+		assertTrue(reopened.isActive())
+		reopened.revoke()
+		assertNull(store.approvedAt)
+		assertFalse(TemporaryExpiredTlsGrant { now }.apply { attach(store) }.isActive())
 	}
 
 	@Test fun capturedCertificateBuildsOnlyWithinTheDefinedWindow() {

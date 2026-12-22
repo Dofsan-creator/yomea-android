@@ -153,8 +153,8 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		if (!preference.isVisible) return
 		val remaining = ExpiredTlsAccess.grant.remainingMillis()
 		preference.summary = if (remaining > 0L) {
-			val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining + TimeUnit.MINUTES.toMillis(1) - 1).toInt()
-			resources.getQuantityString(R.plurals.yomea_expired_tls_active, minutes, minutes)
+			val days = TimeUnit.MILLISECONDS.toDays(remaining + TimeUnit.DAYS.toMillis(1) - 1).toInt()
+			resources.getQuantityString(R.plurals.yomea_expired_tls_active, days, days)
 		} else {
 			getString(R.string.yomea_expired_tls_inactive)
 		}

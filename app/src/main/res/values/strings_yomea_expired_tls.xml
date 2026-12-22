@@ -4,14 +4,14 @@
     <string name="yomea_expired_tls_required">The certificate for %1$s has expired. Review the temporary access warning to continue.</string>
     <string name="yomea_expired_tls_rejected">Temporary HTTPS access was refused. The certificate, host, request, or trust path could not be verified, or consent expired. No other site is authorized.</string>
     <string name="yomea_expired_tls_review">Review access warning</string>
-    <string name="yomea_expired_tls_message">The HTTPS certificate for %1$s expired on November 21, 2026. Yomea verified the previously trusted certificate and its exact identity, but cannot guarantee its current revocation status. Data may be intercepted. If you accept, only anonymous public reading on this exact host is allowed for 30 minutes, without account credentials or cookies. Other hosts and updates remain strictly verified. You can revoke access in the source menu.</string>
+    <string name="yomea_expired_tls_message">The HTTPS certificate for %1$s expired on November 21, 2026. Yomea verified the previously trusted certificate and its exact identity, but cannot guarantee its current revocation status. Data may be intercepted. If you accept, only anonymous public reading on this exact host is allowed for 7 days, without account credentials or cookies. Other hosts and updates remain strictly verified. You can revoke access in the source menu.</string>
     <string name="yomea_expired_tls_continue">Accept and continue</string>
     <string name="yomea_expired_tls_revoke">Revoke temporary HTTPS access</string>
     <string name="yomea_expired_tls_revoked">Temporary HTTPS access revoked</string>
     <string name="yomea_expired_tls_state">Expired certificate access</string>
     <string name="yomea_expired_tls_inactive">Not allowed. Yomea asks before connecting again.</string>
     <plurals name="yomea_expired_tls_active">
-        <item quantity="one">Allowed for %1$d more minute. Tap to revoke now.</item>
-        <item quantity="other">Allowed for %1$d more minutes. Tap to revoke now.</item>
+        <item quantity="one">Allowed for %1$d more day. Tap to revoke now.</item>
+        <item quantity="other">Allowed for %1$d more days. Tap to revoke now.</item>
     </plurals>
 </resources>

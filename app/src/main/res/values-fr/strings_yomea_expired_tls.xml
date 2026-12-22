@@ -4,15 +4,15 @@
     <string name="yomea_expired_tls_required">Le certificat de %1$s a expiré. Consultez l’avertissement avant de continuer.</string>
     <string name="yomea_expired_tls_rejected">Accès HTTPS temporaire refusé : certificat, domaine, requête ou chaîne non vérifiable, ou autorisation expirée. Aucun autre site ne sera autorisé.</string>
     <string name="yomea_expired_tls_review">Examiner l’avertissement</string>
-    <string name="yomea_expired_tls_message">Le certificat HTTPS de %1$s a expiré le 21 novembre 2026. Yomea a vérifié son identité précise et sa chaîne de confiance historique, mais ne peut pas garantir son état actuel de révocation. La connexion pourrait être interceptée. Si vous acceptez, seul l’accès en lecture publique anonyme à ce domaine sera autorisé pendant 30 minutes, sans identifiants ni cookies. Les autres domaines et les mises à jour restent protégés. Vous pouvez révoquer cette autorisation dans le menu de la source.</string>
+    <string name="yomea_expired_tls_message">Le certificat HTTPS de %1$s a expiré le 21 novembre 2026. Yomea a vérifié son identité précise et sa chaîne de confiance historique, mais ne peut pas garantir son état actuel de révocation. La connexion pourrait être interceptée. Si vous acceptez, seul l’accès en lecture publique anonyme à ce domaine sera autorisé pendant 7 jours, sans identifiants ni cookies. Les autres domaines et les mises à jour restent protégés. Vous pouvez révoquer cette autorisation dans le menu de la source.</string>
     <string name="yomea_expired_tls_continue">Accepter et continuer</string>
     <string name="yomea_expired_tls_revoke">Révoquer l’autorisation HTTPS temporaire</string>
     <string name="yomea_expired_tls_revoked">Autorisation HTTPS temporaire révoquée</string>
     <string name="yomea_expired_tls_state">Accès malgré le certificat expiré</string>
     <string name="yomea_expired_tls_inactive">Non autorisé. Yomea demandera avant de se reconnecter.</string>
     <plurals name="yomea_expired_tls_active">
-        <item quantity="one">Autorisé encore %1$d minute. Appuyez pour révoquer maintenant.</item>
-        <item quantity="many">Autorisé encore %1$d minutes. Appuyez pour révoquer maintenant.</item>
-        <item quantity="other">Autorisé encore %1$d minutes. Appuyez pour révoquer maintenant.</item>
+        <item quantity="one">Autorisé encore %1$d jour. Appuyez pour révoquer maintenant.</item>
+        <item quantity="many">Autorisé encore %1$d jours. Appuyez pour révoquer maintenant.</item>
+        <item quantity="other">Autorisé encore %1$d jours. Appuyez pour révoquer maintenant.</item>
     </plurals>
 </resources>

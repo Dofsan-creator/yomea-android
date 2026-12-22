@@ -1,6 +1,6 @@
 package org.koitharu.kotatsu.core.network
 
-import android.os.SystemClock
+import android.content.Context
 import androidx.annotation.RequiresApi
 import okhttp3.Request
 import java.security.cert.CertPathValidatorException
@@ -52,9 +52,30 @@ internal fun isExpiredTlsFailure(error: Throwable): Boolean {
 	}
 }
 
-/** In-memory permission, including elapsed time while the phone sleeps. */
+/** Where the time of the permission is kept, for it to outlive the application being closed. */
+internal interface ExpiredTlsGrantStore {
+	var approvedAt: Long?
+}
+
+/**
+ * The permission to read a site whose certificate expired. As in a browser it lasts a week, for that one certificate:
+ * the site showing another one, or a valid one, or the reader taking the permission back, ends it.
+ */
 internal class TemporaryExpiredTlsGrant(private val nowNanos: () -> Long) {
+	private var store: ExpiredTlsGrantStore? = null
 	private var approvedAt: Long? = null
+		set(value) {
+			field = value
+			store?.approvedAt = value
+		}
+
+	@Synchronized
+	fun attach(store: ExpiredTlsGrantStore) {
+		if (this.store != null) return
+		val saved = store.approvedAt
+		this.store = store
+		if (approvedAt == null) approvedAt = saved else store.approvedAt = approvedAt
+	}
 
 	@Synchronized
 	fun approve() {
@@ -82,10 +103,22 @@ internal class TemporaryExpiredTlsGrant(private val nowNanos: () -> Long) {
 	}
 
 	private companion object {
-		val DURATION_NANOS = TimeUnit.MINUTES.toNanos(30)
+		val DURATION_NANOS = TimeUnit.DAYS.toNanos(7)
 	}
 }
 
 internal object ExpiredTlsAccess {
-	val grant = TemporaryExpiredTlsGrant(SystemClock::elapsedRealtimeNanos)
+	// The clock of the day, the one that goes on when the phone is turned off
+	val grant = TemporaryExpiredTlsGrant { TimeUnit.MILLISECONDS.toNanos(System.currentTimeMillis()) }
+
+	fun attach(context: Context) {
+		val prefs = context.getSharedPreferences("expired_tls", Context.MODE_PRIVATE)
+		// Kept with the certificate it was given for: it means nothing for another one
+		val key = "approved_${SushiScanExpiredCertificate.FINGERPRINT}"
+		grant.attach(object : ExpiredTlsGrantStore {
+			override var approvedAt: Long?
+				get() = prefs.getLong(key, -1L).takeIf { it >= 0L }
+				set(value) = prefs.edit().run { if (value == null) remove(key) else putLong(key, value) }.apply()
+		})
+	}
 }
