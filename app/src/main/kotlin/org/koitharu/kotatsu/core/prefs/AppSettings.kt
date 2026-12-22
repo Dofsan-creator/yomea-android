@@ -170,6 +170,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_ADULT_CONFIRMED, false)
 		set(value) = prefs.edit { putBoolean(KEY_ADULT_CONFIRMED, value) }
 
+	/** The notice that sources are third-party, unofficial sites was shown, once (0.2.8, A7). */
+	var isUnofficialSourceNoticeShown: Boolean
+		get() = prefs.getBoolean(KEY_UNOFFICIAL_NOTICE, false)
+		set(value) = prefs.edit { putBoolean(KEY_UNOFFICIAL_NOTICE, value) }
+
 	/** Main catalogue language. Empty follows the app/system language. */
 	var discoverPrimaryLanguage: String
 		get() = prefs.getString(KEY_DISCOVER_PRIMARY_LANGUAGE, null)?.takeIf { it.isNotBlank() }
@@ -1173,6 +1178,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_LOCAL_MANGA_DIRS = "local_manga_dirs"
 		const val KEY_DISABLE_NSFW = "no_nsfw"
 		const val KEY_ADULT_CONFIRMED = "adult_content_confirmed"
+		const val KEY_UNOFFICIAL_NOTICE = "unofficial_source_notice"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"

@@ -21,6 +21,7 @@ import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.AdultContentConfirmation
+import org.koitharu.kotatsu.core.ui.dialog.UnofficialSourceNotice
 import org.koitharu.kotatsu.core.ui.list.OnListItemClickListener
 import org.koitharu.kotatsu.core.ui.util.FadingAppbarMediator
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
@@ -114,10 +115,14 @@ class SourcesCatalogActivity : BaseActivity<ActivitySourcesCatalogBinding>(),
 	override fun onItemLongClick(item: SourceCatalogItem.Source, view: View): Boolean {
 		if (viewModel.isPresetMode) {
 			viewModel.togglePresetSource(item.source)
-		} else if (item.source.isNsfw()) {
-			AdultContentConfirmation.confirm(this, settings) { viewModel.addSource(item.source) }
 		} else {
-			viewModel.addSource(item.source)
+			UnofficialSourceNotice.show(this, settings) {
+				if (item.source.isNsfw()) {
+					AdultContentConfirmation.confirm(this, settings) { viewModel.addSource(item.source) }
+				} else {
+					viewModel.addSource(item.source)
+				}
+			}
 		}
 		return false
 	}
