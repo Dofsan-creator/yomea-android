@@ -20,4 +20,6 @@
 	<item name="nav_bookmarks" type="id" />
 	<item name="nav_stats" type="id" />
 	<item name="button_wrap" type="id" />
+	<item name="action_site_reload" type="id" />
+	<item name="action_site_browser" type="id" />
 </resources>

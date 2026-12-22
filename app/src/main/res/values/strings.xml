@@ -1650,4 +1650,7 @@ Optional — skip it and you appear as anon.</string>
     <string name="yomea_cache_cover_index">Cover index</string>
     <string name="yomea_cache_text">Books and novels cache</string>
     <string name="yomea_cache_clear_confirm">Clear this temporary cache? Downloaded chapters, favourites, accounts and installed sources are preserved.</string>
+    <string name="reader_site_error">The site could not be reached.</string>
+    <string name="reader_site_toggle_ui">Show or hide the reader bars</string>
+    <string name="reader_site_reload">Reload the page</string>
 </resources>

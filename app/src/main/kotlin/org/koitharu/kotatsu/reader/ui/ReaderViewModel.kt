@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.resolve.CaptchaAutoResolveCoordinator
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
+import org.koitharu.kotatsu.reader.ui.site.ReaderSiteFilter
 import org.koitharu.kotatsu.core.model.getPreferredBranch
 import org.koitharu.kotatsu.core.model.isTextChapter
 import org.koitharu.kotatsu.core.nav.MangaIntent
@@ -373,6 +374,36 @@ class ReaderViewModel @Inject constructor(
         saveCurrentState(newState)
         onLoadingError.call(e)
         false
+    }
+
+    /**
+     * The site page moved to another page of the site (its own "next chapter" link, for instance).
+     * When that page is another chapter of this manga, the reader moves to it too: toolbar, history,
+     * previous and next. Returns true when the chapter changed.
+     */
+    fun onSiteUrlChanged(url: String): Boolean {
+        val details = mangaDetails.value ?: return false
+        val current = readingState.value ?: return false
+        val chapterId = ReaderSiteFilter.chapterOf(url, details.allChapters.map { it.id to it.url }) ?: return false
+        if (chapterId == current.chapterId) return false
+        saveCurrentState(ReaderState(chapterId, 0, 0))
+        return true
+    }
+
+    /** The site page was read through to its bottom: history counts the chapter as read. */
+    fun onSitePageEnd() {
+        if (isIncognitoMode.value != false) return
+        val state = readingState.value ?: return
+        val details = mangaDetails.value ?: return
+        val chapter = details.allChapters.firstOrNull { it.id == state.chapterId } ?: return
+        val chapters = details.chapters[chapter.branch] ?: return
+        val index = chapters.indexOfFirst { it.id == chapter.id }
+        if (index < 0 || chapters.isEmpty()) return
+        historyUpdateUseCase.invokeAsync(
+            manga = getMangaOrNull() ?: return,
+            readerState = state,
+            percent = (index + 1) / chapters.size.toFloat(),
+        )
     }
 
     /** Title of a chapter the reader shows as a site page, for the toolbar. */

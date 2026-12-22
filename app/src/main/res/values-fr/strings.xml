@@ -1287,4 +1287,7 @@
     <string name="yomea_cache_cover_index">Index des couvertures</string>
     <string name="yomea_cache_text">Cache des romans</string>
     <string name="yomea_cache_clear_confirm">Vider ce cache temporaire ? Les chapitres t&#233;l&#233;charg&#233;s, favoris, comptes et sources install&#233;es sont conserv&#233;s.</string>
+    <string name="reader_site_error">Le site ne répond pas.</string>
+    <string name="reader_site_toggle_ui">Afficher ou masquer les barres du lecteur</string>
+    <string name="reader_site_reload">Recharger la page</string>
 </resources>

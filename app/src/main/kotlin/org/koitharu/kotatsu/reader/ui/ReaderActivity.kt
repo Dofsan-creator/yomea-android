@@ -185,9 +185,9 @@ class ReaderActivity :
         }
         onBackPressedDispatcher.addCallback(this, eraseBackCallback)
         viewBinding.eraseOverlay.onActiveChanged = { eraseBackCallback.isEnabled = it }
-        sitePage = ReaderSitePage(viewBinding.sitePage) { isLoading ->
-            if (isLoading) viewBinding.toastView.show(R.string.loading_) else viewBinding.toastView.hide()
-        }.also { onBackPressedDispatcher.addCallback(this, it.backCallback) }
+        sitePage = ReaderSitePage(viewBinding.sitePage, SitePageCallback())
+            .also { onBackPressedDispatcher.addCallback(this, it.backCallback) }
+        addMenuProvider(SitePageMenuProvider())
         offerEraseTutorial()
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
@@ -332,18 +332,79 @@ class ReaderActivity :
             return false
         }
         setUiIsVisible(true)
-        // No pages, so no reader state: name the manga and the chapter shown by the site
+        updateSiteTitle()
+        updateSiteInsets()
+        invalidateMenu()
+        return true
+    }
+
+    /** No pages, so no reader state: name the manga and the chapter shown by the site. */
+    private fun updateSiteTitle() {
         viewModel.siteChapterTitle(resources)?.let { (manga, chapter) ->
             title = manga
             supportActionBar?.subtitle = chapter
         }
+    }
+
+    /**
+     * The site page sits between the reader bars while they are shown, and fills the screen otherwise.
+     * [barsVisible] is the state asked for: while the bars slide away, the transition still shows them.
+     */
+    private fun updateSiteInsets(barsVisible: Boolean = viewBinding.appbarTop.isVisible) {
+        val page = sitePage?.takeIf { it.isShown } ?: return
         viewBinding.root.post {
             page.setInsets(
-                top = if (viewBinding.appbarTop.isVisible) viewBinding.appbarTop.height else 0,
-                bottom = viewBinding.toolbarDocked?.takeIf { it.isVisible }?.height ?: 0,
+                top = if (barsVisible) viewBinding.appbarTop.height else 0,
+                bottom = if (barsVisible) viewBinding.toolbarDocked?.height ?: 0 else 0,
             )
         }
-        return true
+    }
+
+    private inner class SitePageCallback : ReaderSitePage.Callback {
+
+        override fun onSiteLoadingChanged(isLoading: Boolean) {
+            if (isLoading) viewBinding.toastView.show(R.string.loading_) else viewBinding.toastView.hide()
+        }
+
+        override fun onSiteUrlChanged(url: String) {
+            if (viewModel.onSiteUrlChanged(url)) updateSiteTitle()
+        }
+
+        override fun onSitePageEnd() = viewModel.onSitePageEnd()
+
+        override fun onSiteToggleUi() = setUiIsVisible(!viewBinding.appbarTop.isVisible)
+    }
+
+    /** Reload and open in the browser, while the reader shows a chapter's site page. */
+    private inner class SitePageMenuProvider : androidx.core.view.MenuProvider {
+
+        override fun onCreateMenu(menu: android.view.Menu, menuInflater: android.view.MenuInflater) = Unit
+
+        override fun onPrepareMenu(menu: android.view.Menu) {
+            menu.removeItem(R.id.action_site_reload)
+            menu.removeItem(R.id.action_site_browser)
+            if (sitePage?.isShown != true) return
+            menu.add(android.view.Menu.NONE, R.id.action_site_reload, 200, R.string.reader_site_reload)
+            menu.add(android.view.Menu.NONE, R.id.action_site_browser, 201, R.string.open_in_browser)
+        }
+
+        override fun onMenuItemSelected(menuItem: android.view.MenuItem): Boolean = when (menuItem.itemId) {
+            R.id.action_site_reload -> {
+                sitePage?.reload()
+                true
+            }
+
+            R.id.action_site_browser -> {
+                sitePage?.currentUrl?.let { url ->
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+                    }
+                }
+                true
+            }
+
+            else -> false
+        }
     }
 
     private fun openTextReader() {
@@ -438,9 +499,10 @@ class ReaderActivity :
     private fun onLoadingStateChanged(value: Pair<Boolean, Boolean>) {
         val (isLoading, hasPages) = value
         paceTracker.setLoading(isLoading)
-        if (isLoading || hasPages) {
+        if ((isLoading || hasPages) && sitePage?.isShown == true) {
             // Another chapter is loading, or Yomea can read this one itself: leave the site page
             sitePage?.hide()
+            invalidateMenu()
         }
         val showLoadingLayout = isLoading && !hasPages
         if (viewBinding.layoutLoading.isVisible != showLoadingLayout) {
@@ -487,6 +549,10 @@ class ReaderActivity :
             // The finger that opened a book can still be on the screen of this one, which was never built
             return true
         }
+        if (sitePage?.isShown == true) {
+            // Taps on the site page are the site's: no reader tap zones, page turns or scroll timer under them
+            return super.dispatchTouchEvent(ev)
+        }
         when (eraseController.onTouchEvent(ev)) {
             EraseController.TouchResult.NOT_CLAIMED -> Unit
             EraseController.TouchResult.CONSUMED -> return true
@@ -502,6 +568,14 @@ class ReaderActivity :
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (isHandedOver) {
             return super.onKeyDown(keyCode, event)
+        }
+        if (sitePage?.isShown == true && settings.isReaderVolumeButtonsEnabled &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)
+        ) {
+            // The volume keys scroll the site page, as they turn the pages of the reader
+            val down = (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) != settings.isReaderNavigationInverted
+            sitePage?.scrollByScreen(if (down) 1 else -1)
+            return true
         }
         return controlDelegate.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
     }
@@ -586,6 +660,7 @@ class ReaderActivity :
             updateScrollTimerButton()
             systemUiController.setSystemUiVisible(isUiVisible || !isFullscreen)
             viewBinding.root.requestApplyInsets()
+            updateSiteInsets(isUiVisible)
         }
     }
 
