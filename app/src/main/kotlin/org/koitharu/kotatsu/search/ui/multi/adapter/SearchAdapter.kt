@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.search.ui.multi.adapter
 
+import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import android.content.Context
 import androidx.recyclerview.widget.RecyclerView.RecycledViewPool
 import org.koitharu.kotatsu.core.ui.BaseListAdapter
@@ -22,6 +23,7 @@ class SearchAdapter(
 	itemClickListener: OnListItemClickListener<SearchResultsListModel>,
 	sizeResolver: ItemSizeResolver,
 	selectionDecoration: MangaSelectionDecoration,
+	onDismissClick: (MangaListModel, android.view.View) -> Unit,
 ) : BaseListAdapter<ListModel>(), FastScroller.SectionIndexer {
 
 	init {
@@ -34,6 +36,7 @@ class SearchAdapter(
 				selectionDecoration = selectionDecoration,
 				listener = listener,
 				itemClickListener = itemClickListener,
+				onDismissClick = onDismissClick,
 			),
 		)
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())

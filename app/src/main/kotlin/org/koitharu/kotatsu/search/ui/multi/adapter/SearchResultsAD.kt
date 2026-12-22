@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.search.ui.multi.adapter
 
+import org.koitharu.kotatsu.discover.ui.discoverEditorialAD
 import android.annotation.SuppressLint
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
@@ -29,12 +30,14 @@ fun searchResultsAD(
 	selectionDecoration: MangaSelectionDecoration,
 	listener: OnListItemClickListener<MangaListModel>,
 	itemClickListener: OnListItemClickListener<SearchResultsListModel>,
+	onDismissClick: (MangaListModel, android.view.View) -> Unit,
 ) = adapterDelegateViewBinding<SearchResultsListModel, ListModel, ItemListGroupBinding>(
 	{ layoutInflater, parent -> ItemListGroupBinding.inflate(layoutInflater, parent, false) },
 ) {
 
 	binding.recyclerView.setRecycledViewPool(sharedPool)
-	val adapter = ListDelegationAdapter(mangaGridItemAD(sizeResolver, listener))
+	// 0.2.8 (point 9): the cards of the recommendations, "Not interested" included, so a search reads like them
+	val adapter = ListDelegationAdapter(discoverEditorialAD(sizeResolver, listener, onDismissClick))
 	binding.recyclerView.addItemDecoration(selectionDecoration)
 	binding.recyclerView.adapter = adapter
 	val spacing = context.resources.getDimensionPixelOffset(R.dimen.grid_spacing_outer)

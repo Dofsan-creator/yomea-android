@@ -1,5 +1,7 @@
 package org.koitharu.kotatsu.search.ui.multi
 
+import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.discover.domain.MangaDismisser
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -53,6 +55,9 @@ class SearchActivity :
 	@Inject
 	lateinit var settings: AppSettings
 
+	@Inject
+	lateinit var dismisser: MangaDismisser
+
 	private val viewModel by viewModels<SearchViewModel>()
 	private lateinit var selectionController: ListSelectionController
 
@@ -98,6 +103,7 @@ class SearchActivity :
 			itemClickListener = itemClickListener,
 			sizeResolver = sizeResolver,
 			selectionDecoration = selectionDecoration,
+			onDismissClick = { item, _ -> dismissWithUndo(item.manga) },
 		)
 		viewBinding.recyclerView.adapter = adapter
 		viewBinding.recyclerView.setHasFixedSize(true)
@@ -238,5 +244,13 @@ class SearchActivity :
 
 	private fun collectSelectedItems(): Set<Manga> {
 		return viewModel.getItems(selectionController.peekCheckedIds())
+	}
+
+	/** "Not interested", as on the recommendations: the title leaves the suggestions, and can be brought back. */
+	private fun dismissWithUndo(manga: org.koitharu.kotatsu.parsers.model.Manga) {
+		val key = dismisser.dismiss(manga)
+		Snackbar.make(viewBinding.recyclerView, R.string.removed_from_suggestions, Snackbar.LENGTH_LONG)
+			.setAction(R.string.undo) { dismisser.undo(key) }
+			.show()
 	}
 }
