@@ -117,6 +117,18 @@ class SourceExpiredTlsPolicyTest {
 		assertFalse(grant.isActive())
 	}
 
+	@Test fun grantTellsTheTimeLeft() {
+		var monotonic = 0L
+		val grant = TemporaryExpiredTlsGrant { monotonic }
+		assertEquals(0L, grant.remainingMillis())
+		grant.approve()
+		monotonic += TimeUnit.MINUTES.toNanos(10)
+		assertEquals(TimeUnit.MINUTES.toMillis(20), grant.remainingMillis())
+		monotonic += TimeUnit.MINUTES.toNanos(20)
+		assertEquals(0L, grant.remainingMillis())
+		assertFalse(grant.isActive())
+	}
+
 	@Test fun capturedCertificateBuildsOnlyWithinTheDefinedWindow() {
 		SushiScanExpiredCertificate.verify(chain(), roots(), now)
 		assertTrue(runCatching {

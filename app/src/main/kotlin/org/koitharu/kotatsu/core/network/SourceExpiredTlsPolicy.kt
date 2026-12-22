@@ -62,19 +62,27 @@ internal class TemporaryExpiredTlsGrant(private val nowNanos: () -> Long) {
 	}
 
 	@Synchronized
-	fun isActive(): Boolean {
-		val started = approvedAt ?: return false
+	fun isActive(): Boolean = remainingMillis() > 0L
+
+	/** Time left before the permission lapses, 0 when there is none (shown to the reader, 0.2.8 E5). */
+	@Synchronized
+	fun remainingMillis(): Long {
+		val started = approvedAt ?: return 0L
 		val elapsed = nowNanos() - started
-		if (elapsed < 0 || elapsed >= TimeUnit.MINUTES.toNanos(30)) {
+		if (elapsed < 0 || elapsed >= DURATION_NANOS) {
 			approvedAt = null
-			return false
+			return 0L
 		}
-		return true
+		return TimeUnit.NANOSECONDS.toMillis(DURATION_NANOS - elapsed)
 	}
 
 	@Synchronized
 	fun revoke() {
 		approvedAt = null
+	}
+
+	private companion object {
+		val DURATION_NANOS = TimeUnit.MINUTES.toNanos(30)
 	}
 }
 

@@ -8,4 +8,10 @@
     <string name="yomea_expired_tls_continue">Accept and continue</string>
     <string name="yomea_expired_tls_revoke">Revoke temporary HTTPS access</string>
     <string name="yomea_expired_tls_revoked">Temporary HTTPS access revoked</string>
+    <string name="yomea_expired_tls_state">Expired certificate access</string>
+    <string name="yomea_expired_tls_inactive">Not allowed. Yomea asks before connecting again.</string>
+    <plurals name="yomea_expired_tls_active">
+        <item quantity="one">Allowed for %1$d more minute. Tap to revoke now.</item>
+        <item quantity="other">Allowed for %1$d more minutes. Tap to revoke now.</item>
+    </plurals>
 </resources>

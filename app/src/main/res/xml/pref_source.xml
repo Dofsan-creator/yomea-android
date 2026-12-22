@@ -46,6 +46,14 @@
 		app:isPreferenceVisible="false" />
 
 	<Preference android:layout="@layout/preference_yomea_card"
+		android:icon="@drawable/ic_lock"
+		android:key="expired_tls"
+		android:order="107"
+		android:persistent="false"
+		android:title="@string/yomea_expired_tls_state"
+		app:isPreferenceVisible="false" />
+
+	<Preference android:layout="@layout/preference_yomea_card"
 		android:icon="@drawable/ic_open_external"
 		android:key="open_browser"
 		android:order="500"

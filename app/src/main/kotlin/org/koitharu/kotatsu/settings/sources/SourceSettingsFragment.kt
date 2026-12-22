@@ -26,6 +26,10 @@ import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.withArgs
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import java.io.File
+import java.util.concurrent.TimeUnit
+import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.core.network.ExpiredTlsAccess
+import org.koitharu.kotatsu.core.network.SushiScanExpiredCertificate
 
 @AndroidEntryPoint
 class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenceChangeListener {
@@ -39,6 +43,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		}
 		viewModel.onResume()
 		refreshCleartextPermission()
+		refreshExpiredTlsGrant()
 	}
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -57,6 +62,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		}
 		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
 		refreshCleartextPermission()
+		refreshExpiredTlsGrant()
 	}
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -108,6 +114,15 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 				true
 			}
 
+			KEY_EXPIRED_TLS -> {
+				if (ExpiredTlsAccess.grant.isActive()) {
+					ExpiredTlsAccess.grant.revoke()
+					Snackbar.make(listView, R.string.yomea_expired_tls_revoked, Snackbar.LENGTH_SHORT).show()
+				}
+				refreshExpiredTlsGrant()
+				true
+			}
+
 			KEY_REVOKE_CLEARTEXT -> {
 				(viewModel.repository as? ParserMangaRepository)?.getConfig()?.allowedCleartextHost = null
 				refreshCleartextPermission()
@@ -128,6 +143,20 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		findPreference<Preference>(KEY_REVOKE_CLEARTEXT)?.apply {
 			isVisible = host != null
 			summary = host
+		}
+	}
+
+	/** The temporary access to an expired certificate: whether it is on, for how long, and a way to end it (E5). */
+	private fun refreshExpiredTlsGrant() {
+		val preference = findPreference<Preference>(KEY_EXPIRED_TLS) ?: return
+		preference.isVisible = viewModel.source.name == SushiScanExpiredCertificate.SOURCE
+		if (!preference.isVisible) return
+		val remaining = ExpiredTlsAccess.grant.remainingMillis()
+		preference.summary = if (remaining > 0L) {
+			val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining + TimeUnit.MINUTES.toMillis(1) - 1).toInt()
+			resources.getQuantityString(R.plurals.yomea_expired_tls_active, minutes, minutes)
+		} else {
+			getString(R.string.yomea_expired_tls_inactive)
 		}
 	}
 
@@ -184,6 +213,7 @@ class SourceSettingsFragment : BasePreferenceFragment(0), Preference.OnPreferenc
 		private const val KEY_AUTH = "auth"
 		private const val KEY_ENABLE = "enable"
 		private const val KEY_REVOKE_CLEARTEXT = "revoke_cleartext"
+		private const val KEY_EXPIRED_TLS = "expired_tls"
 
 		fun newInstance(source: MangaSource) = SourceSettingsFragment().withArgs(1) {
 			putString(AppRouter.KEY_SOURCE, source.name)

@@ -8,4 +8,11 @@
     <string name="yomea_expired_tls_continue">Accepter et continuer</string>
     <string name="yomea_expired_tls_revoke">Révoquer l’autorisation HTTPS temporaire</string>
     <string name="yomea_expired_tls_revoked">Autorisation HTTPS temporaire révoquée</string>
+    <string name="yomea_expired_tls_state">Accès malgré le certificat expiré</string>
+    <string name="yomea_expired_tls_inactive">Non autorisé. Yomea demandera avant de se reconnecter.</string>
+    <plurals name="yomea_expired_tls_active">
+        <item quantity="one">Autorisé encore %1$d minute. Appuyez pour révoquer maintenant.</item>
+        <item quantity="many">Autorisé encore %1$d minutes. Appuyez pour révoquer maintenant.</item>
+        <item quantity="other">Autorisé encore %1$d minutes. Appuyez pour révoquer maintenant.</item>
+    </plurals>
 </resources>
