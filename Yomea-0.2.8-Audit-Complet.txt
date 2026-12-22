@@ -188,3 +188,29 @@ Attention : l'arbre 0.2.8 se relie par défaut à ../yomea-parsers (commit a02e9
 - L11 : archive d'un titre inutilisable nommée d'après l'adresse (fini les « _1.cbz »).
 - Tests : 187 tests ciblés, 0 échec (dont 6 Cloudflare, 6 filtre de site, 2 nom d'archive, TLS).
 - 10 h 28 : ANR sur l'émulateur. LeakCanary a vidé la mémoire puis ouvert sa demande de permission dans une autre tâche, qui a pris le focus. Fil principal au repos, 0 fuite de l'application. Débogage seulement.
+
+--- Suite du plan, 22 décembre, à partir de 11 h 30 (« continue ») ---
+- E8 nouvel essai sur site lent (SlowSiteRetryInterceptor) :
+  - seules les lectures (GET, HEAD) sont réessayées ;
+  - 502, 503 et 504 : 2 nouveaux essais au plus, après 1 s puis 3 s ;
+  - Retry-After est respecté s'il ne dépasse pas 10 s ; au-delà, l'erreur lisible s'affiche ;
+  - délai dépassé : 1 nouvel essai après 2 s ;
+  - un défi Cloudflare (503 servi par Cloudflare) n'est pas réessayé ; un appel annulé cesse d'attendre.
+- E5 état du consentement au certificat (SushiScan.fr) dans les réglages de la source :
+  - « Autorisé encore N minutes », avec révocation par un appui ;
+  - sinon « Non autorisé ».
+- A4 crédits : ligne « Équipe » sur la fiche. Elle liste les équipes de traduction nommées sur les chapitres, de la plus fréquente à la moins fréquente, 3 au plus.
+- A5 retrait sur demande : « Demande de retrait » dans « À propos » (procédure et lien vers le projet).
+- A7 avertissement de source non officielle : affiché une fois, au premier ajout d'une source depuis le catalogue (avant la confirmation d'âge pour une source adulte).
+- A2, compléments : la politique de confidentialité est lisible dès le premier écran de l'accueil d'une nouvelle installation.
+- B7 diagnostic exportable : déjà présent (remotelist/diagnostic, copier et partager le rapport).
+- E4 confirmation d'âge du site et E9 bannières de consentement : satisfaits par conception, rien n'est coché à la place du lecteur.
+  - La confirmation et le choix se font dans le navigateur intégré ou dans la page du site.
+  - Les cookies sont gardés par site.
+  - A1 ajoute la confirmation d'âge côté Yomea.
+- Restent hors 0.2.8 :
+  - E3 connexion générique par source ;
+  - E6 réglage « s'identifier comme navigateur » ;
+  - E7 référent et liens signés au téléchargement différé ;
+  - B6 bundle de parseurs signé ;
+  - point 3 (compteur webtoon, non reproduit).
