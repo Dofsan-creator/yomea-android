@@ -81,16 +81,22 @@ class CloudFlareInterceptor : Interceptor {
 		 * The page the verification WebView should open. A challenged POST (e.g. a Madara
 		 * `/ajax/chapters/` call) cannot be replayed as a GET, so resolving on its URL never
 		 * clears the challenge: use the page that made the call (same-host Referer) or the site root.
+		 * The same goes for an API: opened as a page, some answer with an error once the check is passed, which
+		 * reads as a check that failed. The clearance is the same for the whole host.
 		 */
 		fun resolvableUrl(request: Request): String {
-			if (request.method.equals("GET", ignoreCase = true)) {
+			if (request.method.equals("GET", ignoreCase = true) && !isApiCall(request)) {
 				return request.url.toString()
 			}
 			val referer = request.header("Referer")?.toHttpUrlOrNull()
-			if (referer != null && referer.isHttps && referer.host == request.url.host) {
+			if (referer != null && referer.isHttps && referer.host == request.url.host && referer != request.url) {
 				return referer.toString()
 			}
 			return request.url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString()
+		}
+
+		private fun isApiCall(request: Request): Boolean = request.url.pathSegments.dropLast(1).any {
+			it.equals("api", ignoreCase = true) || it.equals("wp-json", ignoreCase = true)
 		}
 	}
 

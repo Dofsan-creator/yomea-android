@@ -41,6 +41,16 @@ class CloudFlareInterceptorTest {
 		assertEquals("https://hentaizone.xyz/", CloudFlareInterceptor.resolvableUrl(bare))
 	}
 
+	@Test
+	fun challengedApiCallResolvesOnAPageOfTheSite() {
+		val api = Request.Builder().url("https://mangamoins.com/api/v1/mangas?page=1").build()
+		assertEquals("https://mangamoins.com/", CloudFlareInterceptor.resolvableUrl(api))
+		val fromPage = api.newBuilder().header("Referer", "https://mangamoins.com/manga/one_piece").build()
+		assertEquals("https://mangamoins.com/manga/one_piece", CloudFlareInterceptor.resolvableUrl(fromPage))
+		val title = Request.Builder().url("https://example.com/manga/api").build()
+		assertEquals("https://example.com/manga/api", CloudFlareInterceptor.resolvableUrl(title))
+	}
+
 	private fun response(code: Int, body: String, vararg headers: Pair<String, String>): Response {
 		val builder = Response.Builder()
 			.request(Request.Builder().url("https://toomics.com/fr").build())
