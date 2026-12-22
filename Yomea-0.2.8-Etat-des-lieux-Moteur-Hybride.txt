@@ -1,0 +1,39 @@
+YOMEA 0.2.8 — ÉTAT DES LIEUX DU MOTEUR HYBRIDE (en ligne / hors connexion)
+22 décembre 2026, 0 h 10. Branche locale chatgpt/android-0.2.8 (bb31bc3), version debug com.dofsan.yomea.debug installée sur l'émulateur Yomea_API34 seulement.
+Aucun code modifié pour cet état des lieux. TECNO non utilisé. Réseau coupé et rétabli sur l'émulateur seulement.
+
+PROTOCOLE APPLIQUÉ (émulateur, Android 14)
+1. Installation neuve, accueil par défaut, notifications refusées.
+2. En ligne : ouverture de Webtoons French, puis de MangaDex (catalogue, fiche, lecteur).
+3. Arrêt de l'application, coupure Wi-Fi et données (svc wifi/data disable, « Network is unreachable »).
+4. Relance, réouverture du catalogue MangaDex.
+5. Rétablissement du réseau (ping OK).
+
+RÉSULTATS
+- MangaDex : catalogue enregistré (catalogues-v1/*.catalogue, événement CATALOGUE_WRITE_ATTEMPT), puis hors connexion : événement OFFLINE_HIT, bandeau « Mode hors connexion : catalogue enregistré » affiché, 9 couvertures restituées, fiche consultable (73 chapitres), lecteur « Erreur réseau » sur chapitre non téléchargé (attendu).
+- Webtoons, AnimeSama, FuryoSociety : rien n'est enregistré (TRANSPORT_REJECTED). Cause : CatalogueEligibility.publicSession refuse dès qu'il existe un cookie sur le domaine. Webtoons dépose seulement countryCode, locale, needGDPR, needCCPA, needCOPPA ; AnimeSama, FmTeam, FuryoSociety, LelScanFr et MangaKawaii déposent un cookie de session PHP ou Laravel anonyme. En pratique, presque aucune source française ne profite du cache.
+
+TABLEAU (cahier des charges)
+| Fonction | État | Test unitaire | Test appareil | Remarque |
+| Cache persistant des catalogues | Implémenté | Oui (lot 5.8) | Partiel : MangaDex OK, sources à cookies refusées | DÉFAILLANT en usage réel : règle des cookies trop stricte |
+| Index des couvertures | Partiel | Oui | MangaDex OK | Restauration limitée à uploads.mangadex.org par conception ; chaque autre source exige sa politique de domaine |
+| Bandeau hors connexion | Implémenté | Oui | OK (MangaDex) | |
+| Pagination hors ligne | Implémenté (clé par offset) | Oui | OK (MangaDex, 0 h 11) : 6 pages enregistrées en ligne, 7 restitutions hors ligne, titres et bandeau présents | Couvertures des pages défilées vite en ligne absentes hors ligne (icône sans réseau) : aucune précharge des couvertures |
+| Repli si le réseau tombe | Partiel | Oui | Non testé | Repli limité à UnknownHostException : délai dépassé ou connexion refusée (Wi-Fi sans Internet) ne proposent pas le cache |
+| Politique de conservation | Implémentée | Oui | Non mesurée | Frais 6 h, conservation maximale 7 jours, budget 50/10 Mio |
+| Confidentialité | Implémentée | Oui | OK : aucun titre ni URL dans les journaux | Trop stricte (voir plus haut) |
+| Performances / ANR hors ligne | Corrigé (41b410a) | Oui | Validé sur TECNO le 21/12 | |
+| E1 Cloudflare robuste | Fait (fdf9267) | 3/3 | Validé MangaMoins sur TECNO | |
+| E1-bis défi après redirection vu comme liste vide | À faire | | | Toomics, OniSaga |
+| Points 9, 10, 11 (recherche Explorer, recommandations progressives, tri +18) | À faire | | | |
+
+DÉCISION À PRENDRE PAR LE MAINTENEUR (proposition, non appliquée)
+La règle « aucun cookie » protège contre l'enregistrement d'un catalogue personnalisé (compte connecté). Proposition : 
+(a) garder le refus si la source a un fournisseur de connexion et que l'utilisateur est connecté (déjà vérifié par confirmAnonymous) ;
+(b) accepter les cookies dont le nom figure dans une liste de cookies anonymes connus (PHPSESSID, XSRF-TOKEN, *_session Laravel, ci_session, cf_clearance, __cf_bm, locale, countryCode, need*), ou bien
+(c) accepter tout cookie quand la source n'a aucun fournisseur de connexion (le catalogue public ne dépend alors pas d'un compte).
+Recommandation : (c) complétée de (a), car c'est la plus simple et elle couvre toutes les sources sans connexion, sans risque d'enregistrer des données de compte. Également : étendre le repli hors connexion à SocketTimeoutException et ConnectException quand isOffline() est vrai ou que le réseau n'est pas validé (NET_CAPABILITY_VALIDATED).
+
+AUTRES AMÉLIORATIONS PROPOSÉES (non appliquées)
+- Précharger dans le cache d'images les couvertures de chaque page de catalogue enregistrée (dans la limite du budget), pour que la pagination hors ligne garde ses couvertures.
+- Index des couvertures : ajouter une politique par domaine pour les sources françaises validées, une fois la règle des cookies tranchée.
