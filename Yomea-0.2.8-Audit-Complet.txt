@@ -1,0 +1,152 @@
+YOMEA ANDROID 0.2.8 — AUDIT COMPLET DES MODIFICATIONS (22 décembre 2026, 7 h 15)
+==================================================================================
+Demande du mainteneur (7 h 10) : « fait un audit complet de toutes les modifications a faire pour la 2.8 et celles qui ont echouer lors de sa derniere compilation et passe a sa realisation cela facilitera nos prochaines analyse ».
+Ce fichier sert de référence unique. Il rassemble Yomea-0.2.8-Ajouts-Audit-Sources.txt (points 1 à 11, A, B, C, E), Yomea-0.2.8-Etat-des-lieux-Moteur-Hybride.txt et Yomea-0.2.8-Lot5.8.txt. Ces fichiers restent en place.
+Branche : chatgpt/android-0.2.8 (sur main). Parseurs de travail : D:\YomeaBuild\yomea-parsers-fr-codex.
+La 0.2.7 reste la référence stable ; rien de la 0.2.8 n'y est intégré.
+
+Légende : FAIT = commité et testé ; EN COURS = code écrit, pas encore validé sur appareil ou pas commité ; À FAIRE = non commencé ; DÉCISION = attend le mainteneur.
+
+------------------------------------------------------------------
+1. ÉCHECS DE COMPILATION ET DE TEST (historique 0.2.8)
+------------------------------------------------------------------
+| Date et heure | Compilation | Échec | Cause | État |
+| 21/12, lot 5.8 | test ciblé | ressource yomea_cache_measured introuvable | ressource ajoutée après la phase de traitement des ressources | Corrigé ; suite complète 1254/1270 OK, 16 ignorés, 0 échec |
+| 22/12, 0 h 13 et 0 h 23 | essais de la règle des cookies (cookie-test, build-cookie) | journaux interrompus après l'avertissement SDK, sans ligne BUILD | essai arrêté avant la fin, la décision des cookies n'étant pas prise | Aucun code laissé dans l'arbre. Reprise : point 3.1 |
+| 22/12, 6 h (APK audit 0.2.7) | assembleDebug | « zip END header not found » (ksp) | tests des parseurs lancés en même temps sur le même jar | Corrigé : une seule compilation Gradle à la fois |
+| 22/12, 7 h 09 (0.2.8, page du site) | assembleDebug | « Gradle build daemon disappeared unexpectedly » à l'étape dex | mémoire : émulateur, démon Gradle (4 Go) et démon Kotlin (4 Go) pour 4,4 Go libres | 2e échec à 7 h 28 (hs_err_pid18420 : « insufficient memory », mmap de 683 Mo refusé). Deux démons inactifs (Gradle des parseurs, Kotlin) gardaient de la mémoire : arrêtés, 6,7 Go libres. Relancé à 7 h 30 avec 2,5 Go et 1 worker. |
+| À chaque compilation | ressources | avertissement « Multiple substitutions specified in non-positional format » pour memory_usage_pattern, dans 20 langues | traductions « %s - %s » non positionnelles (la chaîne de base est %1$s - %2$s) | CORRIGÉ le 22/12 à 7 h 12 : 20 fichiers values-*/strings.xml passés en %1$s - %2$s |
+| Toujours | outils | « SDK XML version 4 » | outils de ligne de commande plus anciens que le SDK | Sans effet ; à aligner plus tard (cmdline-tools) |
+
+------------------------------------------------------------------
+2. DÉJÀ FAIT SUR LA BRANCHE 0.2.8
+------------------------------------------------------------------
+- 3727d08 lot 5.8 : cache des catalogues, index des couvertures, bandeau hors connexion, pagination hors ligne.
+- 41b410a correctif ANR : placeholders animés arrêtés hors affichage (validé sur TECNO).
+- fdf9267 E1 : défi Cloudflare résolu sur une page chargeable, invite conservée (3/3 tests, MangaMoins validé sur TECNO).
+- 61c8c93, bb31bc3, fdfc7f9 : inventaire, plan et état des lieux du moteur hybride.
+
+------------------------------------------------------------------
+3. À RÉALISER — PAR ORDRE DE PRIORITÉ
+------------------------------------------------------------------
+Chaque point fait l'objet d'un lot et d'un commit séparés, avec tests unitaires, compilation, essai sur l'émulateur, puis sur le TECNO (fait par le mainteneur), et un rapport dans RAPPORTS.
+
+3.0 FAIT (commit 97a9653) — E2 « page du site » dans le lecteur (demande du mainteneur du 22/12, 6 h 25)
+  Fichiers : reader/ui/site/ReaderSitePage.kt (nouveau), reader/ui/site/ReaderSiteFilter.kt (nouveau), ReaderActivity.kt, layout/activity_reader.xml, layout-w600dp-land/activity_reader.xml, test ReaderSiteFilterTest.kt (4 tests).
+  Blocage des publicités (demande de 7 h 05) :
+  - les requêtes vers une quarantaine de régies publicitaires et pop-under (doubleclick, exoclick, popads, propellerads, adsterra…) ne sont pas chargées ;
+  - toute navigation de la page principale vers un autre site est annulée (pas de redirection publicitaire) ; les sous-domaines du site restent permis ;
+  - les cadres (défi Cloudflare) ne sont pas touchés.
+  Validé sur l'émulateur : ScantradUnion (chapitres 1 et 2, retour, historique « À reprendre ») et MangaKawaii WITCHRIV ch. 42 (carte Amazon de la page : le site reste affiché). MangaFire FR et MangaHub restent à refaire dans ce lecteur.
+  Limite : le bloc d'affiliation Amazon que MangaKawaii écrit dans sa propre page reste visible ; les appuis ne quittent pas le site. Le masquer demanderait de modifier la page (CSS), ce qui attend votre décision.
+  Plus tard : progression et historique pour ces chapitres, réglage « ouvrir dans le navigateur externe ».
+
+3.1 FAIT (commit a22fcb7 ; décision du mainteneur le 22/12 à 7 h 35 : « oui accepte les cookies sans connexion ») — règle des cookies du cache des catalogues (défaut constaté : presque aucune source FR n'est mise en cache)
+  Fichier : core/cache/CatalogueEligibility.kt (publicSession refuse dès qu'il y a un cookie).
+  Proposition recommandée : accepter les cookies quand la source n'a pas de fournisseur de connexion, et garder le refus si l'utilisateur est connecté.
+  Étendre aussi le repli hors connexion (CatalogueCacheManager.kt, ligne 96, aujourd'hui limité à UnknownHostException) à SocketTimeoutException et ConnectException quand le réseau n'est pas validé.
+  Tests : CatalogueEligibilityTest, CatalogueCacheManagerTest. Essai : Webtoons ou AnimeSama hors ligne.
+
+3.2 À FAIRE — E1-bis : défi Cloudflare servi après redirection, vu comme une liste vide (Toomics, OniSaga)
+  Cause : CloudFlareHelper.checkResponseForProtection (bibliothèque des parseurs) ne regarde que 403 et 503. Il est appelé depuis core/network/CloudFlareInterceptor.kt, ligne 24.
+  À faire : côté application, dans CloudFlareInterceptor, reconnaître aussi l'en-tête cf-mitigated: challenge et le titre « Just a moment… » ou « Un instant… » sur une réponse HTML 200 après redirection. Ne jamais passer une page de défi au parseur.
+  Tests : CloudFlareInterceptor avec de fausses réponses.
+
+3.3 À FAIRE — A1 contenu adulte et confirmation d'âge
+  AppSettings.isNsfwContentDisabled (ligne 156) vaut false par défaut, et les sources HENTAI s'activent d'office.
+  À faire : masquer par défaut à l'installation neuve seulement, confirmer l'âge avant d'activer une source adulte, ne pas activer les sources HENTAI automatiquement. Migration non destructive.
+
+3.4 À FAIRE — A3 permissions sensibles
+  QUERY_ALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, REQUEST_INSTALL_PACKAGES, REQUEST_DELETE_PACKAGES, GET_ACCOUNTS, MANAGE_ACCOUNTS, USE_CREDENTIALS.
+  Auditer l'usage de chacune, retirer celles qui ne servent pas, justifier les autres.
+
+3.5 À FAIRE — A2 politique de confidentialité (page « À propos » et premier lancement).
+
+3.6 À FAIRE — B3 erreurs lisibles
+  Un 5xx ou un délai dépassé s'affiche « Le réseau n'est pas disponible » (SushiScan.fr 504). Distinguer « site lent ou indisponible » et proposer « Réessayer ».
+  Avec A6 : SourceExpiredTlsInterceptor.kt (lignes 39 à 41) révoque le consentement au certificat sur toute IOException. Le garder sur les erreurs TLS, pas sur les 5xx ni les délais.
+
+3.7 À FAIRE — B2 Cloudflare : POST challengé (HentaiZone), résolution sur la fiche ou la racine du domaine, snackbar « Résoudre » persistante.
+  Fichiers : details/ui/DetailsErrorObserver.kt, browser/cloudflare/CloudFlareActivity.kt, core/exceptions/resolve/ExceptionResolver.kt.
+
+3.8 FAIT — B4 tris (point 6 : bd61fed ; point 5 : 3970447, vérifié sur l'émulateur)
+  - Point 6 : ParserMangaRepository.kt, ligne 65 : « getConfig().defaultSortOrder ?: sortOrders.first() » ignore parser.defaultSortOrder. Prendre la préférence enregistrée, sinon le tri par défaut du parseur s'il est disponible, sinon le premier.
+  - Point 5 : « Mes sources » triées par nom affiché, et non par identifiant.
+
+3.9 À FAIRE — B5 lecteur
+  - Point 3 : compteur figé en mode webtoon.
+  - Point 4 : page évincée du cache (« Fichier introuvable ») : la recharger automatiquement.
+  - Point 7 : icône de téléchargement absente en mode sélection.
+
+3.10 EN PARTIE — point 8, divers (captcha_solving traduit : ea68a95 ; incognito : code correct, constat visuel à vérifier ; archive « _1.cbz » : à faire)
+  - captcha_solving « Solving captcha automatically… » non traduit (values-fr).
+  - Nom d'archive « _1.cbz » sans titre (Astral Manga).
+  - Incognito : « Ne plus demander » coché par défaut.
+
+3.11 À FAIRE — C, Explorer
+  - Point 9 : résultats de recherche avec le rendu des recommandations.
+  - Point 10 : recommandations chargées au fil du défilement (PaginationScrollListener, DiscoverViewModel).
+
+3.12 À FAIRE — point 11 : filtre « +18 » dans Collection, masqué si le contenu adulte est désactivé.
+
+3.13 À FAIRE — A4 crédits, A5 retrait sur demande, A7 avertissement de source non officielle, B6 bundle de parseurs signé, B7 diagnostic exportable.
+
+3.14 À FAIRE — exigences d'accès E3 à E9
+  - E3 connexion générique par source.
+  - E4 confirmation d'âge du site, faite par l'utilisateur.
+  - E5 état du consentement au certificat.
+  - E6 réglage « s'identifier comme navigateur ».
+  - E7 Referer et liens signés pour le téléchargement différé.
+  - E8 nouvel essai avec délai croissant.
+  - E9 bannières de consentement.
+
+------------------------------------------------------------------
+4. PARSEURS (dépôt séparé, à livrer avec la 0.2.8 ou par bundle)
+------------------------------------------------------------------
+Commités le 22/12 sur chatgpt/fr-retirement-20261217, sans push :
+- 19eb588 MangaFire FR (WebView DOM).
+- ea803d2 MangaKawaii (pages lues dans la WebView, lecture sur le site si le CDN refuse).
+- ba5d042 ScantradUnion (lecture sur le site).
+- 1f34385, f05169d, 2855ff9 : matrice.
+Non commité : MangaHub, lecture sur le site quand le chapitre est derrière la vérification Turnstile du site (parseur, MangaHubGateTest, MANGAHUB.md).
+Encore bloquées :
+- EpsilonSoft, OniSaga : Cloudflare 403.
+- JapScans.fr : site refait.
+- NineManga : injoignable.
+- SushiScan.fr : fiches en 504 côté serveur.
+- Scan Manga : en dernier.
+Attention : l'arbre 0.2.8 se relie par défaut à ../yomea-parsers (commit a02e9af, sans les changements FR). Pour tester, utiliser %TEMP%\yomea-028-site, relié à fr-codex.
+
+------------------------------------------------------------------
+5. RÈGLES DE TRAVAIL RETENUES
+------------------------------------------------------------------
+- Une seule compilation Gradle à la fois. Avec l'émulateur lancé : -Dorg.gradle.jvmargs=-Xmx3g et -Pkotlin.compiler.execution.strategy=in-process.
+- Ni git reset, ni git clean, ni push. Commits ciblés, un par point.
+- Aucun contournement : pas de défi résolu à la place de l'utilisateur, pas de jeton calculé, pas d'image reconstruite, pas d'empreinte de navigateur imitée.
+
+------------------------------------------------------------------
+6. JOURNAL DE RÉALISATION (mis à jour au fil du travail)
+------------------------------------------------------------------
+- 7 h 12 : memory_usage_pattern corrigé dans 20 langues.
+- 7 h 15 : compilation 0.2.8 relancée (APK debug et ReaderSiteFilterTest).
+- 7 h 20 : point 8, captcha_solving traduit en français (« Vérification du site en cours… »).
+- 7 h 21 : point 6, ParserMangaRepository.defaultSortOrder suit la préférence enregistrée, sinon parser.defaultSortOrder (AbstractMangaParser), sinon le premier tri. Fonction resolveDefaultSortOrder, test DefaultSortOrderTest (3 tests). Avec un EnumSet, le défaut du parseur de base est le même qu'avant : seules les sources qui fixent leur propre tri changent.
+- 7 h 23 : point 5, tri alphabétique de « Mes sources » par nom affiché, sans tenir compte de la casse (MangaSourcesRepository.sortedByScoreIfNeeded). Les épinglées et la langue principale restent en tête.
+- 7 h 25 : point 8, incognito : le code passe dontAskAgain = false (ReaderActivity.askForIncognitoMode). Le constat « coché par défaut » est donc visuel (rendu de la case dans le thème Amethyst). À vérifier sur l'émulateur avant de changer le thème.
+- 7 h 30 : 3e compilation 0.2.8 lancée (APK, ReaderSiteFilterTest, DefaultSortOrderTest).
+- 7 h 35 : décision du mainteneur sur 3.1. Les cookies ne bloquent plus le cache des catalogues pour les sources sans connexion à un compte (CatalogueEligibility.cookiesMakeSessionPrivate, appelé depuis ParserMangaRepository.publicTransportSession). Les sources avec connexion gardent la règle stricte et la vérification confirmAnonymous. Les en-têtes privés (Authorization, clés) restent refusés. Test CatalogueCookieRuleTest (3).
+- 7 h 38 : repli hors connexion étendu. CatalogueOfflineState considère hors ligne un réseau non validé par Android (Wi-Fi sans Internet). CatalogueCacheManager accepte, en plus de UnknownHostException, un délai dépassé, une connexion refusée ou un hôte injoignable, uniquement hors ligne. TLS et HTTP jamais. Test CatalogueOfflineFallbackRuleTest (3).
+- 7 h 39 : fins de ligne contrôlées fichier par fichier par rapport à HEAD (une écriture Python en mode texte avait ajouté des CRLF, corrigé).
+- 8 h 00 : compilation 0.2.8 réussie (30 min) ; 2e compilation à 8 h 25 : 171 tests ciblés (paquet core.cache entier et nouveaux tests), 0 échec.
+- 8 h 04 : émulateur, ScantradUnion « Giant Killing » → « Lire » : la page du chapitre s'affiche DANS le lecteur (ReaderActivity), sans boîte de dialogue ni navigateur séparé. Les 4 feuilles de style du site sont chargées : le rendu brut vient du site, en agent de bureau à 552 px. Aucun cadre publicitaire ; hôtes tiers : fonts.googleapis.com, googletagmanager.com.
+- 8 h 04 : tri « Mes sources » vérifié sur l'émulateur : HniScantrad, Manga Scantrad, MangAnimEDen, ScantradUnion, par ordre alphabétique du nom affiché.
+- 8 h 05 : défaut trouvé et corrigé : les barres du lecteur disparaissaient 1 s après l'affichage (hideUiRunnable), et les appuis sur la page vont au site. Elles restent maintenant visibles tant que la page du site est affichée. Vérifié à 8 h 27.
+- 8 h 06 : LeakCanary, 0 fuite propre à l'application. Une fuite de bibliothèque connue d'Android 14 (UiModeManager, corrigée en 14.0.0_r16), identique à celle de BrowserActivity en 0.2.7.
+- 8 h 06 : ANR « Yomea Dev ne répond pas » pendant le dump mémoire de LeakCanary. Fil principal bloqué dans IWindowManager.isInTouchMode (appel système), sous forte pression mémoire de l'émulateur. Pas de code Yomea en cause ; propre à la version debug sur un PC chargé.
+- 8 h 28 : défaut trouvé : « chapitre suivant » fermait la page du site sans ouvrir le suivant. L'erreur des changements de chapitre passait par onError (snackbar) et l'état restait sur l'ancien chapitre. Corrigé : ReaderViewModel.loadChapterForSwitch enregistre le nouveau chapitre (état et historique, sauf incognito) et ouvre sa page du site. Le titre « Chargement… » est remplacé par le titre du manga et du chapitre (siteChapterTitle).
+- 8 h 40 : défaut trouvé : à l'ouverture initiale, l'état de lecture était remis à zéro (« try next time »), d'où le titre « Chargement… » et l'échec de « suivant ». Corrigé : le chapitre lu sur le site devient l'état de lecture juste avant l'affichage de l'erreur.
+- 8 h 50 : validé sur l'émulateur : titre « Giant Killing / Chapitre 1 », suivant puis chapitre 2 (URL chapter-2.00), précédent puis chapitre 1, « À reprendre : Giant Killing » sur l'accueil.
+- 8 h 55 : MangaKawaii WITCHRIV ch. 42 dans le lecteur. Hôtes chargés : www et cdn2.mangakawaii.fr, static.cloudflareinsights.com, m.media-amazon.com (images du bloc d'affiliation du site), aucun cadre ni script de régie. Appui sur une carte Amazon : aucune sortie du site.
+- 8 h 52 : coupure passagère du Wi-Fi simulé de l'émulateur (passage en « 3G »). « Erreur réseau » sur le catalogue, puis OK au 2e essai. Cause : environnement.
+- Commits 0.2.8 : ea68a95 traductions, bd61fed point 6, 3970447 point 5, a22fcb7 cache des catalogues, 97a9653 E2. Parseurs : e2c7118 MangaHub (2/2 tests). Le message de 97a9653 cite MangaHub, dont le parseur est commité juste après (e2c7118).
+- Restent hors commit : tools/Sign-Yomea-0.2.7.ps1 et docs/PASSATION-CLAUDE-CODE-0.2.7.md (antérieurs à la session, laissés tels quels).
