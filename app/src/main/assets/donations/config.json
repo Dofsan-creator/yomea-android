@@ -1,0 +1,25 @@
+{
+  "type": "yomea-donations",
+  "format": 1,
+  "version": 1,
+  "expiresAt": 1830297600,
+  "methods": [
+    {
+      "id": "binance_pay",
+      "address": "1150945081",
+      "image": "1e07e384933a4b9405e83185cd6cf7963f62b80fbeda610a368bc2eedf6f6b17"
+    },
+    {
+      "id": "usdt_bep20",
+      "address": "0x79e84c6b665a713d253a234b07664c8a677771ec",
+      "minimum": "0.01 USDT",
+      "image": "30cd9ffcf8f9484b668c91dcb95ce986972c102d75fbf143ff2fa3e00479ff54"
+    },
+    {
+      "id": "usdt_trc20",
+      "address": "TQfbV7vawsw2frQWzrUnxJdFPfA1A3EvEH",
+      "minimum": "0.01 USDT",
+      "image": "62c61febf48733d768d42071c4f86a8ff88e672c87015947387875a46ba239ca"
+    }
+  ]
+}

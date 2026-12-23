@@ -58,6 +58,19 @@ class ParsersManifest private constructor(
 		 * @throws ParsersManifestException if it is not signed with one of [trustedKeys], or says anything unexpected
 		 */
 		fun read(envelope: ByteArray, trustedKeys: Collection<PublicKey>): ParsersManifest {
+			val payload = open(envelope, trustedKeys)
+			return try {
+				parse(JSONObject(String(payload, Charsets.UTF_8)))
+			} catch (e: JSONException) {
+				throw ParsersManifestException("The manifest is signed, and cannot be read", e)
+			}
+		}
+
+		/**
+		 * What was signed, once its signature is found good. Other files the project publishes come in the same
+		 * envelope: whoever reads one has to check that it is of the kind expected.
+		 */
+		fun open(envelope: ByteArray, trustedKeys: Collection<PublicKey>): ByteArray {
 			if (envelope.size > MAX_ENVELOPE_SIZE) {
 				throw ParsersManifestException("Too large to be a manifest: ${envelope.size} bytes")
 			}
@@ -76,11 +89,7 @@ class ParsersManifest private constructor(
 			if (trustedKeys.none { key -> isSignedWith(key, payload, signature) }) {
 				throw ParsersManifestException("The manifest is not signed with a key this app trusts")
 			}
-			return try {
-				parse(JSONObject(String(payload, Charsets.UTF_8)))
-			} catch (e: JSONException) {
-				throw ParsersManifestException("The manifest is signed, and cannot be read", e)
-			}
+			return payload
 		}
 
 		/**
