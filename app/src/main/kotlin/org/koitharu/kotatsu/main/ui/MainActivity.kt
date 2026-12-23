@@ -307,6 +307,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			ViewCompat.setAccessibilityHeading(this, true)
 		}
 		header.findViewById<android.widget.TextView>(R.id.amethyst_caption).setText(labels.third)
+		// A phone on its side has little height: the bar already tells the section, the lists get the room
+		val isLow = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+		header.findViewById<View>(R.id.amethyst_tag).isVisible = !isLow
+		header.findViewById<View>(R.id.amethyst_caption).isVisible = !isLow
+		header.findViewById<View>(R.id.amethyst_title).isVisible = !isLow
+		header.findViewById<View>(R.id.amethyst_divider).isVisible = !isLow
 	}
 
 	override fun onFragmentChanged(fragment: Fragment, fromUser: Boolean) {

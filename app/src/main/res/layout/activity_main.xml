@@ -64,7 +64,7 @@
 						app:tint="@color/yomea_onSurface" />
 				</LinearLayout>
 			</LinearLayout>
-			<View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/yomea_rim" android:layout_marginBottom="12dp" />
+			<View android:id="@+id/amethyst_divider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/yomea_rim" android:layout_marginBottom="12dp" />
 			<TextView android:layout_width="match_parent" android:layout_height="wrap_content"
 				android:id="@+id/amethyst_tag" android:layout_marginTop="10dp" android:text="@string/amethyst_eyebrow" android:textSize="10sp"
 				android:letterSpacing="0.16" android:textStyle="bold" android:textColor="@color/yomea_primary" />

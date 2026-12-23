@@ -18,6 +18,7 @@
 			android:layout_width="match_parent"
 			android:layout_height="?attr/collapsingToolbarLayoutMediumSize"
 			app:expandedTitleMarginBottom="@dimen/appbar_expanded_title_margin_bottom"
+			app:expandedTitleMarginEnd="148dp"
 			app:layout_scrollFlags="scroll|enterAlways"
 			app:toolbarId="@id/toolbar">
 

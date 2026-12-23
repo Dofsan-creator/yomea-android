@@ -2,6 +2,7 @@ package org.koitharu.kotatsu.discover.ui
 
 import org.koitharu.kotatsu.core.ui.list.PaginationScrollListener
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -10,6 +11,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.MenuProvider
 import androidx.core.view.WindowInsetsCompat
@@ -109,8 +111,27 @@ class DiscoverFragment :
 	override fun onCreateViewBinding(inflater: LayoutInflater, container: ViewGroup?) =
 		FragmentDiscoverBinding.inflate(inflater, container, false)
 
+	/** A phone on its side: the rows of controls would leave no room for the covers, so they share one. */
+	private fun gatherControls(binding: FragmentDiscoverBinding) {
+		val config = resources.configuration
+		if (config.orientation != Configuration.ORIENTATION_LANDSCAPE || config.smallestScreenWidthDp >= 600) return
+		val row = binding.discoverLanguage.parent as ViewGroup
+		val modesWidth = (240 * resources.displayMetrics.density).toInt()
+		fun move(view: View, index: Int, width: Int) {
+			(view.parent as ViewGroup).removeView(view)
+			row.addView(view, index, LinearLayout.LayoutParams(width, view.layoutParams.height))
+		}
+		move(binding.discoverModes, 0, modesWidth)
+		(binding.discoverLanguage.layoutParams as ViewGroup.MarginLayoutParams).marginStart =
+			(8 * resources.displayMetrics.density).toInt()
+		move(binding.discoverGenres, row.childCount, ViewGroup.LayoutParams.WRAP_CONTENT)
+		move(binding.discoverFormats, row.childCount, ViewGroup.LayoutParams.WRAP_CONTENT)
+		move(binding.discoverRefresh, row.childCount, binding.discoverRefresh.layoutParams.width)
+	}
+
 	override fun onViewBindingCreated(binding: FragmentDiscoverBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
+		gatherControls(binding)
 		pages = DiscoverTab.entries.map { createPage(it) }
 		with(binding.pager) {
 			offscreenPageLimit = 1
