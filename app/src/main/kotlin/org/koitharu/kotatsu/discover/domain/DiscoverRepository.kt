@@ -13,6 +13,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import org.koitharu.kotatsu.core.util.ext.findCloudFlareException
+import org.koitharu.kotatsu.core.exceptions.resolve.BackgroundVerifier
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.model.isLocal
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.model.isTextContent
@@ -74,6 +77,7 @@ class DiscoverRepository @Inject constructor(
 	private val dismissals: DiscoverDismissals,
 	private val textReaders: TextReaders,
 	private val sourcePolicy: DiscoverSourcePolicy,
+	private val backgroundVerifier: BackgroundVerifier,
 ) {
 
 	/** Every row asks the same few sites, which should not see that as a burst. */
@@ -608,6 +612,8 @@ class DiscoverRepository @Inject constructor(
 			}
 		}.onFailure {
 			it.printStackTraceDebug()
+			// 0.2.8: not waited for; the source is there for the next titles if its site lets the page through
+			(it.findCloudFlareException() as? CloudFlareProtectedException)?.let(backgroundVerifier::verifyLater)
 		}.getOrNull()
 
 	/** @return null if this source has no way of answering the filter, rather than an unfiltered list */

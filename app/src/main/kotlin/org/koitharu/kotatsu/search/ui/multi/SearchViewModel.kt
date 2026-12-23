@@ -22,6 +22,8 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
+import org.koitharu.kotatsu.core.exceptions.resolve.BackgroundVerifier
 import org.koitharu.kotatsu.core.model.getLocale
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
 import org.koitharu.kotatsu.discover.domain.DiscoverCatalogSnapshot
@@ -32,6 +34,7 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.prefs.ListMode
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.append
+import org.koitharu.kotatsu.core.util.ext.findCloudFlareException
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.core.util.ext.toLocale
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -72,6 +75,7 @@ class SearchViewModel @Inject constructor(
 	private val settings: AppSettings,
 	private val presetsRepository: SourcePresetsRepository,
 	private val sourceRanker: SourceRanker,
+	private val backgroundVerifier: BackgroundVerifier,
 ) : BaseViewModel() {
 
 	val query = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
@@ -91,6 +95,15 @@ class SearchViewModel @Inject constructor(
 	 */
 	private val displayRanks = java.util.concurrent.ConcurrentHashMap<String, DisplayRank>()
 	private val sweptSources = java.util.concurrent.CopyOnWriteArrayList<MangaSource>()
+
+	/** What Cloudflare answered in place of each source, by source name, until the source answers itself. */
+	private val blocked = java.util.concurrent.ConcurrentHashMap<String, CloudFlareProtectedException>()
+
+	/** The sources that did not pass the check in the background, and need the reader for it. */
+	private val _waitingForReader = MutableStateFlow<List<CloudFlareProtectedException>>(emptyList())
+	val waitingForReader: StateFlow<List<CloudFlareProtectedException>> = _waitingForReader.asStateFlow()
+	private var verificationJob: Job? = null
+	private var openedVerification: MangaSource? = null
 
 	private var searchJob: Job? = null
 	private var stateRefreshJob: Job? = null
@@ -144,6 +157,9 @@ class SearchViewModel @Inject constructor(
 	fun retry() {
 		searchJob?.cancel()
 		stateRefreshJob?.cancel()
+		verificationJob?.cancel()
+		blocked.clear()
+		_waitingForReader.value = emptyList()
 		results.value = emptyList()
 		displayRanks.clear()
 		sweptSources.clear()
@@ -222,6 +238,7 @@ class SearchViewModel @Inject constructor(
 					}
 				}
 			}.joinAll()
+			verifyBlockedInBackground()
 		}
 	}
 
@@ -243,10 +260,47 @@ class SearchViewModel @Inject constructor(
 					}
 				}
 			}.joinAll()
+			verifyBlockedInBackground()
 		}
 	}
 
+	fun onVerificationStarted(exception: CloudFlareProtectedException) {
+		openedVerification = exception.source
+	}
+
+	fun onVerificationFinished(isPassed: Boolean) {
+		val source = openedVerification ?: return
+		openedVerification = null
+		if (!isPassed) return
+		_waitingForReader.update { list -> list.filterNot { it.source == source } }
+		launchJob(Dispatchers.Default) { searchAgain(source) }
+	}
+
 	// impl
+
+	/** Once the search is over, so that it is not slowed down: the sources that pass join the results one by one. */
+	private fun verifyBlockedInBackground() {
+		val previous = verificationJob
+		verificationJob = launchJob(Dispatchers.Default) {
+			previous?.cancelAndJoin()
+			for (exception in blocked.values.toList()) {
+				if (backgroundVerifier.verify(exception)) {
+					searchAgain(exception.source)
+				} else {
+					waitForReader(exception)
+				}
+			}
+		}
+	}
+
+	private suspend fun searchAgain(source: MangaSource) {
+		replaceSourceResult(source, searchSource(source))
+		blocked[source.name]?.let { waitForReader(it) }
+	}
+
+	private fun waitForReader(exception: CloudFlareProtectedException) {
+		_waitingForReader.update { list -> list.filterNot { it.source == exception.source } + exception }
+	}
 
 	private suspend fun searchSource(
 		source: MangaSource,
@@ -256,6 +310,7 @@ class SearchViewModel @Inject constructor(
 		searchHelper(query, kind, states)
 	}.fold(
 		onSuccess = { result ->
+			blocked.remove(source.name)
 			// 0.2.8: with adult content hidden, an adult title is left out of the results as everywhere else
 			val manga = result?.manga?.let { found ->
 				if (settings.isNsfwContentDisabled) found.filterNot { it.isNsfw() } else found
@@ -281,6 +336,7 @@ class SearchViewModel @Inject constructor(
 		onFailure = { error ->
 			// 0.2.8: a source that fails (Cloudflare, captcha, site down) is left out of the results
 			error.printStackTraceDebug()
+			(error.findCloudFlareException() as? CloudFlareProtectedException)?.let { blocked[source.name] = it }
 			null
 		},
 	)

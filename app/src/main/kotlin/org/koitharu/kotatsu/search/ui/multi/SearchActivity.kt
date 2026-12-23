@@ -10,12 +10,17 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.browser.cloudflare.CloudFlareActivity
+import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
+import org.koitharu.kotatsu.core.model.getTitle
+import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.model.iconResId
 import org.koitharu.kotatsu.core.model.titleResId
 import org.koitharu.kotatsu.core.nav.router
@@ -62,6 +67,11 @@ class SearchActivity :
 
 	private val viewModel by viewModels<SearchViewModel>()
 	private lateinit var selectionController: ListSelectionController
+	private var bottomInset = 0
+	private val verificationPadding by lazy { resources.getDimensionPixelOffset(R.dimen.margin_normal) }
+	private val verificationContract = registerForActivityResult(CloudFlareActivity.Contract()) { isPassed ->
+		viewModel.onVerificationFinished(isPassed)
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -125,6 +135,18 @@ class SearchActivity :
 			invalidateMenu()
 		}
 		viewModel.list.observe(this, adapter)
+		viewBinding.textViewVerification.setOnClickListener { onVerificationClick() }
+		viewModel.waitingForReader.observe(this) { blocked ->
+			viewBinding.textViewVerification.isVisible = blocked.isNotEmpty()
+			if (blocked.isNotEmpty()) {
+				viewBinding.textViewVerification.text = resources.getQuantityString(
+					R.plurals.sources_need_verification,
+					blocked.size,
+					blocked.size,
+				)
+			}
+			updateListPadding()
+		}
 		viewModel.onError.observeEvent(this, SnackbarErrorObserver(viewBinding.recyclerView, null))
 	}
 
@@ -163,7 +185,18 @@ class SearchActivity :
 			right = barsInsets.right,
 			bottom = barsInsets.bottom,
 		)
+		bottomInset = barsInsets.bottom
+		viewBinding.textViewVerification.updatePadding(bottom = verificationPadding + barsInsets.bottom)
+		updateListPadding()
 		return insets.consumeAllSystemBarsInsets()
+	}
+
+	/** The end of the list stays above the line of the sources to verify. */
+	private fun updateListPadding() {
+		val line = viewBinding.textViewVerification
+		line.post {
+			viewBinding.recyclerView.updatePadding(bottom = if (line.isVisible) line.height else bottomInset)
+		}
 	}
 
 	override fun onItemClick(item: MangaListModel, view: View) {
@@ -249,6 +282,27 @@ class SearchActivity :
 
 	private fun collectSelectedItems(): Set<Manga> {
 		return viewModel.getItems(selectionController.peekCheckedIds())
+	}
+
+	/** The reader passes the verification on the page of the site; the source then joins the results. */
+	private fun onVerificationClick() {
+		val blocked = viewModel.waitingForReader.value
+		when (blocked.size) {
+			0 -> Unit
+			1 -> openVerification(blocked.first())
+			else -> buildAlertDialog(this) {
+				setTitle(R.string.sources_to_verify)
+				setItems(blocked.map { it.source.getTitle(this@SearchActivity) }.toTypedArray()) { _, which ->
+					openVerification(blocked[which])
+				}
+				setNegativeButton(android.R.string.cancel, null)
+			}.show()
+		}
+	}
+
+	private fun openVerification(exception: CloudFlareProtectedException) {
+		viewModel.onVerificationStarted(exception)
+		verificationContract.launch(exception)
 	}
 
 	/** "Not interested", as on the recommendations: the title leaves the suggestions, and can be brought back. */

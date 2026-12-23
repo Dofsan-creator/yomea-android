@@ -52,4 +52,18 @@
 		app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
 		app:layout_behavior="com.google.android.material.appbar.AppBarLayout$ScrollingViewBehavior" />
 
+	<TextView
+		android:id="@+id/textView_verification"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_gravity="bottom"
+		android:background="?colorSurfaceContainerHigh"
+		android:clickable="true"
+		android:focusable="true"
+		android:foreground="?selectableItemBackground"
+		android:gravity="center"
+		android:padding="@dimen/margin_normal"
+		android:textAppearance="?attr/textAppearanceBodyMedium"
+		android:visibility="gone" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

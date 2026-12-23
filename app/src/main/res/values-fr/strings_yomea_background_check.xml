@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="sources_need_verification">
+        <item quantity="one">%d source demande une vérification</item>
+        <item quantity="many">%d sources demandent une vérification</item>
+        <item quantity="other">%d sources demandent une vérification</item>
+    </plurals>
+    <string name="sources_to_verify">Sources à vérifier</string>
+</resources>

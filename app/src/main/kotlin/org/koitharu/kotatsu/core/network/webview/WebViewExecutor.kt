@@ -191,7 +191,17 @@ class WebViewExecutor @Inject constructor(
         }
     }
 
-    suspend fun tryResolveCaptcha(exception: CloudFlareException, timeout: Long): Boolean {
+	/**
+	 * Opens the page of [exception] and tells whether the site let it through by itself.
+	 *
+	 * @param isInBackground the page is laid out under the current screen: not seen, never focused and never
+	 * touched. Nothing is answered in place of the reader; a page that asks for an action ends with `false`.
+	 */
+    suspend fun tryResolveCaptcha(
+		exception: CloudFlareException,
+		timeout: Long,
+		isInBackground: Boolean = false,
+	): Boolean {
 		val cooldownHost = runCatching { URI(exception.url).host?.lowercase() }.getOrNull()
 		if (cooldownHost != null) {
 			val now = System.currentTimeMillis()
@@ -224,7 +234,7 @@ class WebViewExecutor @Inject constructor(
 				val isThrowaway: Boolean
 				if (activity != null) {
 					webView = WebView(activity).apply { configureForParser(null) }
-					host = attachToHost(webView, activity)
+					host = attachToHost(webView, activity, isInBackground)
 					isThrowaway = true
 				} else {
 					webView = obtainWebView()
@@ -243,13 +253,13 @@ class WebViewExecutor @Inject constructor(
 					}
 					val resolved = withTimeoutOrNull(timeout) {
 						awaitVisibleLayout(webView)
-						webView.requestFocus()
+						if (!isInBackground) webView.requestFocus()
 						suspendCancellableCoroutine { cont ->
 							webView.webViewClient = createCloudFlareClient(webView, exception, cont)
 							webView.loadUrl(exception.url)
 						}
 					}
-					if (resolved == null) {
+					if (resolved == null && !isInBackground) {
 						Log.w(TAG, "Captcha auto-resolve timed out for ${exception.url}, dumping page HTML:")
 						dumpPageHtml(webView)
 					}
@@ -294,17 +304,24 @@ class WebViewExecutor @Inject constructor(
 	 *         available. In that case we fall back to the detached-WebView behaviour.
 	 */
 	@MainThread
-	private fun attachToHost(webView: WebView, activity: android.app.Activity): ViewGroup? {
+	private fun attachToHost(webView: WebView, activity: android.app.Activity, isInBackground: Boolean): ViewGroup? {
 		val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return null
 		runCatching {
 			(webView.parent as? ViewGroup)?.removeView(webView)
 			webView.alpha = 1f
 			webView.visibility = View.VISIBLE
+			if (isInBackground) {
+				webView.isFocusable = false
+				webView.isFocusableInTouchMode = false
+				webView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+				webView.setOnTouchListener { _, _ -> true }
+			}
 			content.addView(
 				webView,
+				if (isInBackground) 0 else -1,
 				ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
 			)
-			webView.bringToFront()
+			if (!isInBackground) webView.bringToFront()
 		}.onFailure {
 			it.printStackTraceDebug()
 			return null
