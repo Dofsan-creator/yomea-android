@@ -42,6 +42,7 @@ class YomeaHomeFragment : Fragment(R.layout.fragment_yomea_home) {
 		for (id in listOf(R.id.home_heading, R.id.home_shelf_title, R.id.home_feed_title, R.id.home_recommendations_title)) {
 			ViewCompat.setAccessibilityHeading(view.findViewById(id), true)
 		}
+		view.findViewById<View>(R.id.home_donate).setOnClickListener { router.openDonations() }
 		view.findViewById<View>(R.id.home_downloads).setOnClickListener { router.openDownloads() }
 		view.findViewById<View>(R.id.home_profile).setOnClickListener { AmethystSheet.open(host, true) }
 		view.findViewById<View>(R.id.home_all).setOnClickListener { router.openHistory() }

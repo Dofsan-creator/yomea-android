@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yomea_donate">Make a donation</string>
+    <string name="yomea_donate_title">Support Yomea</string>
+    <string name="yomea_donate_heading">Together, let’s help Yomea grow</string>
+    <string name="yomea_donate_optional">Your support is entirely optional and unlocks nothing.</string>
+    <string name="yomea_donate_pay">Binance Pay</string>
+    <string name="yomea_donate_pay_hint">Transfer between users</string>
+    <string name="yomea_donate_bep20">USDT - BEP20</string>
+    <string name="yomea_donate_bep20_hint">BNB Smart Chain</string>
+    <string name="yomea_donate_trc20">USDT - TRC20</string>
+    <string name="yomea_donate_trc20_hint">Tron</string>
+    <string name="yomea_donate_scan_binance">Scan with Binance. Any amount.</string>
+    <string name="yomea_donate_scan_wallet">Scan with your wallet. Any amount.</string>
+    <string name="yomea_donate_id">Binance ID</string>
+    <string name="yomea_donate_address">Address</string>
+    <string name="yomea_donate_network">Network: %1$s</string>
+    <string name="yomea_donate_minimum">Minimum deposit: more than %1$s</string>
+    <string name="yomea_donate_warning">Send USDT only, on the %1$s network. Anything sent on another network would be lost.</string>
+    <string name="yomea_donate_copy_id">Copy the ID</string>
+    <string name="yomea_donate_copy_address">Copy the address</string>
+    <string name="yomea_donate_copied">Copied</string>
+    <string name="yomea_donate_open_binance">Open Binance</string>
+    <string name="yomea_donate_save">Save the QR</string>
+    <string name="yomea_donate_share">Share the QR</string>
+    <string name="yomea_donate_saved">QR saved</string>
+    <string name="yomea_donate_failed">Not possible on this device</string>
+    <string name="yomea_donate_qr_enlarge">%1$s QR code, tap to enlarge</string>
+    <string name="yomea_donate_qr_close">Enlarged QR code, tap to close</string>
+    <string name="yomea_donate_unavailable">The donation details are out of date. Connect to the Internet or update Yomea.</string>
+</resources>

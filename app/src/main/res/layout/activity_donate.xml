@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+	android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/yomea_background">
+
+	<com.google.android.material.appbar.AppBarLayout android:id="@+id/appbar" android:layout_width="match_parent" android:layout_height="wrap_content">
+		<com.google.android.material.appbar.MaterialToolbar android:id="@id/toolbar" android:layout_width="match_parent" android:layout_height="?attr/actionBarSize"/>
+	</com.google.android.material.appbar.AppBarLayout>
+
+	<androidx.core.widget.NestedScrollView android:id="@+id/scrollView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" android:fillViewport="true">
+		<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="8dp" android:paddingBottom="24dp">
+			<ImageView android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center_horizontal" android:importantForAccessibility="no" android:src="@drawable/ic_heart_outline" app:tint="@color/yomea_primary"/>
+			<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="@string/yomea_donate_heading" android:textColor="@color/yomea_onSurface" android:textSize="21sp" android:textStyle="bold"/>
+			<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="8dp" android:gravity="center" android:text="@string/yomea_donate_optional" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="14sp"/>
+
+			<com.google.android.material.card.MaterialCardView android:id="@+id/card_pay" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+				android:layout_marginTop="10dp" android:clickable="true" android:focusable="true" android:checkable="true" app:checkedIcon="@null" app:cardForegroundColor="@android:color/transparent"
+				app:cardCornerRadius="16dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/yomea_surfaceContainer" app:strokeColor="@color/yomea_rim" app:strokeWidth="2dp">
+				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="11dp">
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_pay" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_pay_hint" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
+				</LinearLayout>
+			</com.google.android.material.card.MaterialCardView>
+			<com.google.android.material.card.MaterialCardView android:id="@+id/card_bep20" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+				android:layout_marginTop="10dp" android:clickable="true" android:focusable="true" android:checkable="true" app:checkedIcon="@null" app:cardForegroundColor="@android:color/transparent"
+				app:cardCornerRadius="16dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/yomea_surfaceContainer" app:strokeColor="@color/yomea_rim" app:strokeWidth="2dp">
+				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="11dp">
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_bep20" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_bep20_hint" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
+				</LinearLayout>
+			</com.google.android.material.card.MaterialCardView>
+			<com.google.android.material.card.MaterialCardView android:id="@+id/card_trc20" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp"
+				android:layout_marginTop="10dp" android:clickable="true" android:focusable="true" android:checkable="true" app:checkedIcon="@null" app:cardForegroundColor="@android:color/transparent"
+				app:cardCornerRadius="16dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/yomea_surfaceContainer" app:strokeColor="@color/yomea_rim" app:strokeWidth="2dp">
+				<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="11dp">
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_trc20" android:textColor="@color/yomea_onSurface" android:textSize="16sp" android:textStyle="bold"/>
+					<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/yomea_donate_trc20_hint" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp"/>
+				</LinearLayout>
+			</com.google.android.material.card.MaterialCardView>
+
+			<TextView android:id="@+id/textView_unavailable" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center" android:text="@string/yomea_donate_unavailable" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="14sp" android:visibility="gone"/>
+
+			<LinearLayout android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="@drawable/home_panel" android:orientation="vertical" android:padding="18dp" android:visibility="gone">
+				<TextView android:id="@+id/textView_method" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurface" android:textSize="17sp" android:textStyle="bold" android:accessibilityLiveRegion="polite"/>
+				<ImageView android:id="@+id/image_qr" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:adjustViewBounds="true" android:maxHeight="380dp" android:background="@android:color/white" android:padding="8dp" android:scaleType="fitCenter" android:foreground="?attr/selectableItemBackground"/>
+				<TextView android:id="@+id/textView_scan" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp" android:gravity="center" android:layout_marginTop="8dp"/>
+				<TextView android:id="@+id/textView_network" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurface" android:textSize="14sp" android:layout_marginTop="12dp" android:textStyle="bold"/>
+				<TextView android:id="@+id/textView_addressLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp" android:layout_marginTop="10dp"/>
+				<TextView android:id="@+id/textView_address" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurface" android:textSize="15sp" android:textIsSelectable="true" android:typeface="monospace"/>
+				<TextView android:id="@+id/textView_minimum" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurfaceVariant" android:textSize="13sp" android:layout_marginTop="8dp"/>
+				<TextView android:id="@+id/textView_warning" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/yomea_onSurface" android:textSize="13sp" android:layout_marginTop="8dp"/>
+				<com.google.android.material.button.MaterialButton android:id="@+id/button_copy" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:textAllCaps="false" android:textColor="#FFFFFF" app:backgroundTint="@color/amethyst_action" app:cornerRadius="14dp"/>
+				<com.google.android.material.button.MaterialButton android:id="@+id/button_binance" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="4dp" android:text="@string/yomea_donate_open_binance" android:textAllCaps="false" android:textColor="@color/yomea_primary" app:cornerRadius="14dp"/>
+				<LinearLayout android:id="@+id/group_image" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:baselineAligned="false">
+					<com.google.android.material.button.MaterialButton android:id="@+id/button_save" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_donate_save" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+					<com.google.android.material.button.MaterialButton android:id="@+id/button_share" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/yomea_donate_share" android:textAllCaps="false" android:textColor="@color/yomea_primary"/>
+				</LinearLayout>
+			</LinearLayout>
+		</LinearLayout>
+	</androidx.core.widget.NestedScrollView>
+</LinearLayout>

@@ -204,6 +204,9 @@
 			android:name="org.koitharu.kotatsu.explore.ui.SourcesActivity"
 			android:label="@string/by_source" />
 		<activity
+			android:name="org.koitharu.kotatsu.donate.ui.DonateActivity"
+			android:label="@string/yomea_donate_title" />
+		<activity
 			android:name="org.koitharu.kotatsu.details.ui.related.RelatedMangaActivity"
 			android:label="@string/related_manga" />
 		<activity

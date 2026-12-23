@@ -230,6 +230,8 @@ class AppRouter private constructor(
 
     fun openDownloads() = startActivity(DownloadsActivity::class.java)
 
+    fun openDonations() = startActivity(org.koitharu.kotatsu.donate.ui.DonateActivity::class.java)
+
     fun openDirectoriesSettings() = startActivity(MangaDirectoriesActivity::class.java)
 
     fun openOpdsCatalogues() = startActivity(OpdsCataloguesActivity::class.java)

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="yomea_donate">Faire un don</string>
+    <string name="yomea_donate_title">Soutenir Yomea</string>
+    <string name="yomea_donate_heading">Ensemble, faisons grandir Yomea</string>
+    <string name="yomea_donate_optional">Votre soutien est entièrement facultatif et ne débloque aucun avantage.</string>
+    <string name="yomea_donate_pay">Binance Pay</string>
+    <string name="yomea_donate_pay_hint">Transfert entre utilisateurs</string>
+    <string name="yomea_donate_bep20">USDT - BEP20</string>
+    <string name="yomea_donate_bep20_hint">BNB Smart Chain</string>
+    <string name="yomea_donate_trc20">USDT - TRC20</string>
+    <string name="yomea_donate_trc20_hint">Tron</string>
+    <string name="yomea_donate_scan_binance">Scanner avec Binance. Montant libre.</string>
+    <string name="yomea_donate_scan_wallet">Scanner avec votre portefeuille. Montant libre.</string>
+    <string name="yomea_donate_id">Identifiant Binance</string>
+    <string name="yomea_donate_address">Adresse</string>
+    <string name="yomea_donate_network">Réseau : %1$s</string>
+    <string name="yomea_donate_minimum">Dépôt minimum : supérieur à %1$s</string>
+    <string name="yomea_donate_warning">Envoyez uniquement des USDT, sur le réseau %1$s. Un envoi sur un autre réseau serait perdu.</string>
+    <string name="yomea_donate_copy_id">Copier l’identifiant</string>
+    <string name="yomea_donate_copy_address">Copier l’adresse</string>
+    <string name="yomea_donate_copied">Copié</string>
+    <string name="yomea_donate_open_binance">Ouvrir Binance</string>
+    <string name="yomea_donate_save">Enregistrer le QR</string>
+    <string name="yomea_donate_share">Partager le QR</string>
+    <string name="yomea_donate_saved">QR enregistré</string>
+    <string name="yomea_donate_failed">Action impossible sur cet appareil</string>
+    <string name="yomea_donate_qr_enlarge">Code QR %1$s, toucher pour agrandir</string>
+    <string name="yomea_donate_qr_close">Code QR agrandi, toucher pour fermer</string>
+    <string name="yomea_donate_unavailable">Les coordonnées de don ne sont plus à jour. Connectez-vous à Internet ou mettez Yomea à jour.</string>
+</resources>

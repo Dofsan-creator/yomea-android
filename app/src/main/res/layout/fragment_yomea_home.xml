@@ -5,9 +5,14 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
     android:paddingHorizontal="22dp" android:paddingTop="6dp" android:paddingBottom="22dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginBottom="10dp">
-    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/yomea_wordmark"
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:maxLines="1" app:autoSizeTextType="uniform" app:autoSizeMinTextSize="12sp" app:autoSizeMaxTextSize="25sp" android:text="@string/yomea_wordmark"
         android:textColor="@color/yomea_onSurface" android:drawableStart="@drawable/yomea_glyph" android:drawablePadding="1dp"
         android:gravity="center_vertical" android:textSize="25sp" android:letterSpacing="-0.06" android:textStyle="bold"/>
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/home_donate" android:layout_width="48dp" android:layout_height="48dp"
+        android:background="@drawable/amethyst_donate" android:foreground="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
+        android:stateListAnimator="@animator/amethyst_press"
+        android:contentDescription="@string/yomea_donate" app:srcCompat="@drawable/ic_heart_outline" app:tint="#C5A5FF"/>
+    <Space android:layout_width="10dp" android:layout_height="1dp"/>
     <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/home_downloads" android:layout_width="48dp" android:layout_height="48dp"
         android:background="@drawable/amethyst_round" android:foreground="?attr/selectableItemBackgroundBorderless" android:padding="13dp"
         android:contentDescription="@string/downloads" app:srcCompat="@drawable/ic_download" app:tint="@color/yomea_onSurface"/>
