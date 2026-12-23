@@ -4,7 +4,7 @@
 
 Lecteur de mangas et de bandes dessinées par **Dofsan Studio**. Yomea conserve la progression et les favoris de Kotatsu Redo, permet la lecture locale des archives et donne la priorité aux sources dans la langue de l’application.
 
-**Version 0.2.8** · [Télécharger](https://github.com/Dofsan-creator/yomea-android/releases/latest) · Android 6 et plus · Kotlin · GPL-3.0
+**Version 0.2.9** · [Télécharger](https://github.com/Dofsan-creator/yomea-android/releases/latest) · Android 6 et plus · Kotlin · GPL-3.0
 
 ## Reprendre le développement avec ChatGPT
 
@@ -12,14 +12,14 @@ Commencer par le [dossier de reprise](CONTEXTE-YOMEA.md), puis consulter le [bil
 
 Les index se régénèrent depuis la racine Android avec Python 3.10 ou supérieur et le dépôt yomea-parsers voisin. Exécuter `python verification/index-yomea.py`.
 
-## Nouveautés de la version 0.2.8
+## Nouveautés de la version 0.2.9
 
-- **Hors connexion** : les catalogues, les fiches et les listes de chapitres déjà consultés restent accessibles sans réseau, pour toutes les sources.
-- **Recherche** : une seule grille, les titres les plus proches d’abord. Les sources qui demandent une vérification sont signalées en bas de l’écran.
-- **Cloudflare** : les sources bloquées sont vérifiées en arrière-plan après une recherche. Yomea ne coche jamais de case à la place du lecteur.
-- **Recommandations** : la liste continue au fil du défilement.
-- **Lecture sur le site** : les chapitres qu’une source ne laisse lire que sur son site s’ouvrent dans le lecteur.
-- **Contenu adulte** : masqué sur les nouvelles installations, avec un filtre 18+ dans la Collection et l’Historique.
+- **Paysage** : sur téléphone, l’interface Amethyst reste en place et le catalogue occupe toute la largeur ; le tri s’ouvre à la demande.
+- **Lecteur** : tourner l’écran garde le téléchargement de la page en cours et la page du site.
+- **Mes sources** : un seul titre.
+- **Diagnostic** : « Signaler sur GitHub » ouvre un formulaire déjà rempli, que le lecteur publie lui-même.
+- **Cloudflare** : le certificat défectueux d’une publicité n’arrête plus la vérification, et la source est interrogée de nouveau ensuite.
+- **Soutenir Yomea** : une page de dons facultatifs, qui ne débloquent rien.
 
 L’application et les [parseurs](https://github.com/Dofsan-creator/yomea-parsers) se mettent à jour séparément, depuis « À propos ».
 

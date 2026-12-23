@@ -52,4 +52,16 @@ Régie publicitaire, seconde édition, retrait de MangaDex d'une édition, tradu
 
 | Lot | État | Commit | Résultat |
 |---|---|---|---|
-| 0 | En cours | | Branche créée |
+| 0 | Fait | 4d33271 | Captures avant et après comparées ; à l'accueil portrait, seul le cœur s'ajoute |
+| 1 | Fait | c44b2b1 | Tests ; aucune source vue passer seule |
+| 2 | Fait | 8c73415 | Tests ; retour après une vraie vérification à confirmer par le mainteneur |
+| 3 | Fait | 86544ca | Vérifié à l'écran, portrait et paysage |
+| 4 | Fait | 334cdcf | Accueil, Explorer, catalogue, réglages : rotation sans perte de position |
+| 4 bis | Fait | 56567a5 | Lecteur : page en cours (21 %, 21 %, 28 % en tournant) et page du site gardées |
+| 5 | Fait | 44106c6 | Rapport complet, bouton visible, navigateur ouvert ; formulaire GitHub non vu connecté |
+| 6 | Fait | 152f0af | 10 tests ; QR et adresses concordants |
+| 7 | Fait | 5455f13 | Trois méthodes, copie, agrandissement, enregistrement, partage, thème sombre, 320 dp |
+| 8 | Fait | 6acd4d5 | Aucune régie, demande ni permission |
+| 9 | Fait | | 1401 tests, aucun échec, 16 ignorés |
+| 10 | Attend le mainteneur | | Signature, essai sur téléphone, accord de publication |
+| 11 | Après la livraison | | |
