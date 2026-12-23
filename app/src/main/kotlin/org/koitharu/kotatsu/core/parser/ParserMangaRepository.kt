@@ -231,7 +231,7 @@ class ParserMangaRepository internal constructor(
         if (eligible()) restored else items
     }
 
-    private fun publicTransportSession(): Boolean = try {
+    private fun publicTransportSession(isConfirmedAnonymous: Boolean = false): Boolean = try {
         CatalogueEligibility.publicSession(
             false, // Actual auth state is checked separately.
             CatalogueEligibility.cookiesMakeSessionPrivate(
@@ -242,6 +242,7 @@ class ParserMangaRepository internal constructor(
                         .host(parser.domain)
                         .build()
                 ),
+                isConfirmedAnonymous = isConfirmedAnonymous,
             ),
             parser.getRequestHeaders().names(),
         )
@@ -251,18 +252,33 @@ class ParserMangaRepository internal constructor(
         false
     }
 
+    /**
+     * Whether nothing private was sent since [epoch]. That counts every cookie of every source, so it
+     * only means something for a source whose cookies can be private: one with a login. The others were
+     * never kept on the device, their own cookies (Cloudflare, PHP) having changed it each time.
+     * With a login, it is asked of the parser again after the load whether anybody is logged in.
+     */
+    private fun isStillPublic(epoch: Long): Boolean =
+        parser.authorizationProvider == null || confirmedAnonymous ||
+            org.koitharu.kotatsu.core.cache.CatalogueSessionGuard.isUnchanged(epoch)
+
+    /** What the parser last answered to whether nobody is logged in. */
+    @Volatile
+    private var confirmedAnonymous = false
+
     private suspend fun publicSession(): Boolean {
-        if (!publicTransportSession()) {
+        if (!publicTransportSession(isConfirmedAnonymous = true)) {
             org.koitharu.kotatsu.core.cache.CatalogueCacheAudit.event(source.name, "TRANSPORT_REJECTED")
             return false
         }
         return try {
             val provider = parser.authorizationProvider
-            if (provider != null && !CatalogueEligibility.confirmAnonymous { provider.isAuthorized() }) {
+            confirmedAnonymous = provider == null || CatalogueEligibility.confirmAnonymous { provider.isAuthorized() }
+            if (!confirmedAnonymous) {
                 org.koitharu.kotatsu.core.cache.CatalogueCacheAudit.event(source.name, "AUTH_OR_UNKNOWN")
                 false
             } else {
-                val allowed = publicTransportSession()
+                val allowed = publicTransportSession(isConfirmedAnonymous = true)
                 if (!allowed) org.koitharu.kotatsu.core.cache.CatalogueCacheAudit.event(source.name, "TRANSPORT_REJECTED")
                 allowed
             }
@@ -349,9 +365,9 @@ class ParserMangaRepository internal constructor(
                 ActiveParsers.findSource(source.name) != null &&
                 domain == initialDomain &&
                 anonymousAfterFetch &&
-                publicTransportSession() &&
+                publicTransportSession(confirmedAnonymous) &&
                 configuration() == initialConfig &&
-                org.koitharu.kotatsu.core.cache.CatalogueSessionGuard.isUnchanged(privacyEpoch)
+                isStillPublic(privacyEpoch)
 
         provider().load(
             key = key,
@@ -407,7 +423,7 @@ class ParserMangaRepository internal constructor(
                     domain == initialDomain &&
                     ActiveParsers.snapshot() === generation &&
                     publicSession() &&
-                    org.koitharu.kotatsu.core.cache.CatalogueSessionGuard.isUnchanged(privacyEpoch)
+                    isStillPublic(privacyEpoch)
 
             val canStore = eligible()
 
@@ -420,6 +436,7 @@ class ParserMangaRepository internal constructor(
                 details.id == manga.id &&
                 details.source.name == source.name
             ) {
+                saveForOffline(details)
                 val cover = org.koitharu.kotatsu.core.cache.CoverIndexPolicy.publicCover(source.name, initialDomain, details.coverUrl)
                 if (!cover.isNullOrBlank()) {
                     try {
@@ -446,6 +463,34 @@ class ParserMangaRepository internal constructor(
 
             details
         }
+
+    private suspend fun saveForOffline(details: Manga) {
+        try {
+            cacheBudgetUpdater?.invoke()
+            catalogueCacheProvider?.invoke()?.saveDetails(details)
+        } catch (_: java.io.IOException) {
+            // A cache failure must not break details.
+        } catch (_: SecurityException) {
+            // Storage unavailable.
+        }
+    }
+
+    /**
+     * The title as it was last loaded, when [error] says that there is no connection. An error of the
+     * site itself is never covered by an old copy.
+     */
+    suspend fun getOfflineDetails(manga: Manga, error: Throwable): Manga? {
+        val ioError = generateSequence(error) { it.cause }.take(8)
+            .firstNotNullOfOrNull { it as? java.io.IOException } ?: return null
+        if (!org.koitharu.kotatsu.core.cache.isNetworkUnreachable(ioError, catalogueOfflineProvider) ||
+            !catalogueOfflineProvider() || !publicSession()
+        ) {
+            return null
+        }
+        return runCatchingCancellable {
+            catalogueCacheProvider?.invoke()?.loadDetails(source.name, manga.id)
+        }.getOrNull()
+    }
 
 	fun getAuthProvider(): MangaParserAuthProvider? = parser.authorizationProvider
 

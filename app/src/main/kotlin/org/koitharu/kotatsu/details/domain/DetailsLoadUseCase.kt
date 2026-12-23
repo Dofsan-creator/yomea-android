@@ -22,6 +22,7 @@ import org.koitharu.kotatsu.core.os.NetworkState
 import org.koitharu.kotatsu.core.parser.CachingMangaRepository
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.core.parser.ParserMangaRepository
 import org.koitharu.kotatsu.core.parser.bundle.ParsersUpdater
 import org.koitharu.kotatsu.core.ui.model.MangaOverride
 import org.koitharu.kotatsu.core.util.ext.sanitize
@@ -141,7 +142,26 @@ class DetailsLoadUseCase @Inject constructor(
                 isLoaded = false,
             ),
         )
-        val remoteDetails = remoteDeferred.await().getOrThrow()
+        val remoteResult = remoteDeferred.await()
+        val error = remoteResult.exceptionOrNull()
+        if (error != null) {
+            // 0.2.8: without a connection, a title seen before opens with its chapters, whatever its source
+            (mangaRepositoryFactory.create(manga.source) as? ParserMangaRepository)
+                ?.getOfflineDetails(manga, error)
+                ?.let { saved ->
+                    emit(
+                        MangaDetails(
+                            manga = saved,
+                            localManga = localManga,
+                            override = override,
+                            description = (saved.description
+                                ?: localManga?.manga?.description)?.parseAsHtml(withImages = false),
+                            isLoaded = true,
+                        ),
+                    )
+                }
+        }
+        val remoteDetails = remoteResult.getOrThrow()
         val mangaDetails = MangaDetails(
             manga = remoteDetails,
             localManga = localManga,

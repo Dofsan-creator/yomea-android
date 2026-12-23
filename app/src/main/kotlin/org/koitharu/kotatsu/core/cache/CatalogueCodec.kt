@@ -6,12 +6,14 @@ import kotlinx.serialization.json.Json
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.ContentRating
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 
 internal object CatalogueCodec {
 
     private const val SCHEMA = 2
+    private const val DETAILS_SCHEMA = 1
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -23,6 +25,20 @@ internal object CatalogueCodec {
         val schema: Int,
         val manga: List<StoredManga>,
     )
+
+    /** Parameters that may carry a session or a signature. An address with one of them is never kept. */
+    private val privateParameter = Regex(
+        "(?i).*(token|session|sess|sid|auth|key|secret|sign|sig|hash|pass|pwd|user|email|login|jwt|grant|expire|credential).*"
+    )
+
+    /** Some sites tell a title by a parameter (`?title_no=12`): that is as public as a path. */
+    internal fun isPublicQuery(rawQuery: String): Boolean = rawQuery.split('&').all { part ->
+        val name = part.substringBefore('=')
+        name.isNotEmpty() && !privateParameter.matches(name) && part.length <= 256
+    }
+
+    /** A cover may be marked `#cover` for its own parser, see ScanManga. No other fragment is kept. */
+    internal fun isSafeCoverUrl(value: String): Boolean = isSafePersistentUrl(value.removeSuffix("#cover"))
 
     internal fun isSafePersistentUrl(value: String): Boolean {
         if (value.isBlank() || value.length > 4096 ||
@@ -43,7 +59,7 @@ internal object CatalogueCodec {
 
         if (uri.isOpaque ||
             uri.rawUserInfo != null ||
-            uri.rawQuery != null ||
+            uri.rawQuery?.let { !isPublicQuery(it) } == true ||
             uri.rawFragment != null
         ) {
             return false
@@ -83,14 +99,52 @@ internal object CatalogueCodec {
     }
 
     fun encode(manga: List<Manga>): String {
-        require(manga.isNotEmpty())
-        require(manga.all {
+        // One title with an unusual address is left out; it does not cost the others their offline copy
+        val kept = manga.filter {
             isSafePersistentUrl(it.url) &&
                 isSafePersistentUrl(it.publicUrl)
-        })
+        }
+        require(kept.isNotEmpty())
         return json.encodeToString(
-            Envelope(SCHEMA, manga.map { StoredManga(it) })
+            Envelope(SCHEMA, kept.map { StoredManga(it) })
         )
+    }
+
+    /** A title with its description and its chapters, to be opened again without a connection. */
+    fun encodeDetails(manga: Manga): String {
+        val chapters = requireNotNull(manga.chapters)
+        require(chapters.isNotEmpty())
+        require(isSafePersistentUrl(manga.url) && isSafePersistentUrl(manga.publicUrl))
+        // All of them or none: a list with holes would pass for the whole one
+        require(chapters.all { isSafePersistentUrl(it.url) })
+        return json.encodeToString(
+            DetailsEnvelope(
+                schema = DETAILS_SCHEMA,
+                manga = StoredManga(manga),
+                description = manga.description,
+                chapters = chapters.map { StoredChapter(it) },
+            )
+        )
+    }
+
+    fun decodeDetails(payload: String, expectedSource: String, expectedId: Long): Manga? = try {
+        val envelope = json.decodeFromString<DetailsEnvelope>(payload)
+        val manga = envelope.manga
+        if (envelope.schema != DETAILS_SCHEMA || manga.source != expectedSource || manga.id != expectedId ||
+            expectedSource == "UNKNOWN" || MangaSource(expectedSource).name != expectedSource ||
+            envelope.chapters.isEmpty() || !isSafePersistentUrl(manga.url) || !isSafePersistentUrl(manga.publicUrl) ||
+            envelope.chapters.any { !isSafePersistentUrl(it.url) }
+        ) {
+            null
+        } else {
+            val result = manga.toManga()
+            result.copy(
+                description = envelope.description,
+                chapters = envelope.chapters.map { it.toChapter(result.source) },
+            )
+        }
+    } catch (_: Exception) {
+        null
     }
 
     fun decode(
@@ -112,10 +166,10 @@ internal object CatalogueCodec {
                     !isSafePersistentUrl(it.url) ||
                     !isSafePersistentUrl(it.publicUrl) ||
                     it.coverUrl?.let { url ->
-                        !isSafePersistentUrl(url)
+                        !isSafeCoverUrl(url)
                     } == true ||
                     it.largeCoverUrl?.let { url ->
-                        !isSafePersistentUrl(url)
+                        !isSafeCoverUrl(url)
                     } == true
                 }
             ) {
@@ -152,8 +206,8 @@ internal object CatalogueCodec {
 			publicUrl = manga.publicUrl,
 			rating = manga.rating,
 			contentRating = manga.contentRating?.name,
-			coverUrl = manga.coverUrl?.takeIf { isSafePersistentUrl(it) },
-			largeCoverUrl = manga.largeCoverUrl?.takeIf { isSafePersistentUrl(it) },
+			coverUrl = manga.coverUrl?.takeIf { isSafeCoverUrl(it) },
+			largeCoverUrl = manga.largeCoverUrl?.takeIf { isSafeCoverUrl(it) },
 			state = manga.state?.name,
 			authors = manga.authors,
 			source = manga.source.name,
@@ -182,4 +236,48 @@ internal object CatalogueCodec {
 
 	@Serializable
 	private class StoredTag(val title: String, val key: String)
+
+	@Serializable
+	private class DetailsEnvelope(
+		val schema: Int,
+		val manga: StoredManga,
+		val description: String?,
+		val chapters: List<StoredChapter>,
+	)
+
+	@Serializable
+	private class StoredChapter(
+		val id: Long,
+		val title: String?,
+		val number: Float,
+		val volume: Int,
+		val url: String,
+		val scanlator: String?,
+		val uploadDate: Long,
+		val branch: String?,
+	) {
+
+		constructor(chapter: MangaChapter) : this(
+			id = chapter.id,
+			title = chapter.title,
+			number = chapter.number,
+			volume = chapter.volume,
+			url = chapter.url,
+			scanlator = chapter.scanlator,
+			uploadDate = chapter.uploadDate,
+			branch = chapter.branch,
+		)
+
+		fun toChapter(source: org.koitharu.kotatsu.parsers.model.MangaSource) = MangaChapter(
+			id = id,
+			title = title,
+			number = number,
+			volume = volume,
+			url = url,
+			scanlator = scanlator,
+			uploadDate = uploadDate,
+			branch = branch,
+			source = source,
+		)
+	}
 }

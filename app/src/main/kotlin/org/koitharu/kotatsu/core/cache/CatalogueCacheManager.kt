@@ -15,7 +15,31 @@ internal class CatalogueCacheManager(
     private companion object {
         const val MAX_RETENTION_MILLIS =
             7L * 24 * 60 * 60 * 1000
+
+        const val DETAILS_RETENTION_MILLIS =
+            30L * 24 * 60 * 60 * 1000
     }
+
+    /** Keeps a title with its chapters. It shares the space and the clearing of the catalogues. */
+    suspend fun saveDetails(manga: Manga): Boolean = withContext(Dispatchers.IO) {
+        val payload = runCatching { CatalogueCodec.encodeDetails(manga) }.getOrNull()
+        val source = manga.source.name
+        if (payload == null) {
+            CatalogueCacheAudit.event(source, "DETAILS_REJECTED")
+            return@withContext false
+        }
+        store.put(detailsKey(source, manga.id), payload).also {
+            if (it) CatalogueCacheAudit.event(source, "DETAILS_WRITTEN")
+        }
+    }
+
+    suspend fun loadDetails(source: String, mangaId: Long): Manga? = withContext(Dispatchers.IO) {
+        store.get(detailsKey(source, mangaId), DETAILS_RETENTION_MILLIS)?.let {
+            CatalogueCodec.decodeDetails(it.payload, source, mangaId)
+        }
+    }
+
+    private fun detailsKey(source: String, mangaId: Long) = "details-v1:$source:$mangaId"
 
     suspend fun load(
         key: String,
