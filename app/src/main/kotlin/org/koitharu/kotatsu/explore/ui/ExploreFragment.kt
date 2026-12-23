@@ -16,6 +16,7 @@ import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
+import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
@@ -72,6 +73,10 @@ class ExploreFragment :
 
 	override fun onViewBindingCreated(binding: FragmentExploreBinding, savedInstanceState: Bundle?) {
 		super.onViewBindingCreated(binding, savedInstanceState)
+		// On its own screen the bar already carries the title
+		val hasOwnTitle = activity !is SourcesActivity
+		binding.sourcesEyebrow.isVisible = hasOwnTitle
+		binding.sourcesTitle.isVisible = hasOwnTitle
 		exploreAdapter = ExploreAdapter(this, this, onPin = { item ->
 			viewModel.setSourcesPinned(listOf(item.source), !item.source.isPinned)
 		}) { manga, _ ->
