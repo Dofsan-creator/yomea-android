@@ -49,4 +49,31 @@ class VerificationPageStateTest {
 		state.finishNavigation()
 		assertTrue(state.canReportSuccess)
 	}
+
+	@Test
+	fun certificateOfThePageBlocksVerification() {
+		assertTrue(isCertificateErrorBlocking("https://site.example/logo.png", listOf("https://site.example/")))
+	}
+
+	@Test
+	fun certificateOfARedirectedPageBlocksVerification() {
+		assertTrue(isCertificateErrorBlocking("https://new.example/", listOf("https://old.example/", "https://new.example/a", null)))
+	}
+
+	@Test
+	fun certificateOfTheChallengeBlocksVerification() {
+		assertTrue(isCertificateErrorBlocking("https://challenges.cloudflare.com/turnstile", listOf("https://site.example/")))
+	}
+
+	@Test
+	fun certificateOfAThirdPartyElementDoesNot() {
+		assertFalse(isCertificateErrorBlocking("https://ads.example/a.js", listOf("https://site.example/", null)))
+		assertFalse(isCertificateErrorBlocking("https://site.example.ads.example/a.js", listOf("https://site.example/")))
+	}
+
+	@Test
+	fun unreadableAddressBlocksVerification() {
+		assertTrue(isCertificateErrorBlocking(null, listOf("https://site.example/")))
+		assertTrue(isCertificateErrorBlocking("about:blank", listOf("https://site.example/")))
+	}
 }

@@ -22,12 +22,14 @@ open class CloudFlareClient(
 
 	private val oldClearance = getClearance()
 	private var counter = 0
+	private var startedUrl: String? = null
 	private val pageState = VerificationPageState()
 
 	val canReportSuccess: Boolean get() = pageState.canReportSuccess
 
 	override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
 		pageState.startNavigation()
+		startedUrl = url
 		super.onPageStarted(view, url, favicon)
 		checkClearance()
 	}
@@ -69,7 +71,10 @@ open class CloudFlareClient(
 	}
 
 	override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+		// The bad connection is always refused, but only the page itself can fail the verification: an advertisement
+		// with an expired certificate used to leave the window open on a site that had already let the reader in.
 		handler.cancel()
+		if (!isCertificateErrorBlocking(error.url, listOf(targetUrl, startedUrl, view.url))) return
 		pageState.recordFailure()
 		callback.onVerificationError(view.context.getString(R.string.verification_certificate_message))
 	}
