@@ -271,8 +271,11 @@ class SearchViewModel @Inject constructor(
 	fun onVerificationFinished(isPassed: Boolean) {
 		val source = openedVerification ?: return
 		openedVerification = null
-		if (!isPassed) return
-		_waitingForReader.update { list -> list.filterNot { it.source == source } }
+		if (isPassed) {
+			_waitingForReader.update { list -> list.filterNot { it.source == source } }
+		}
+		// Asked even when the window was closed by hand: the site may have let the reader in without the window
+		// noticing. A source that is still blocked stays in the line of the sources to verify.
 		launchJob(Dispatchers.Default) { searchAgain(source) }
 	}
 
@@ -295,7 +298,12 @@ class SearchViewModel @Inject constructor(
 
 	private suspend fun searchAgain(source: MangaSource) {
 		replaceSourceResult(source, searchSource(source))
-		blocked[source.name]?.let { waitForReader(it) }
+		val exception = blocked[source.name]
+		if (exception != null) {
+			waitForReader(exception)
+		} else {
+			_waitingForReader.update { list -> list.filterNot { it.source == source } }
+		}
 	}
 
 	private fun waitForReader(exception: CloudFlareProtectedException) {
