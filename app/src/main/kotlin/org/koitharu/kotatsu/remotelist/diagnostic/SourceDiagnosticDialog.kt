@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -48,13 +49,13 @@ private fun Fragment.showDiagnosticReport(
         setTextIsSelectable(true)
         setText(R.string.yomea_diagnostic_running)
     }
-    val scroll = ScrollView(context).apply { addView(resultView) }
+    val scroll = ReportScrollView(context).apply { addView(resultView) }
     val dialog = MaterialAlertDialogBuilder(context)
         .setTitle(R.string.yomea_source_diagnostic)
         .setView(scroll)
         .setNegativeButton(android.R.string.cancel, null)
         .setPositiveButton(R.string.yomea_diagnostic_copy, null)
-        .setNeutralButton(R.string.yomea_diagnostic_share, null)
+        .setNeutralButton(R.string.yomea_diagnostic_report, null)
         .create()
     var job: Job? = null
     dialog.bindTo(owner) { job?.cancel() }
@@ -64,19 +65,18 @@ private fun Fragment.showDiagnosticReport(
     copy.isEnabled = false
     share.isEnabled = false
     copy.setOnClickListener {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("Yomea diagnostic", resultView.text))
-        if (clipboard != null) Toast.makeText(context, R.string.yomea_diagnostic_copied, Toast.LENGTH_SHORT).show()
+        if (context.copyDiagnostic(resultView.text)) {
+            Toast.makeText(context, R.string.yomea_diagnostic_copied, Toast.LENGTH_SHORT).show()
+        }
     }
     share.setOnClickListener {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, resultView.text.toString())
-        }
+        // Copied first: GitHub's own app, or a sign-in on the way, may lose what the form was filled with.
+        context.copyDiagnostic(resultView.text)
+        val url = diagnosticIssueUrl(resultView.text.toString()).toString()
         try {
-            startActivity(Intent.createChooser(intent, context.getString(R.string.yomea_diagnostic_share)))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.yomea_diagnostic_share_unavailable, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.yomea_diagnostic_report_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
     job = owner.lifecycleScope.launch {
@@ -91,6 +91,22 @@ private fun Fragment.showDiagnosticReport(
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setText(android.R.string.ok)
         }
     }
+}
+
+/** Leaves the room the three buttons need under a long report: a dialog clips them otherwise. */
+private class ReportScrollView(context: Context) : ScrollView(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val limit = (resources.displayMetrics.heightPixels * 0.45f).toInt()
+        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) limit
+        else minOf(limit, MeasureSpec.getSize(heightMeasureSpec))
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST))
+    }
+}
+
+private fun Context.copyDiagnostic(text: CharSequence): Boolean {
+    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    clipboard.setPrimaryClip(ClipData.newPlainText("Yomea diagnostic", text))
+    return true
 }
 
 /** Avoid a window leak and cancel its work when the catalogue view disappears. */

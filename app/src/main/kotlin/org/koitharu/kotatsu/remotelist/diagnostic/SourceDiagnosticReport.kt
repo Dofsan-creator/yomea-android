@@ -32,12 +32,27 @@ internal enum class DiagnosticStage {
     DETAILS, CHAPTERS, PAGES, PAGE_URL, IMAGE
 }
 
+internal enum class DiagnosticResult { SUCCESS, FAILURE, EMPTY, NOT_TESTED }
+
+/** What the code of a stage means for someone who does not know the codes. */
+internal fun diagnosticResult(outcome: String?): DiagnosticResult = when {
+    outcome == null || outcome == "RUNNING" || outcome == "NOT_COMPLETED" || outcome == "UNSUPPORTED" ||
+        outcome == "NON_HTTP_PAGE" || // a page of text, or drawn by the app: there is no address to try
+        outcome.startsWith("BUSY") -> DiagnosticResult.NOT_TESTED
+    outcome.startsWith("EMPTY") -> DiagnosticResult.EMPTY
+    outcome == "OK" || outcome.startsWith("OK ") || outcome.startsWith("IMAGE_MIME_ONLY") -> DiagnosticResult.SUCCESS
+    outcome.startsWith("TLS_") && Regex(" HTTP=[23][0-9]{2} CF_CHALLENGE=0").containsMatchIn(outcome) ->
+        DiagnosticResult.SUCCESS
+    else -> DiagnosticResult.FAILURE
+}
+
 /** Only fixed diagnostic codes, counts, a validated host and bundle identity leave the runner.
  * Never serialize a Throwable, headers, query, manga title, response body or an arbitrary URL.
  */
-internal class SourceDiagnosticReport(sourceName: String, version: String) {
+internal class SourceDiagnosticReport(sourceName: String, version: String, android: String = "") {
     private val source = safeDiagnosticToken(sourceName)
     private val app = safeDiagnosticToken(version)
+    private val system = android.takeIf { it.matches(Regex("[A-Za-z0-9_. -]{1,40}")) } ?: "UNKNOWN"
     var host: String? = null
         set(value) { field = value?.let(::diagnosticHost) }
     var bundleVersion: Long? = null
@@ -67,7 +82,9 @@ internal class SourceDiagnosticReport(sourceName: String, version: String) {
 
     fun render(): String = buildString {
         appendLine("YOMEA SOURCE DIAGNOSTIC v1")
+        appendLine("EDITION=YOMEA")
         appendLine("APP=$app")
+        appendLine("ANDROID=$system")
         appendLine("SOURCE=$source")
         appendLine("HOST=${host ?: "UNKNOWN"}")
         appendLine("PARSERS_VERSION=${bundleVersion ?: "UNKNOWN"}")
@@ -75,6 +92,12 @@ internal class SourceDiagnosticReport(sourceName: String, version: String) {
         appendLine("STATUS=$end")
         for (stage in DiagnosticStage.entries) {
             appendLine("${stage.name}: ${lines[stage] ?: if (finished) "NOT_TESTED" else "PENDING"}")
+        }
+        if (finished) {
+            val results = DiagnosticStage.entries.groupBy { diagnosticResult(lines[it]) }
+            for (result in DiagnosticResult.entries) {
+                appendLine("$result: ${results[result]?.joinToString(" ") ?: "NONE"}")
+            }
         }
         appendLine("SAMPLE_ONLY; NO FULL READER OR DECODE TEST")
         appendLine("PARSER_REQUESTS_USE_NORMAL_NETWORK_AND_MAY_BE_CACHED")

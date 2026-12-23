@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="yomea_source_diagnostic">Diagnostiquer la source</string>
-    <string name="yomea_diagnostic_intro">Vérifier le réseau et tester un échantillon de cette source ? Le test utilise les accès habituels du parseur et peut effectuer plusieurs requêtes. Vérifiez le rapport avant de le partager : il contient la source, le domaine, les versions, les nombres et les codes techniques, mais aucun titre, cookie, mot de passe ni URL complète.</string>
+    <string name="yomea_diagnostic_intro">Vérifier le réseau et tester un échantillon de cette source ? Le test utilise les accès habituels du parseur et peut effectuer plusieurs requêtes. Vérifiez le rapport avant de le publier sur GitHub, rien n’est envoyé sans vous : il contient la source, le domaine, les versions de Yomea et d’Android, les nombres et les codes techniques, mais aucun titre, cookie, mot de passe ni URL complète.</string>
     <string name="yomea_diagnostic_start">Lancer le diagnostic</string>
     <string name="yomea_diagnostic_running">Préparation du diagnostic…</string>
     <string name="yomea_diagnostic_copy">Copier le rapport</string>
-    <string name="yomea_diagnostic_share">Partager le rapport</string>
+    <string name="yomea_diagnostic_report">Signaler sur GitHub</string>
     <string name="yomea_diagnostic_copied">Rapport copié</string>
-    <string name="yomea_diagnostic_share_unavailable">Aucune application de partage disponible. Copiez le rapport.</string>
+    <string name="yomea_diagnostic_report_unavailable">Aucun navigateur disponible. Le rapport est copié.</string>
 </resources>

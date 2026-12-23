@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.remotelist.diagnostic
 
+import android.os.Build
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -42,7 +43,9 @@ class SourceDiagnosticRunner @Inject constructor(
     private val running = Mutex()
 
     suspend fun run(sourceName: String, onProgress: (String) -> Unit): String {
-        val report = SourceDiagnosticReport(sourceName, BuildConfig.VERSION_NAME)
+        val report = SourceDiagnosticReport(
+            sourceName, BuildConfig.VERSION_NAME, "${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT}",
+        )
         if (!running.tryLock()) {
             report.record(DiagnosticStage.PARSER, "BUSY_OTHER_DIAGNOSTIC")
             report.finish("COMPLETE")
