@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.AnyThread
 import androidx.annotation.CheckResult
 import androidx.collection.LongSparseArray
@@ -135,6 +136,9 @@ class PageLoader @Inject constructor(
 	private val edgeDetector = EdgeDetector(context)
 	private var predecodeJob: Job? = null
 
+	@Volatile
+	private var heldUntil = 0L
+
 	init {
 		lifecycle.addOnClearedListener {
 			DecodedPageCache.clear()
@@ -171,7 +175,24 @@ class PageLoader @Inject constructor(
 				boundPages[pageId] = count
 			} else {
 				boundPages.remove(pageId)
-				cancelIfUnfinished(pageId)
+				if (SystemClock.elapsedRealtime() < heldUntil) cancelLater(pageId) else cancelIfUnfinished(pageId)
+			}
+		}
+	}
+
+	/**
+	 * The screen is being turned: every view goes away, and comes back for the same pages. What is on its way is left
+	 * alone for the moment that takes, rather than being downloaded again from the start.
+	 */
+	fun onScreenTurning() {
+		heldUntil = SystemClock.elapsedRealtime() + TURNING_TIME
+	}
+
+	private fun cancelLater(pageId: Long) {
+		loaderScope.launch {
+			delay(TURNING_TIME)
+			synchronized(tasks) {
+				if (boundPages[pageId] == null) cancelIfUnfinished(pageId)
 			}
 		}
 	}
@@ -601,6 +622,8 @@ class PageLoader @Inject constructor(
 	}
 
 	companion object {
+
+		private const val TURNING_TIME = 5_000L
 
 		private const val PROGRESS_UNDEFINED = -1f
 		private const val PREFETCH_LIMIT_DEFAULT = 6

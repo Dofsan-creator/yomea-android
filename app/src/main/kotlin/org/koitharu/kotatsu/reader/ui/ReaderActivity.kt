@@ -50,6 +50,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.sourcescore.ui.CommunityRatingDelegate
 import org.koitharu.kotatsu.sourcescore.ui.CommunityCommentsSheet
 import org.koitharu.kotatsu.core.exceptions.InteractiveActionRequiredException
+import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.exceptions.resolve.DialogErrorObserver
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.network.CommonHeaders
@@ -116,6 +117,9 @@ class ReaderActivity :
     lateinit var imageHider: ImageHider
 
     @Inject
+    lateinit var pageLoader: org.koitharu.kotatsu.reader.domain.PageLoader
+
+    @Inject
     lateinit var settings: AppSettings
 
     @Inject
@@ -156,6 +160,7 @@ class ReaderActivity :
 
     /** 0.2.8: the chapter's page on the site, shown inside the reader when Yomea cannot read it. */
     private var sitePage: ReaderSitePage? = null
+    private var siteSource: org.koitharu.kotatsu.parsers.model.MangaSource? = null
 
     // Tracks whether the foldable device is in an unfolded state (half-opened or flat)
     private var isFoldUnfolded: Boolean = false
@@ -245,6 +250,7 @@ class ReaderActivity :
             ::Pair,
         ).flowOn(Dispatchers.Default)
             .observe(this, this::onLoadingStateChanged)
+        savedInstanceState?.let(::restoreSitePage)
         viewModel.isKeepScreenOnEnabled.observe(this, this::setKeepScreenOn)
         viewModel.isInfoBarTransparent.observe(this) { viewBinding.infoBar.drawBackground = !it }
         viewModel.isInfoBarEnabled.observe(this, ::onReaderBarChanged)
@@ -309,6 +315,7 @@ class ReaderActivity :
 
     override fun onStop() {
         super.onStop()
+        if (isChangingConfigurations) pageLoader.onScreenTurning()
         if (!isHandedOver) {
             viewModel.onStop()
         }
@@ -331,11 +338,29 @@ class ReaderActivity :
         if (!page.show(e.url, userAgent)) {
             return false
         }
+        siteSource = e.source
         setUiIsVisible(true)
         updateSiteTitle()
         updateSiteInsets()
         invalidateMenu()
         return true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val page = sitePage?.takeIf { it.isShown } ?: return
+        val source = siteSource ?: return
+        outState.putString(KEY_SITE_URL, page.currentUrl ?: return)
+        outState.putString(KEY_SITE_SOURCE, source.name)
+        outState.putFloat(KEY_SITE_SCROLL, page.scrollFraction)
+    }
+
+    /** The page is asked for once, when the chapter fails to load: turning the screen must not lose it. */
+    private fun restoreSitePage(state: Bundle) {
+        val url = state.getString(KEY_SITE_URL) ?: return
+        val source = MangaSource(state.getString(KEY_SITE_SOURCE))
+        sitePage?.pendingScroll = state.getFloat(KEY_SITE_SCROLL)
+        showSitePage(InteractiveActionRequiredException(source, url))
     }
 
     /** No pages, so no reader state: name the manga and the chapter shown by the site. */
@@ -985,6 +1010,9 @@ class ReaderActivity :
     companion object {
 
         private const val TOAST_DURATION = 2000L
+        private const val KEY_SITE_URL = "site_url"
+        private const val KEY_SITE_SOURCE = "site_source"
+        private const val KEY_SITE_SCROLL = "site_scroll"
 
         private const val ERASE_TUTORIAL_DELAY_MS = 1_200L
     }

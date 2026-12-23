@@ -75,6 +75,17 @@ class ReaderSitePage(
 	val currentUrl: String?
 		get() = webView?.url
 
+	/** How far down the page the reader is, from 0 to 1. */
+	val scrollFraction: Float
+		get() {
+			val view = webView ?: return 0f
+			val height = view.contentHeight * view.scale
+			return if (height > 0f) (view.scrollY / height).coerceIn(0f, 1f) else 0f
+		}
+
+	/** Where to go back to once the page has loaded, after the screen was turned. */
+	var pendingScroll = 0f
+
 	/** Steps back in the site page's own history while it is shown. */
 	val backCallback = object : OnBackPressedCallback(false) {
 		override fun handleOnBackPressed() {
@@ -103,6 +114,7 @@ class ReaderSitePage(
 	}
 
 	fun hide() {
+		pendingScroll = 0f
 		if (!host.isVisible) return
 		host.isVisible = false
 		webView?.stopLoading()
@@ -294,6 +306,12 @@ class ReaderSitePage(
 			hideSiteAds(view)
 			progress?.isVisible = false
 			callback.onSiteLoadingChanged(false)
+			val fraction = pendingScroll
+			// A Cloudflare check comes before the page itself, and has nowhere to scroll to: kept for what follows
+			if (fraction > 0f && view.contentHeight * view.scale > view.height * 1.5f) {
+				pendingScroll = 0f
+				view.post { view.scrollTo(0, (view.contentHeight * view.scale * fraction).toInt()) }
+			}
 		}
 
 		override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
