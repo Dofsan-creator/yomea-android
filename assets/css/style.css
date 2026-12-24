@@ -99,6 +99,10 @@ details p{padding-bottom:20px;color:var(--texte-doux)}
 .texte h2{margin-top:44px;font-size:1.5rem}
 .texte p,.texte ul{margin-top:14px;color:var(--texte-doux)}
 .texte .bouton{margin-top:28px;color:#1a1026}
+.texte .partage{margin-top:28px}
+.texte .partage .bouton{margin-top:0}
+.texte .partage .second{color:var(--texte)}
+[hidden]{display:none!important}
 
 @media (min-width:600px){.barre .plus{display:flex}}
 @media (min-width:768px){
