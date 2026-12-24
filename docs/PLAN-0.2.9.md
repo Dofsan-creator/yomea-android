@@ -65,5 +65,5 @@ Régie publicitaire, seconde édition, retrait de MangaDex d'une édition, tradu
 | 9 | Fait | | 1401 tests, aucun échec, 16 ignorés |
 | 9 bis | Fait | 994e3cf | Recherche tournée en paysage : 7 colonnes au lieu de 3 couvertures étirées |
 | 9 ter | Fait | f9ff110 | Webtoon téléchargé lu sans réseau en pleine largeur |
-| 10 | Attend le mainteneur | | Signature, essai sur téléphone, accord de publication |
+| 10 | Fait | v0.2.9 | Signée et publiée le 24/12/2026 ; paquet de parseurs 1798090587 en ligne |
 | 11 | Après la livraison | | |
