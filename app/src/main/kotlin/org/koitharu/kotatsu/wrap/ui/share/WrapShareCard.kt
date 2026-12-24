@@ -93,7 +93,7 @@ object WrapShareCard {
 			it.draw(canvas)
 		}
 		text.draw(canvas, "Reading Wrap", PAD + 132, 108f, 50f, 700, on)
-		text.draw(canvas, "${stats.year} · Kotatsu-Redo", PAD + 132, 152f, 34f, 500, alpha(on, 0.9f))
+		text.draw(canvas, "${stats.year} · Yomea", PAD + 132, 152f, 34f, 500, alpha(on, 0.9f))
 
 		// Hero: hours, with a sun badge naming them.
 		val hours = stats.totalHours.grouped()
@@ -158,7 +158,7 @@ object WrapShareCard {
 		text.draw(canvas, stats.persona.name, PAD + 136, rowTop2 + 98, 44f, 700, on, maxWidth = WIDTH - PAD * 2 - 160)
 
 		// Footer.
-		text.draw(canvas, "Kotatsu-Redo · ${stats.year} Reading Wrap", PAD, HEIGHT - 44f, 30f, 600, alpha(on, 0.9f))
+		text.draw(canvas, "Yomea · ${stats.year} Reading Wrap", PAD, HEIGHT - 44f, 30f, 600, alpha(on, 0.9f))
 		listOf(colors.primaryContainer, colors.secondaryContainer, colors.tertiaryContainer).forEachIndexed { i, c ->
 			fill.color = c
 			canvas.drawCircle(WIDTH - PAD - 12 - i * 40f, HEIGHT - 54f, 14f, fill)

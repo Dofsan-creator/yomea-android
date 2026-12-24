@@ -17,7 +17,7 @@ class DonationReminderDialog : DialogFragment() {
 			.setTitle(R.string.community_sponsor)
 			.setMessage(R.string.community_donation_reminder)
 			.setPositiveButton(R.string.community_sponsor_open) { _, _ ->
-				router.openExternalBrowser(CommunityOnboardingDialog.SPONSOR_URL, getString(R.string.community_sponsor))
+				router.openDonations()
 			}
 			.setNegativeButton(R.string.community_sponsor_dismiss, null)
 			.create()

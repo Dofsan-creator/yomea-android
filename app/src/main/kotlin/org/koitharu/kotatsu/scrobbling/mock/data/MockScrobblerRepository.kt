@@ -192,7 +192,7 @@ class MockScrobblerRepository @Inject constructor(
 			name = remoteRates[id]?.title ?: "Mock Series #$id",
 			cover = remoteRates[id]?.coverUrl.orEmpty(),
 			url = "https://mock.tracker.local/manga/$id",
-			descriptionHtml = "Tracked via Kotatsu-Redo Tracker Test Mode.",
+			descriptionHtml = "Tracked via Yomea Tracker Test Mode.",
 		)
 	}
 

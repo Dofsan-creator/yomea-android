@@ -349,7 +349,7 @@ object TextLookupHelper {
 		runCatching {
 			val req = Request.Builder()
 				.url("https://en.wiktionary.org/api/rest_v1/page/summary/$encoded")
-				.header("User-Agent", "KotatsuRedo/1.0")
+				.header("User-Agent", "Yomea/1.0")
 				.build()
 			httpClient.newCall(req).execute().use { resp ->
 				if (resp.isSuccessful) {

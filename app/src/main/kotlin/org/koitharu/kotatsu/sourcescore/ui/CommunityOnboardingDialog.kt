@@ -487,12 +487,8 @@ class CommunityOnboardingDialog : DialogFragment() {
 		dialog.dismiss()
 	}
 
-	/**
-	 * Routed through [AppRouter] rather than a bare ACTION_VIEW intent: Kotatsu registers its own VIEW
-	 * filter for manga urls, so an implicit intent can be caught by the app itself.
-	 */
 	private fun openSponsorPage() {
-		router.openExternalBrowser(SPONSOR_URL, getString(R.string.community_sponsor))
+		router.openDonations()
 	}
 
 	private val activeDotWidth by lazy { resources.getDimensionPixelSize(R.dimen.onboarding_dot_active) }
@@ -512,7 +508,6 @@ class CommunityOnboardingDialog : DialogFragment() {
 
 		private const val NICKNAME_MIN = 2
 
-		const val SPONSOR_URL = "https://github.com/sponsors/Kotatsu-Redo"
 
 		@Suppress("UNUSED_PARAMETER")
 		fun showIfNeeded(context: Context, settings: CommunitySettings, fm: FragmentManager) = Unit

@@ -185,7 +185,7 @@ object SupertonicModelManager {
 				partFile.delete()
 				val request = Request.Builder()
 					.url(MODEL_BASE_URL + spec.name)
-					.header("User-Agent", "Kotatsu-Redo")
+					.header("User-Agent", "Yomea")
 					.build()
 				httpClient.newCall(request).execute().use { response ->
 					if (!response.isSuccessful) {
