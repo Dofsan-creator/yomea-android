@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Yomea est un lecteur Android gratuit pour vos mangas, BD, webtoons et livres.</b><br>
-  Il réunit vos sources, vos fichiers et votre progression au même endroit.
+  Ouvrez vos archives, lisez sans réseau et reprenez à la page exacte.
 </p>
 
 <p align="center">
@@ -118,7 +118,14 @@ Certains sites réservent leurs images à leur propre lecteur. Yomea affiche alo
 <summary><b>Yomea héberge-t-il des œuvres ?</b></summary>
 <br>
 
-Non. Les sources sont des sites tiers, non officiels et indépendants de Yomea. Les œuvres appartiennent à leurs auteurs : soutenez-les, et ne téléchargez que ce que vous avez le droit de conserver.
+Non. Les sources sont des sites tiers, non officiels et indépendants de Yomea. Les œuvres appartiennent à leurs auteurs : soutenez-les, et ne lisez ou ne téléchargez que ce que vous avez le droit de consulter.
+</details>
+
+<details>
+<summary><b>Je suis ayant droit : comment faire retirer une source ?</b></summary>
+<br>
+
+[Ouvrez une demande](https://github.com/Dofsan-creator/yomea-android/issues) avec le nom de la source, les œuvres concernées et votre qualité. Ces échanges sont publics : n’y mettez aucune donnée personnelle.
 </details>
 
 ## Pour les développeurs
