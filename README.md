@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Yomea est un lecteur Android gratuit pour vos mangas, BD, webtoons et livres.</b><br>
-  Il réunit vos sources, vos fichiers et votre progression au même endroit, sans publicité.
+  Il réunit vos sources, vos fichiers et votre progression au même endroit.
 </p>
 
 <p align="center">
@@ -62,31 +62,22 @@ Vous venez de Kotatsu Redo ? Exportez-y une sauvegarde ZIP, puis importez-la dep
 
 ## Soutenir Yomea
 
-Yomea est gratuit. Un don est **entièrement facultatif** et ne débloque aucun avantage : il aide à maintenir l’application et ses sources. Vous retrouvez ces moyens dans l’application, avec le cœur de l’accueil.
+Yomea est gratuit. Un don est **entièrement facultatif** et ne débloque aucun avantage : il aide à maintenir l’application et ses sources. Le cœur de l’accueil mène à la page de soutien de l’application.
 
 <table>
   <tr>
-    <th width="33%">Binance Pay</th>
-    <th width="33%">USDT · BEP20</th>
-    <th width="33%">USDT · TRC20</th>
+    <th width="50%">USDT · BEP20</th>
+    <th width="50%">USDT · TRC20</th>
   </tr>
   <tr>
-    <td align="center"><img src="app/src/main/assets/donations/binance_pay.jpg" alt="QR code Binance Pay" width="220"></td>
     <td align="center"><img src="app/src/main/assets/donations/usdt_bep20.jpg" alt="QR code USDT sur BNB Smart Chain" width="220"></td>
     <td align="center"><img src="app/src/main/assets/donations/usdt_trc20.jpg" alt="QR code USDT sur Tron" width="220"></td>
   </tr>
   <tr>
-    <td align="center">Entre utilisateurs de Binance<br>Montant libre</td>
     <td align="center">Réseau BNB Smart Chain<br>Minimum 0,01 USDT</td>
     <td align="center">Réseau Tron<br>Minimum 0,01 USDT</td>
   </tr>
 </table>
-
-**Identifiant Binance**
-
-```text
-1150945081
-```
 
 **Adresse USDT BEP20 (BNB Smart Chain)**
 
