@@ -48,7 +48,8 @@ class DetectReaderModeUseCase @Inject constructor(
 		val chapter = state?.let { manga.findChapterById(it.chapterId) }
 			?: manga.chapters?.firstOrNull()
 			?: error("There are no chapters in this manga")
-		val repo = mangaRepositoryFactory.create(manga.source)
+		// The chapter's own source and not the title's: a downloaded chapter is measured from its file, without network
+		val repo = mangaRepositoryFactory.create(chapter.source)
 		val pages = repo.getPages(chapter)
 		if (pages.firstOrNull()?.url?.let { PdfAddress.isPdfAddress(it) } == true) {
 			return defaultMode // drawn on demand: nothing on disk to measure, and a PDF is not a webtoon
