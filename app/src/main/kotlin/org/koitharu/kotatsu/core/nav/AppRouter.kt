@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
 import org.koitharu.kotatsu.core.image.CoilMemoryCacheKey
 import org.koitharu.kotatsu.core.model.FavouriteCategory
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
+import org.koitharu.kotatsu.core.model.MangaLinks
 import org.koitharu.kotatsu.core.model.appUrl
 import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isBroken
@@ -491,7 +492,7 @@ class AppRouter private constructor(
                 ),
             ) { _, which ->
                 val link = when (which) {
-                    0 -> manga.appUrl.toString()
+                    0 -> manga.appUrl
                     1 -> manga.publicUrl
                     else -> return@setItems
                 }
@@ -867,7 +868,7 @@ class AppRouter private constructor(
         }
 
         fun shortMangaUrl(mangaId: Long): Uri = Uri.Builder()
-            .scheme("kotatsu")
+            .scheme(MangaLinks.SCHEME)
             .path("manga")
             .appendQueryParameter("id", mangaId.toString())
             .build()

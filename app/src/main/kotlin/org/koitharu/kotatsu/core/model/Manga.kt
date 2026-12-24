@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.core.model
 
 import android.content.res.Resources
-import android.net.Uri
 import android.text.SpannableStringBuilder
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -147,26 +146,9 @@ val Manga.isLocal: Boolean
 val Manga.isBroken: Boolean
 	get() = source == UnknownMangaSource
 
-/**
- * Shareable link that opens this manga in the app.
- *
- * Points at [BuildConfig.APP_LINK_HOST], served by the worker in `web/`. Https rather than the
- * `kotatsu://` scheme because chat apps only linkify real urls, and because Android can verify this
- * domain as an app link and open it without a chooser. Recipients without the app - or with an
- * unverified build - land on the worker, which bounces them to the `kotatsu://` form.
- *
- * The link carries everything needed to find the manga again, so the receiving app resolves it
- * against its own parser for that source and never calls the host for data.
- */
-val Manga.appUrl: Uri
-	get() = Uri.Builder()
-		.scheme("https")
-		.authority(BuildConfig.APP_LINK_HOST)
-		.path("manga")
-		.appendQueryParameter("source", source.name)
-		.appendQueryParameter("name", title)
-		.appendQueryParameter("url", url)
-		.build()
+/** Shareable link that opens this manga in the app, through a page of the project site. See [MangaLinks]. */
+val Manga.appUrl: String
+	get() = MangaLinks.build(BuildConfig.APP_LINK_HOST, source.name, title, url)
 
 fun Manga.chaptersCount(): Int {
 	if (chapters.isNullOrEmpty()) {

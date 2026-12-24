@@ -4,6 +4,7 @@ import android.net.Uri
 import coil3.request.CachePolicy
 import dagger.Reusable
 import org.koitharu.kotatsu.BuildConfig
+import org.koitharu.kotatsu.core.model.MangaLinks
 import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
 import org.koitharu.kotatsu.core.model.isNsfw
@@ -28,7 +29,7 @@ class MangaLinkResolver @Inject constructor(
 ) {
 
 	suspend fun resolve(uri: Uri): Manga {
-		return if (uri.scheme == "kotatsu" || uri.host == "kotatsu.app" || uri.host == BuildConfig.APP_LINK_HOST) {
+		return if (MangaLinks.isAppLink(uri.scheme, uri.host, uri.path, BuildConfig.APP_LINK_HOST)) {
 			resolveAppLink(uri)
 		} else {
 			resolveExternalLink(uri.toString())
@@ -36,21 +37,24 @@ class MangaLinkResolver @Inject constructor(
 	}
 
 	private suspend fun resolveAppLink(uri: Uri): Manga? {
-		// "manga" is the host in kotatsu://manga?..., but the only path segment in
-		// https://kotatsu.app/manga?... and in the internal kotatsu:/manga?id=... short links.
-		// All three are in circulation, so accept any of them.
-		require(uri.host == "manga" || uri.pathSegments.singleOrNull() == "manga") { "Invalid url" }
-		uri.getQueryParameter("id")?.let { mangaId ->
+		// "manga" is the host in yomea://manga?..., but the only path segment in https://kotatsu.app/manga?...
+		// and in the internal yomea:/manga?id=... short links. All are in circulation, some with the kotatsu
+		// scheme, so accept any of them.
+		require(
+			uri.host == "manga" || uri.path == MangaLinks.PAGE_PATH || uri.pathSegments.singleOrNull() == "manga",
+		) { "Invalid url" }
+		val parameters = MangaLinks.parameters(uri.encodedQuery, uri.encodedFragment)
+		parameters["id"]?.let { mangaId ->
 			// short url
 			return dataRepository.findMangaById(mangaId.toLong(), withChapters = false)
 		}
-		val sourceName = requireNotNull(uri.getQueryParameter("source")) { "Source is not specified" }
+		val sourceName = requireNotNull(parameters["source"]) { "Source is not specified" }
 		val source = MangaSource(sourceName)
 		require(source != UnknownMangaSource) { "Manga source $sourceName is not supported" }
 		val repo = repositoryFactory.create(source)
 		return repo.findExact(
-			url = uri.getQueryParameter("url"),
-			title = uri.getQueryParameter("name"),
+			url = parameters["url"],
+			title = parameters["name"],
 		)
 	}
 
@@ -168,7 +172,7 @@ class MangaLinkResolver @Inject constructor(
 	companion object {
 
 		fun isValidLink(str: String): Boolean {
-			return str.isHttpUrl() || str.startsWith("kotatsu://", ignoreCase = true)
+			return str.isHttpUrl() || MangaLinks.hasAppScheme(str)
 		}
 	}
 }

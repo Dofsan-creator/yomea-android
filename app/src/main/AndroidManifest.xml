@@ -117,11 +117,10 @@
 				<action android:name="${applicationId}.action.VIEW_MANGA" />
 			</intent-filter>
 			<!--
-				Two separate filters on purpose: autoVerify applies to the whole filter, so putting our
-				own host next to kotatsu.app would make verification of ours depend on a domain this
-				fork does not control. Only the first can ever verify.
+				Not verified: that takes an assetlinks.json at the root of the host. Until then recent
+				versions of Android open the page of the site, whose button uses the yomea scheme below.
 			-->
-			<intent-filter android:autoVerify="true">
+			<intent-filter>
 				<action android:name="android.intent.action.VIEW" />
 
 				<category android:name="android.intent.category.DEFAULT" />
@@ -129,7 +128,7 @@
 
 				<data android:scheme="https" />
 				<data android:host="${appLinkHost}" />
-				<data android:path="/manga" />
+				<data android:path="/yomea-android/manga.html" />
 			</intent-filter>
 			<intent-filter>
 				<action android:name="android.intent.action.VIEW" />
@@ -148,6 +147,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="yomea" />
 				<data android:scheme="kotatsu" />
 				<data android:host="manga" />
 				<data android:host="kotatsu.app" />
@@ -219,6 +219,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="yomea" />
 				<data android:scheme="kotatsu" />
 				<data android:host="about" />
 				<data android:host="sync-settings" />
@@ -318,6 +319,7 @@
 				<category android:name="android.intent.category.DEFAULT" />
 				<category android:name="android.intent.category.BROWSABLE" />
 
+				<data android:scheme="yomea" />
 				<data android:scheme="kotatsu" />
 				<data android:host="reset-password" />
 			</intent-filter>

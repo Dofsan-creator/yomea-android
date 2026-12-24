@@ -68,7 +68,7 @@ class DiscordRpc @Inject constructor(
 			chapterLine = chapterLine,
 			// The link to a manga kept on the phone holds where its file is, which is nobody else's to read and
 			// opens nothing for them
-			mangaLink = if (manga.isLocal) null else manga.appUrl.toString(),
+			mangaLink = if (manga.isLocal) null else manga.appUrl,
 			appName = appName,
 			appIconUrl = context.getString(R.string.app_icon_url),
 			downloadUrl = context.getString(R.string.url_download),

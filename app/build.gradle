@@ -92,10 +92,9 @@ android {
 		def sentryDsn = readSecret('sentry_dsn', 'SENTRY_DSN')
 		buildConfigField 'String', 'SENTRY_DSN', "\"${sentryDsn}\""
 
-		// Host that serves the shareable https manga links and the assetlinks.json that lets Android
-		// verify them. Must match the deployed worker's hostname in web/wrangler.toml exactly, or the
-		// links stop opening the app directly. Used by the manifest and by Manga.appUrl.
-		def appLinkHost = 'yomea.invalid' // configure a verified host before publication
+		// Host of the project site (branch web/seo), whose manga.html page opens the shared links in the
+		// app. Used by the manifest and by MangaLinks.
+		def appLinkHost = 'dofsan-creator.github.io'
 		manifestPlaceholders = [appLinkHost: appLinkHost]
 		buildConfigField 'String', 'APP_LINK_HOST', "\"${appLinkHost}\""
 
