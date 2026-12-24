@@ -60,6 +60,9 @@ class SpanSizeResolver(
 				invalidateSpanGroupIndexCache()
 				invalidateSpanIndexCache()
 			}
+			// Found out while the list is being laid out, as after the screen is turned, the request for another
+			// layout that comes with a new count is dropped, and the old columns stay, stretched
+			recyclerView.post { recyclerView.requestLayout() }
 		}
 	}
 }
