@@ -63,5 +63,7 @@ Régie publicitaire, seconde édition, retrait de MangaDex d'une édition, tradu
 | 7 | Fait | 5455f13 | Trois méthodes, copie, agrandissement, enregistrement, partage, thème sombre, 320 dp |
 | 8 | Fait | 6acd4d5 | Aucune régie, demande ni permission |
 | 9 | Fait | | 1401 tests, aucun échec, 16 ignorés |
+| 9 bis | Fait | 994e3cf | Recherche tournée en paysage : 7 colonnes au lieu de 3 couvertures étirées |
+| 9 ter | Fait | f9ff110 | Webtoon téléchargé lu sans réseau en pleine largeur |
 | 10 | Attend le mainteneur | | Signature, essai sur téléphone, accord de publication |
 | 11 | Après la livraison | | |
