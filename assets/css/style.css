@@ -38,6 +38,9 @@ h3{font-size:1.5rem}
 
 .bouton{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;background:var(--accent);color:#1a1026;font-weight:700;text-decoration:none;border-radius:999px;transition:background-color .18s}
 .bouton:hover{background:#dac6ff}
+.bouton.second{color:var(--texte);background:none;border:1px solid var(--contour)}
+.bouton.second:hover{background:rgba(197,165,255,.16)}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
 
 /* Ouverture */
 .ouverture{display:grid;gap:44px;padding-block:56px 0;overflow:hidden}
@@ -109,7 +112,7 @@ details p{padding-bottom:20px;color:var(--texte-doux)}
 }
 @media (max-width:767px){.fonctions .paire{display:contents}}
 @media (max-width:1099px){.vue .ecran.second{display:none}}
-@media (max-width:599px){.ecrans .ecran+.ecran{display:none}.barre{padding-left:12px}.barre nav a{padding:0 9px;font-size:.9rem}.marque{gap:8px;font-size:1.2rem}.marque svg{width:30px;height:30px}}
+@media (max-width:599px){.actions .bouton{width:100%}.ecrans .ecran+.ecran{display:none}.barre{padding-left:12px}.barre nav a{padding:0 9px;font-size:.9rem}.marque{gap:8px;font-size:1.2rem}.marque svg{width:30px;height:30px}}
 @media (min-width:960px){
   .ouverture{grid-template-columns:1fr 1.05fr;align-items:center;gap:56px;padding-top:40px}
   .ecrans{height:600px}

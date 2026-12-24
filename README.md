@@ -10,6 +10,7 @@ Ouvrir `index.html` dans un navigateur.
 ## À chaque nouvelle version de l’application
 
 - `index.html` : numéro de version (données structurées, ouverture, fiche), date, taille, nom du fichier APK et empreinte SHA-256.
+- Toutes les pages : adresse directe de l’APK (`releases/download/…`), dans les boutons et le pied de page.
 - `sitemap.xml` : date `lastmod`.
 - `plan-du-site.txt` : mêmes adresses que `sitemap.xml`, à compléter si une page est ajoutée.
 
